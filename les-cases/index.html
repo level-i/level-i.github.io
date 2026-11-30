@@ -1,1 +1,1079 @@
+<!DOCTYPE html>
+<html lang="es" id="html-root">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
+  <title>Level.immo | Tres Calles · Les Cases d'Alcanar · Licitación Privada de Suelo</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-obsidian: #060a10;
+      --bg-panel: #0d1422;
+      --bg-card: #121c2e;
+      --gold-fine: #c5a059;
+      --emerald-sharp: #10b981;
+    }
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: var(--bg-obsidian);
+      color: #f1f5f9;
+      overflow-x: hidden;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .luxury-surface {
+      background: linear-gradient(160deg, rgba(18, 28, 46, 0.92) 0%, rgba(10, 15, 26, 0.96) 100%);
+      border: 1px solid rgba(197, 160, 89, 0.22);
+      border-radius: 14px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55);
+    }
+    .gold-pill {
+      background: linear-gradient(90deg, rgba(197, 160, 89, 0.18) 0%, rgba(197, 160, 89, 0.05) 100%);
+      border: 1px solid rgba(197, 160, 89, 0.45);
+      color: #e5c47e;
+    }
+    .emerald-cta {
+      background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+      color: #041f18;
+      box-shadow: 0 0 26px rgba(16, 185, 129, 0.32);
+      transition: all 0.22s ease;
+    }
+    .emerald-cta:hover {
+      background: linear-gradient(135deg, #34d399 0%, #10b981 100%);
+      transform: translateY(-1px);
+      box-shadow: 0 0 34px rgba(16, 185, 129, 0.48);
+    }
+    input[type="range"].fine-slider {
+      -webkit-appearance: none;
+      width: 100%;
+      height: 5px;
+      border-radius: 999px;
+      background: #1e293b;
+      outline: none;
+    }
+    input[type="range"].fine-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 17px;
+      height: 17px;
+      border-radius: 50%;
+      background: #c5a059;
+      border: 2px solid #060a10;
+      cursor: pointer;
+      box-shadow: 0 0 10px rgba(197, 160, 89, 0.6);
+    }
+    .ticker-track {
+      display: flex;
+      gap: 14px;
+      white-space: nowrap;
+      animation: tickerSlide 42s linear infinite;
+    }
+    .ticker-wrap:hover .ticker-track {
+      animation-play-state: paused;
+    }
+    @keyframes tickerSlide {
+      0% { transform: translateX(0); }
+      100% { transform: translateX(-50%); }
+    }
+    .modal-shell {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 90;
+      background: rgba(3, 6, 11, 0.86);
+      backdrop-filter: blur(8px);
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .modal-shell.active {
+      display: flex;
+    }
+    ::-webkit-scrollbar { width: 7px; height: 7px; }
+    ::-webkit-scrollbar-track { background: #060a10; }
+    ::-webkit-scrollbar-thumb { background: #1e293b; border-radius: 6px; }
+    ::-webkit-scrollbar-thumb:hover { background: #c5a059; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between">
 
+  <!-- ================= HEADER EJECUTIVO ================= -->
+  <header class="sticky top-0 z-40 bg-[#060a10]/92 backdrop-blur-md border-b border-slate-800/80 px-4 sm:px-6 lg:px-8 py-3">
+    <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3" translate="no">
+        <a href="https://level-i.com" target="_blank" rel="noopener" class="flex items-center gap-2 text-white font-extrabold text-lg sm:text-xl tracking-tight">
+          <span class="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-white text-slate-950 font-black">L</span>
+          <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 -ml-2 mt-2.5"></span>
+          <span>Level.immo</span>
+        </a>
+        <span class="hidden md:inline-block text-[11px] font-mono text-slate-400 border-l border-slate-800 pl-3">
+          API 4173 · AICAT 14200 · app.level-i.com/les-cases
+        </span>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <button type="button" onclick="openConditionsModal('propietarios')" class="px-3 py-1.5 rounded-lg border border-[#c5a059]/50 bg-[#c5a059]/10 hover:bg-[#c5a059]/20 text-[#e5c47e] text-xs font-bold transition cursor-pointer">
+          ✦ <span data-i18n="btn_conditions">Condiciones de la Oferta</span>
+        </button>
+
+        <button type="button" onclick="openElenaModal('propietario')" class="px-3 py-1.5 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/40 text-emerald-300 text-xs font-bold transition cursor-pointer">
+          📅 <span data-i18n="btn_meet_elena">Contratación y Agenda · Elena IA</span>
+        </button>
+
+        <select id="lang-select" onchange="changeLanguage(this.value)" translate="no" class="bg-[#0d1422] border border-slate-700 text-slate-200 text-xs font-semibold rounded-lg px-2.5 py-1.5 focus:outline-none focus:border-[#c5a059] cursor-pointer">
+          <option value="es">ES Español</option>
+          <option value="ca">CA Català</option>
+          <option value="en">EN English</option>
+          <option value="fr">FR Français</option>
+          <option value="de">DE Deutsch</option>
+          <option value="it">IT Italiano</option>
+          <option value="ar">AR العربية</option>
+          <option value="zh">ZH 中文</option>
+        </select>
+      </div>
+    </div>
+  </header>
+
+  <!-- ================= TICKER DE FOMO (SIN PRECIOS PÚBLICOS · CÓDIGOS 6 DÍGITOS) ================= -->
+  <div class="bg-[#09101c] border-b border-slate-800/80 py-2 overflow-hidden ticker-wrap">
+    <div class="ticker-track text-xs font-mono" id="fomo-ticker-track"></div>
+  </div>
+
+  <!-- ================= CONTENIDO PRINCIPAL ================= -->
+  <main class="max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-7 space-y-8">
+
+    <!-- HERO + CUENTA ATRÁS DE 30 DÍAS -->
+    <section class="luxury-surface p-6 sm:p-8 relative overflow-hidden">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-7 items-center">
+        <div class="lg:col-span-7 space-y-4">
+          <div class="inline-flex items-center gap-2 px-3.5 py-1 rounded-full gold-pill text-[11px] font-bold uppercase tracking-widest">
+            <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+            <span data-i18n="hero_badge">LICITACIÓN PRIVADA DE SUELO · VENTANA DE 30 DÍAS</span>
+          </div>
+
+          <h1 class="text-2xl sm:text-4xl lg:text-5xl font-black text-white leading-[1.12] tracking-tight" data-i18n="hero_title">
+            Tres Calles en Les Cases d'Alcanar. Quien lidere la oferta hoy se queda el enclave.
+          </h1>
+
+          <p class="text-slate-300 text-sm sm:text-base leading-relaxed max-w-2xl" data-i18n="hero_subtitle">
+            Showroom interactivo sin precio de salida impuesto: analiza la normativa, la pista técnica de <strong>35.000 € de demolición</strong>, configura tu margen y registra tu oferta validada con código alfanumérico de 6 dígitos antes de que cierre la ronda.
+          </p>
+
+          <div class="flex flex-wrap items-center gap-3 pt-1">
+            <a href="#simulador-inversor" class="emerald-cta px-5 py-3 rounded-xl text-xs sm:text-sm font-black uppercase tracking-wider inline-flex items-center gap-2">
+              <span>⚡</span> <span data-i18n="cta_simulate_now">Calcular Mi Oferta y Registrar Código</span>
+            </a>
+            <button type="button" onclick="openConditionsModal('inversores')" class="px-4 py-3 rounded-xl bg-[#0b1220] hover:bg-slate-800 border border-slate-700 text-slate-200 text-xs sm:text-sm font-bold transition cursor-pointer">
+              <span data-i18n="btn_rules_short">Ver Bases de Licitación (0 € Depósito)</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- CUENTA ATRÁS FOMO -->
+        <div class="lg:col-span-5 bg-[#070c15] border border-[#c5a059]/35 rounded-2xl p-5 space-y-4">
+          <div class="flex items-center justify-between text-xs font-mono">
+            <span class="text-[#e5c47e] font-bold uppercase tracking-wider" data-i18n="countdown_label">CIERRE DE RONDA · 30 DÍAS</span>
+            <span class="text-emerald-400 font-bold" id="active-bidders-badge">7 LICITADORES ACTIVOS</span>
+          </div>
+
+          <div class="grid grid-cols-4 gap-2 text-center font-mono" id="countdown-grid">
+            <div class="bg-[#0e1626] border border-slate-800 rounded-xl p-2.5">
+              <div class="text-xl sm:text-2xl font-black text-white" id="cd-days">29</div>
+              <div class="text-[10px] text-slate-400 uppercase" data-i18n="cd_d">Días</div>
+            </div>
+            <div class="bg-[#0e1626] border border-slate-800 rounded-xl p-2.5">
+              <div class="text-xl sm:text-2xl font-black text-white" id="cd-hours">18</div>
+              <div class="text-[10px] text-slate-400 uppercase" data-i18n="cd_h">Horas</div>
+            </div>
+            <div class="bg-[#0e1626] border border-slate-800 rounded-xl p-2.5">
+              <div class="text-xl sm:text-2xl font-black text-emerald-400" id="cd-mins">42</div>
+              <div class="text-[10px] text-slate-400 uppercase" data-i18n="cd_m">Min</div>
+            </div>
+            <div class="bg-[#0e1626] border border-slate-800 rounded-xl p-2.5">
+              <div class="text-xl sm:text-2xl font-black text-[#e5c47e]" id="cd-secs">15</div>
+              <div class="text-[10px] text-slate-400 uppercase" data-i18n="cd_s">Seg</div>
+            </div>
+          </div>
+
+          <div class="border-t border-slate-800/90 pt-3 text-xs text-slate-300 space-y-1.5">
+            <div class="flex justify-between">
+              <span class="text-slate-400" data-i18n="clue_label">Pista Técnica Auditada:</span>
+              <span class="font-bold text-[#e5c47e]">Demolición y derribo: 35.000 €</span>
+            </div>
+            <div class="flex justify-between">
+              <span class="text-slate-400" data-i18n="deposit_label">Depósito previo para ofertar:</span>
+              <span class="font-bold text-emerald-400">0 € (Validación documental)</span>
+            </div>
+            <div class="flex justify-between">
+              <span class="text-slate-400" data-i18n="pv_label">Precio de venta fijo:</span>
+              <span class="font-bold text-white" data-i18n="no_pv_text">Sin PVP · Adjudicación al mejor postor</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- DATOS URBANÍSTICOS + ESCENARIOS -->
+    <section class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+      <div class="lg:col-span-6 luxury-surface p-6 space-y-4">
+        <div class="text-xs font-mono uppercase tracking-widest text-[#e5c47e] font-bold" data-i18n="urb_tag">
+          01 · FICHA URBANÍSTICA Y ENTORNO (TRES CALLES)
+        </div>
+        <h2 class="text-xl sm:text-2xl font-extrabold text-white" data-i18n="urb_title">
+          Doble / Triple fachada y lectura directa de mercado
+        </h2>
+        <p class="text-xs sm:text-sm text-slate-300 leading-relaxed" data-i18n="urb_desc">
+          Ubicación estratégica a tres calles en Les Cases d'Alcanar, con exposición visual privilegiada y versatilidad para promoción residencial, explotación gastronómica/comercial o desarrollo mixto. Ajusta los parámetros urbanísticos en la calculadora si deseas contrastar hipótesis alternativas.
+        </p>
+
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-1">
+          <div class="bg-[#080d17] border border-slate-800 rounded-xl p-3">
+            <div class="text-[10px] text-slate-400 uppercase font-bold" data-i18n="k_solar">Superficie Solar</div>
+            <div class="text-base sm:text-lg font-black text-white mt-0.5"><span id="kpi-solar">420</span> m²</div>
+            <div class="text-[10px] text-emerald-400 font-mono">3 frentes / calles</div>
+          </div>
+          <div class="bg-[#080d17] border border-slate-800 rounded-xl p-3">
+            <div class="text-[10px] text-slate-400 uppercase font-bold" data-i18n="k_techo">Edificabilidad</div>
+            <div class="text-base sm:text-lg font-black text-[#e5c47e] mt-0.5"><span id="kpi-techo">630</span> m²t</div>
+            <div class="text-[10px] text-slate-400 font-mono" id="kpi-coef">1,50 m²t/m²s</div>
+          </div>
+          <div class="bg-[#080d17] border border-slate-800 rounded-xl p-3">
+            <div class="text-[10px] text-slate-400 uppercase font-bold" data-i18n="k_derribo">Derribo Base</div>
+            <div class="text-base sm:text-lg font-black text-emerald-400 mt-0.5">35.000 €</div>
+            <div class="text-[10px] text-slate-400 font-mono">Pista técnica</div>
+          </div>
+          <div class="bg-[#080d17] border border-slate-800 rounded-xl p-3">
+            <div class="text-[10px] text-slate-400 uppercase font-bold" data-i18n="k_usos">Usos Admitidos</div>
+            <div class="text-sm sm:text-base font-black text-white mt-1" data-i18n="k_usos_val">Mixto / Resid.</div>
+            <div class="text-[10px] text-[#e5c47e] font-mono">Restauración / Tur.</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ESCENARIOS INTERACTIVOS -->
+      <div class="lg:col-span-6 luxury-surface p-6 space-y-4">
+        <div class="text-xs font-mono uppercase tracking-widest text-emerald-400 font-bold" data-i18n="scen_tag">
+          02 · ESCENARIOS DE EXPLOTACIÓN (SELECCIONA UNO)
+        </div>
+        <h2 class="text-xl sm:text-2xl font-extrabold text-white" data-i18n="scen_title">
+          Configura el uso que maximiza tu retorno
+        </h2>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+          <button type="button" id="scen-mixto" onclick="selectScenario('mixto')" class="p-3.5 rounded-xl border border-[#c5a059] bg-[#c5a059]/15 text-left transition cursor-pointer">
+            <div class="text-xs font-black text-[#e5c47e]">✦ MIXTO</div>
+            <div class="text-xs font-bold text-white mt-0.5">Restauración + Aptos</div>
+            <div class="text-[11px] text-slate-300 mt-1">Alta rotación y renta</div>
+          </button>
+
+          <button type="button" id="scen-residencial" onclick="selectScenario('residencial')" class="p-3.5 rounded-xl border border-slate-800 bg-[#080d17] hover:border-slate-600 text-left transition cursor-pointer">
+            <div class="text-xs font-black text-emerald-400">◈ RESIDENCIAL</div>
+            <div class="text-xs font-bold text-white mt-0.5">Obra Nueva / Villas</div>
+            <div class="text-[11px] text-slate-300 mt-1">Venta directa o renta</div>
+          </button>
+
+          <button type="button" id="scen-restauracion" onclick="selectScenario('restauracion')" class="p-3.5 rounded-xl border border-slate-800 bg-[#080d17] hover:border-slate-600 text-left transition cursor-pointer">
+            <div class="text-xs font-black text-sky-400">❖ TERCIARIO</div>
+            <div class="text-xs font-bold text-white mt-0.5">Gastro / Boutique</div>
+            <div class="text-[11px] text-slate-300 mt-1">Explotación singular</div>
+          </button>
+        </div>
+
+        <p id="scenario-summary-text" class="text-xs sm:text-sm text-slate-300 bg-[#080d17] border border-slate-800/90 rounded-xl p-3.5 leading-relaxed">
+          Escenario Mixto activo: combina planta baja comercial/restauración en tres calles con viviendas/apartamentos en plantas superiores para equilibrar flujo de caja y venta/patrimonio.
+        </p>
+      </div>
+    </section>
+
+    <!-- SIMULADOR INVERSO (MÉTODO RESIDUAL) + REGISTRO DE OFERTA (6 DÍGITOS) -->
+    <section id="simulador-inversor" class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+      <!-- CALCULADORA -->
+      <div class="lg:col-span-7 luxury-surface p-6 space-y-5">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-3">
+          <div>
+            <span class="text-[11px] font-mono uppercase tracking-widest text-[#e5c47e] font-bold" data-i18n="sim_tag">
+              03 · CALCULADORA INVERSA DE VIABILIDAD Y ROI
+            </span>
+            <h3 class="text-lg sm:text-xl font-extrabold text-white" data-i18n="sim_title">
+              Define tu margen y calcula tu oferta máxima por el solar
+            </h3>
+          </div>
+          <span class="text-xs font-mono px-2.5 py-1 rounded bg-emerald-500/10 border border-emerald-500/30 text-emerald-300">
+            MÉTODO RESIDUAL
+          </span>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
+          <div class="bg-[#080d17] border border-slate-800 rounded-xl p-3.5">
+            <div class="flex justify-between font-bold mb-1">
+              <span class="text-slate-300" data-i18n="lbl_techo_m2">Edificabilidad techo (m²):</span>
+              <span class="text-[#e5c47e] font-mono" id="val-techo-m2">630 m²</span>
+            </div>
+            <input type="range" min="250" max="1200" step="10" value="630" id="sl-techo" class="fine-slider" oninput="recalcResidual()">
+          </div>
+
+          <div class="bg-[#080d17] border border-slate-800 rounded-xl p-3.5">
+            <div class="flex justify-between font-bold mb-1">
+              <span class="text-slate-300" data-i18n="lbl_demolition">Demolición y derribo (€):</span>
+              <span class="text-emerald-400 font-mono" id="val-demolition">35.000 €</span>
+            </div>
+            <input type="range" min="15000" max="90000" step="1000" value="35000" id="sl-demolition" class="fine-slider" oninput="recalcResidual()">
+          </div>
+
+          <div class="bg-[#080d17] border border-slate-800 rounded-xl p-3.5">
+            <div class="flex justify-between font-bold mb-1">
+              <span class="text-slate-300" data-i18n="lbl_build_cost">Coste obra (€/m² techo):</span>
+              <span class="text-white font-mono" id="val-build-cost">1.350 €/m²</span>
+            </div>
+            <input type="range" min="900" max="2400" step="50" value="1350" id="sl-build-cost" class="fine-slider" oninput="recalcResidual()">
+          </div>
+
+          <div class="bg-[#080d17] border border-slate-800 rounded-xl p-3.5">
+            <div class="flex justify-between font-bold mb-1">
+              <span class="text-slate-300" data-i18n="lbl_exit_price">Valor salida / venta (€/m²):</span>
+              <span class="text-white font-mono" id="val-exit-price">2.650 €/m²</span>
+            </div>
+            <input type="range" min="1600" max="4200" step="50" value="2650" id="sl-exit-price" class="fine-slider" oninput="recalcResidual()">
+          </div>
+
+          <div class="bg-[#080d17] border border-slate-800 rounded-xl p-3.5">
+            <div class="flex justify-between font-bold mb-1">
+              <span class="text-slate-300" data-i18n="lbl_margin">Margen beneficio exigido (%):</span>
+              <span class="text-[#e5c47e] font-mono" id="val-margin">22%</span>
+            </div>
+            <input type="range" min="10" max="40" step="1" value="22" id="sl-margin" class="fine-slider" oninput="recalcResidual()">
+          </div>
+
+          <div class="bg-[#080d17] border border-slate-800 rounded-xl p-3.5">
+            <div class="flex justify-between font-bold mb-1">
+              <span class="text-slate-300" data-i18n="lbl_leverage">Apalancamiento bancario (%):</span>
+              <span class="text-emerald-400 font-mono" id="val-leverage">50%</span>
+            </div>
+            <input type="range" min="0" max="75" step="5" value="50" id="sl-leverage" class="fine-slider" oninput="recalcResidual()">
+          </div>
+        </div>
+
+        <!-- RESULTADO DE LA SIMULACIÓN -->
+        <div class="bg-[#070c15] border border-emerald-500/35 rounded-2xl p-4 sm:p-5 space-y-3">
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-center">
+            <div class="bg-[#0d1526] rounded-xl p-3 border border-slate-800">
+              <div class="text-[10px] uppercase text-slate-400 font-bold" data-i18n="res_gross">Ingreso Bruto Estimado</div>
+              <div class="text-base sm:text-lg font-extrabold text-white mt-0.5" id="out-gross">1.669.500 €</div>
+            </div>
+            <div class="bg-[#0d1526] rounded-xl p-3 border border-slate-800">
+              <div class="text-[10px] uppercase text-slate-400 font-bold" data-i18n="res_roe">ROE Capital Propio Est.</div>
+              <div class="text-base sm:text-lg font-extrabold text-emerald-400 mt-0.5" id="out-roe">34,8%</div>
+            </div>
+            <div class="bg-[#0e1b26] rounded-xl p-3 border border-[#c5a059]/60">
+              <div class="text-[10px] uppercase text-[#e5c47e] font-bold" data-i18n="res_max_bid">Oferta Máxima Sugerida</div>
+              <div class="text-lg sm:text-xl font-black text-[#e5c47e] mt-0.5" id="out-max-bid">382.400 €</div>
+            </div>
+          </div>
+
+          <button type="button" onclick="transferSimulationToOffer()" class="w-full py-3 rounded-xl bg-[#c5a059] hover:bg-[#d4b26a] text-slate-950 font-black text-xs uppercase tracking-wider transition cursor-pointer">
+            ↓ <span data-i18n="btn_transfer_offer">Trasladar Oferta Sugerida al Formulario de Registro</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- FORMULARIO DE REGISTRO DE OFERTA (6 DÍGITOS ALFANUMÉRICOS) -->
+      <div class="lg:col-span-5 luxury-surface p-6 space-y-4">
+        <div class="border-b border-slate-800 pb-3">
+          <span class="text-[11px] font-mono uppercase tracking-widest text-emerald-400 font-bold" data-i18n="reg_tag">
+            04 · REGISTRO OFICIAL DE OFERTA
+          </span>
+          <h3 class="text-lg sm:text-xl font-extrabold text-white" data-i18n="reg_title">
+            Reserva tu plaza en la ronda de 30 días
+          </h3>
+          <p class="text-xs text-slate-400 mt-1" data-i18n="reg_sub">
+            Sin depósito de 200 €. Validamos tus datos y asignamos un código único de 6 dígitos alfanuméricos.
+          </p>
+        </div>
+
+        <form id="offer-form" onsubmit="registerOffer(event)" class="space-y-3 text-xs">
+          <div>
+            <label class="block text-slate-300 font-bold mb-1" data-i18n="f_amount">Tu Oferta por el Activo (€) *</label>
+            <input type="number" id="offer-amount" required min="10000" step="1000" value="380000" class="w-full bg-[#070c15] border border-slate-700 focus:border-[#c5a059] rounded-xl px-3.5 py-2.5 text-white font-mono font-black text-sm outline-none">
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-slate-300 font-bold mb-1" data-i18n="f_name">Nombre / Sociedad *</label>
+              <input type="text" id="offer-name" required placeholder="Ej. Promociones Ebre SL" class="w-full bg-[#070c15] border border-slate-700 focus:border-emerald-400 rounded-xl px-3 py-2.5 text-white outline-none">
+            </div>
+            <div>
+              <label class="block text-slate-300 font-bold mb-1" data-i18n="f_tax_id">DNI / NIE / CIF *</label>
+              <input type="text" id="offer-tax-id" required placeholder="Ej. B12345678" class="w-full bg-[#070c15] border border-slate-700 focus:border-emerald-400 rounded-xl px-3 py-2.5 text-white font-mono uppercase outline-none">
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-slate-300 font-bold mb-1" data-i18n="f_phone">Teléfono / WhatsApp *</label>
+              <input type="tel" id="offer-phone" required placeholder="+34 600 000 000" class="w-full bg-[#070c15] border border-slate-700 focus:border-emerald-400 rounded-xl px-3 py-2.5 text-white outline-none">
+            </div>
+            <div>
+              <label class="block text-slate-300 font-bold mb-1" data-i18n="f_email">Correo Electrónico *</label>
+              <input type="email" id="offer-email" required placeholder="inversor@empresa.com" class="w-full bg-[#070c15] border border-slate-700 focus:border-emerald-400 rounded-xl px-3 py-2.5 text-white outline-none">
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-slate-300 font-bold mb-1" data-i18n="f_funding">Origen de Fondos / Solvencia *</label>
+            <select id="offer-funding" class="w-full bg-[#070c15] border border-slate-700 focus:border-emerald-400 rounded-xl px-3 py-2.5 text-white outline-none">
+              <option value="Recursos Propios (Liquidez acreditada)">Recursos Propios (Liquidez acreditada)</option>
+              <option value="Fondos Propios + Financiación Bancaria">Fondos Propios + Financiación Bancaria</option>
+              <option value="Vehicle / Grupo de Inversión Patrimonial">Vehículo / Grupo de Inversión Patrimonial</option>
+            </select>
+          </div>
+
+          <label class="flex items-start gap-2.5 text-[11px] text-slate-300 cursor-pointer pt-1">
+            <input type="checkbox" id="offer-terms-check" required class="mt-0.5 rounded border-slate-600 text-emerald-500">
+            <span data-i18n="f_terms">
+              Acepto las condiciones de la licitación y la política de privacidad de LEVEL PUNTO IMMO 24365 SLU.
+            </span>
+          </label>
+
+          <button type="submit" id="btn-submit-offer" class="emerald-cta w-full py-3.5 rounded-xl text-xs sm:text-sm font-black uppercase tracking-wider cursor-pointer">
+            ✦ <span data-i18n="btn_register_offer">Validar Datos y Registrar Oferta (6 Dígitos)</span>
+          </button>
+        </form>
+
+        <!-- RESULTADO DE CÓDIGO GENERADO -->
+        <div id="offer-confirmation-box" class="hidden bg-emerald-950/40 border border-emerald-500/50 rounded-xl p-4 space-y-2 text-xs">
+          <div class="font-extrabold text-emerald-300 text-sm" data-i18n="conf_title">
+            ✓ Oferta registrada y validada en el sistema
+          </div>
+          <p class="text-slate-200" id="conf-detail-text"></p>
+          <div class="inline-block px-3 py-1.5 rounded-lg bg-[#060a10] border border-[#c5a059] font-mono text-sm font-black text-[#e5c47e]" id="conf-code-badge">
+            CÓDIGO: ------
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- REGISTRO EN VIVO DE OFERTAS (SOLO CÓDIGOS DE 6 DÍGITOS, ESCENARIO Y ESTADO) -->
+    <section class="luxury-surface p-6 space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <span class="text-[11px] font-mono uppercase tracking-widest text-[#e5c47e] font-bold" data-i18n="live_tag">
+            TERMÓMETRO DE DEMANDA EN VIVO
+          </span>
+          <h3 class="text-lg font-extrabold text-white" data-i18n="live_title">
+            Ofertas registradas (sin exposición de importes públicos)
+          </h3>
+        </div>
+        <span class="text-[11px] font-mono text-slate-400" data-i18n="live_note">
+          Importes visibles solo en el panel privado del propietario
+        </span>
+      </div>
+
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse text-xs">
+          <thead>
+            <tr class="border-b border-slate-800 text-slate-400 font-mono uppercase text-[11px]">
+              <th class="py-2.5 px-3">Código (6)</th>
+              <th class="py-2.5 px-3" data-i18n="th_scen">Escenario Simulado</th>
+              <th class="py-2.5 px-3" data-i18n="th_fund">Estructura</th>
+              <th class="py-2.5 px-3" data-i18n="th_stat">Validación</th>
+            </tr>
+          </thead>
+          <tbody id="live-offers-tbody" class="divide-y divide-slate-800/70 font-mono"></tbody>
+        </table>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ================= FOOTER ================= -->
+  <footer class="border-t border-slate-800/80 bg-[#05080f] px-4 sm:px-6 lg:px-8 py-6 text-xs text-slate-400">
+    <div class="max-w-7xl mx-auto flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+      <div class="space-y-1">
+        <div class="font-bold text-slate-200" translate="no">
+          LEVEL PUNTO IMMO 24365 SLU · NIF B-26745430 · API 4173 · AICAT 14200
+        </div>
+        <div class="text-[11px]">
+          Travessera de Gràcia, 56, 3-1a, 08006 Barcelona · Les Cases d'Alcanar (Montsià)
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-4">
+        <button type="button" onclick="openConditionsModal('propietarios')" class="hover:text-[#e5c47e] underline cursor-pointer" data-i18n="btn_conditions">
+          Condiciones de la Oferta
+        </button>
+        <button type="button" onclick="openElenaModal('propietario')" class="hover:text-emerald-400 underline cursor-pointer" data-i18n="btn_meet_elena">
+          Contratación y Agenda · Elena IA
+        </button>
+      </div>
+    </div>
+  </footer>
+
+  <!-- ================= BOTÓN FLOTANTE ELENA IA ADVISOR ================= -->
+  <button type="button" onclick="openElenaModal('propietario')" aria-label="Abrir Elena IA Advisor" class="fixed bottom-5 right-5 z-50 emerald-cta px-4 py-3 rounded-full flex items-center gap-2.5 text-xs font-black uppercase tracking-wider cursor-pointer">
+    <span class="w-7 h-7 rounded-full bg-[#060a10] text-emerald-400 flex items-center justify-center font-black text-sm" translate="no">E</span>
+    <span>Elena IA · Agenda</span>
+  </button>
+
+  <!-- ================= MODAL: CONDICIONES DE LA OFERTA (PROPIETARIOS / INVERSORES) ================= -->
+  <div id="modal-conditions" class="modal-shell" onclick="if(event.target===this) closeConditionsModal()">
+    <div class="luxury-surface max-w-2xl w-full p-6 space-y-4 max-h-[88vh] overflow-y-auto">
+      <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+        <h3 class="text-base sm:text-lg font-extrabold text-[#e5c47e]" data-i18n="cond_modal_title">
+          Condiciones y Protocolo Oficial · Level.immo
+        </h3>
+        <button type="button" onclick="closeConditionsModal()" class="text-slate-400 hover:text-white text-lg font-bold px-2 cursor-pointer">✕</button>
+      </div>
+
+      <div class="grid grid-cols-2 gap-2 bg-[#070c15] p-1 rounded-xl border border-slate-800 text-xs font-bold">
+        <button type="button" id="tab-cond-prop" onclick="switchCondTab('propietarios')" class="py-2 rounded-lg bg-[#c5a059] text-slate-950 cursor-pointer">
+          Para Propietarios (Mandato 30d)
+        </button>
+        <button type="button" id="tab-cond-inv" onclick="switchCondTab('inversores')" class="py-2 rounded-lg text-slate-300 hover:text-white cursor-pointer">
+          Para Licitadores / Inversores
+        </button>
+      </div>
+
+      <div id="cond-panel-propietarios" class="space-y-2.5 text-xs sm:text-sm text-slate-300 leading-relaxed">
+        <p><strong class="text-white">1. Coste de entrada para el propietario:</strong> <strong>0 €</strong>. Level.immo asume la producción del spot, renders, landing en 8 idiomas, campaña de Google Ads segmentada, panel de seguimiento en tiempo real y consultoría documental previa.</p>
+        <p><strong class="text-white">2. Honorarios repercutidos en la adjudicación:</strong> <strong>4,5%</strong> (mínimo 15.000 €) sobre el valor de adjudicación, repercutido en la oferta del comprador ganador.</p>
+        <p><strong class="text-white">3. Precio de Reserva y libertad de elección:</strong> Se fija en privado el precio mínimo neto aceptable para la propiedad y, al cierre de la ronda de 30 días, se evalúan las mejores ofertas sin obligación de aceptar por debajo del mínimo pactado.</p>
+        <p><strong class="text-white">4. Garantía de compromiso:</strong> Exclusiva de comercialización de 45 días. Únicamente si se presenta una oferta igual o superior al Precio de Reserva pactado y la propiedad desiste de vender, se abonan <strong>10.000 €</strong> en concepto de producción ejecutada.</p>
+      </div>
+
+      <div id="cond-panel-inversores" class="hidden space-y-2.5 text-xs sm:text-sm text-slate-300 leading-relaxed">
+        <p><strong class="text-white">1. Sin depósito previo de 200 €:</strong> Presentar una oferta y obtener el código de 6 dígitos no exige depósito económico previo, sino validación de identidad, datos de contacto y declaración de origen de fondos.</p>
+        <p><strong class="text-white">2. Referencia técnica de demolición:</strong> El coste orientativo de demolición y derribo de <strong>35.000 €</strong> actúa como referencia técnica en el simulador de viabilidad.</p>
+        <p><strong class="text-white">3. Confidencialidad de pujas:</strong> Los importes ofertados no se publican en el termómetro abierto para proteger la estrategia de los licitadores; solo el código de 6 dígitos, escenario y estado de validación son visibles.</p>
+      </div>
+
+      <div class="pt-2 flex flex-wrap justify-end gap-2">
+        <button type="button" onclick="closeConditionsModal(); openElenaModal('propietario');" class="emerald-cta px-4 py-2.5 rounded-xl text-xs font-black uppercase cursor-pointer">
+          Agendar Presentación con Elena IA →
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= MODAL: ELENA IA ADVISOR (CONTRATACIÓN Y AGENDA) ================= -->
+  <div id="modal-elena" class="modal-shell" onclick="if(event.target===this) closeElenaModal()">
+    <div class="luxury-surface max-w-lg w-full p-6 space-y-4 max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+        <div class="flex items-center gap-3">
+          <div class="w-9 h-9 rounded-full bg-emerald-500 text-slate-950 font-black flex items-center justify-center text-base" translate="no">E</div>
+          <div>
+            <div class="text-sm font-extrabold text-white" translate="no">Elena IA Advisor · Level.immo</div>
+            <div class="text-[11px] text-emerald-400">Contratación, Demostración de Landing y Agenda</div>
+          </div>
+        </div>
+        <button type="button" onclick="closeElenaModal()" class="text-slate-400 hover:text-white text-lg font-bold px-2 cursor-pointer">✕</button>
+      </div>
+
+      <p class="text-xs text-slate-300 leading-relaxed">
+        Hola, soy <strong>Elena IA Advisor</strong>. Agenda tu encuentro o presentación en directo de este showroom interactivo para tu propiedad en Les Cases d'Alcanar o consulta el expediente de licitación.
+      </p>
+
+      <form id="elena-booking-form" onsubmit="submitElenaBooking(event)" class="space-y-3 text-xs">
+        <div>
+          <label class="block text-slate-300 font-bold mb-1">Perfil / Motivo del Encuentro *</label>
+          <select id="elena-profile" class="w-full bg-[#070c15] border border-slate-700 rounded-xl px-3 py-2.5 text-white outline-none">
+            <option value="Propietario · Presentación Exclusiva y Campaña 30 Días">Propietario · Presentación Exclusiva y Campaña 30 Días</option>
+            <option value="Inversor / Promotor · Dossier Urbanístico y Visita">Inversor / Promotor · Dossier Urbanístico y Visita</option>
+            <option value="Otro Propietario · Aplicar Showroom a Mi Activo">Otro Propietario · Aplicar Showroom a Mi Activo</option>
+          </select>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-slate-300 font-bold mb-1">Nombre *</label>
+            <input type="text" id="elena-name" required placeholder="Tu nombre" class="w-full bg-[#070c15] border border-slate-700 rounded-xl px-3 py-2.5 text-white outline-none">
+          </div>
+          <div>
+            <label class="block text-slate-300 font-bold mb-1">Teléfono / WhatsApp *</label>
+            <input type="tel" id="elena-phone" required placeholder="+34 600 000 000" class="w-full bg-[#070c15] border border-slate-700 rounded-xl px-3 py-2.5 text-white outline-none">
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-slate-300 font-bold mb-1">Correo Electrónico *</label>
+            <input type="email" id="elena-email" required placeholder="nombre@correo.com" class="w-full bg-[#070c15] border border-slate-700 rounded-xl px-3 py-2.5 text-white outline-none">
+          </div>
+          <div>
+            <label class="block text-slate-300 font-bold mb-1">Modalidad *</label>
+            <select id="elena-mode" class="w-full bg-[#070c15] border border-slate-700 rounded-xl px-3 py-2.5 text-white outline-none">
+              <option value="Encuentro Presencial (Les Cases d'Alcanar / Zona)">Encuentro Presencial (Les Cases / Zona)</option>
+              <option value="Videollamada · Presentación de la Landing">Videollamada · Presentación de la Landing</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-slate-300 font-bold mb-1">Día Preferido *</label>
+            <input type="date" id="elena-date" required class="w-full bg-[#070c15] border border-slate-700 rounded-xl px-3 py-2 text-white outline-none">
+          </div>
+          <div>
+            <label class="block text-slate-300 font-bold mb-1">Franja Horaria *</label>
+            <select id="elena-slot" class="w-full bg-[#070c15] border border-slate-700 rounded-xl px-3 py-2 text-white outline-none">
+              <option value="10:00 - 11:30">10:00 - 11:30</option>
+              <option value="12:00 - 13:30">12:00 - 13:30</option>
+              <option value="16:30 - 18:00">16:30 - 18:00</option>
+              <option value="18:30 - 19:30">18:30 - 19:30</option>
+            </select>
+          </div>
+        </div>
+
+        <button type="submit" class="emerald-cta w-full py-3 rounded-xl text-xs font-black uppercase tracking-wider cursor-pointer">
+          Confirmar Solicitud con Elena IA →
+        </button>
+      </form>
+
+      <div id="elena-booking-done" class="hidden bg-emerald-950/40 border border-emerald-500/50 rounded-xl p-4 text-xs text-emerald-200"></div>
+    </div>
+  </div>
+
+  <!-- ================= SCRIPT PRINCIPAL ================= -->
+  <script>
+    const WEBHOOK_MAKE_LES_CASES = "TU_WEBHOOK_MAKE_LES_CASES";
+    const ASSET_SLUG = "LES-CASES-TRES-CALLES";
+    let currentLang = "es";
+    let currentScenario = "mixto";
+
+    // Ofertas iniciales de muestra para generar prueba social sin exponer importes
+    const liveOffers = [
+      { code: "K9P4M2", scenario: "Mixto (Restauración + Aptos)", funding: "Recursos Propios", status: "Validada" },
+      { code: "R7X2V8", scenario: "Residencial (Obra Nueva)", funding: "Propios + Financiación", status: "Validada" },
+      { code: "B4N9Q1", scenario: "Terciario (Gastro / Boutique)", funding: "Grupo Patrimonial", status: "En verificación" },
+      { code: "M3T8L6", scenario: "Mixto (Restauración + Aptos)", funding: "Recursos Propios", status: "Validada" }
+    ];
+
+    function renderLiveOffersTickerAndTable() {
+      const tbody = document.getElementById("live-offers-tbody");
+      const track = document.getElementById("fomo-ticker-track");
+      const badge = document.getElementById("active-bidders-badge");
+
+      if (badge) badge.textContent = `${liveOffers.length + 3} LICITADORES ACTIVOS`;
+
+      if (tbody) {
+        tbody.innerHTML = liveOffers.map(o => `
+          <tr class="hover:bg-slate-800/35">
+            <td class="py-2.5 px-3 font-bold text-[#e5c47e]">${o.code}</td>
+            <td class="py-2.5 px-3 text-white">${o.scenario}</td>
+            <td class="py-2.5 px-3 text-slate-300">${o.funding}</td>
+            <td class="py-2.5 px-3">
+              <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${o.status === 'Validada' ? 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/40' : 'bg-amber-500/15 text-amber-300 border border-amber-500/40'}">
+                ${o.status}
+              </span>
+            </td>
+          </tr>
+        `).join("");
+      }
+
+      if (track) {
+        const items = liveOffers.map(o =>
+          `<span class="px-3 py-1 rounded-full bg-[#0d1526] border border-slate-800 text-slate-200">
+            <strong class="text-[#e5c47e]">#${o.code}</strong> · ${o.scenario} · <span class="text-emerald-400">${o.status}</span>
+          </span>`
+        ).join("");
+        track.innerHTML = items + items;
+      }
+    }
+
+    function generateSixCharCode() {
+      const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+      let code = "";
+      for (let i = 0; i < 6; i++) {
+        code += chars.charAt(Math.floor(Math.random() * chars.length));
+      }
+      return code;
+    }
+
+    function selectScenario(sc) {
+      currentScenario = sc;
+      const ids = ["mixto", "residencial", "restauracion"];
+      ids.forEach(id => {
+        const el = document.getElementById("scen-" + id);
+        if (!el) return;
+        if (id === sc) {
+          el.className = "p-3.5 rounded-xl border border-[#c5a059] bg-[#c5a059]/15 text-left transition cursor-pointer";
+        } else {
+          el.className = "p-3.5 rounded-xl border border-slate-800 bg-[#080d17] hover:border-slate-600 text-left transition cursor-pointer";
+        }
+      });
+
+      const summary = document.getElementById("scenario-summary-text");
+      if (sc === "mixto") {
+        document.getElementById("sl-build-cost").value = 1350;
+        document.getElementById("sl-exit-price").value = 2650;
+        if (summary) summary.textContent = "Escenario Mixto activo: combina planta baja comercial/restauración en tres calles con viviendas/apartamentos en plantas superiores para equilibrar flujo de caja y venta/patrimonio.";
+      } else if (sc === "residencial") {
+        document.getElementById("sl-build-cost").value = 1300;
+        document.getElementById("sl-exit-price").value = 2750;
+        if (summary) summary.textContent = "Escenario Residencial activo: enfocado a promoción de viviendas o apartamentos mediterráneos con alta demanda costera en Les Cases d'Alcanar.";
+      } else {
+        document.getElementById("sl-build-cost").value = 1500;
+        document.getElementById("sl-exit-price").value = 2900;
+        if (summary) summary.textContent = "Escenario Terciario activo: orientado a explotación gastronómica, local singular o alojamiento boutique aprovechando el tránsito a tres calles.";
+      }
+      recalcResidual();
+    }
+
+    const fmtEur = n => Math.round(n).toLocaleString("es-ES") + " €";
+    let lastSuggestedBid = 380000;
+
+    function recalcResidual() {
+      const techo = parseFloat(document.getElementById("sl-techo").value) || 630;
+      const dem = parseFloat(document.getElementById("sl-demolition").value) || 35000;
+      const buildPerM2 = parseFloat(document.getElementById("sl-build-cost").value) || 1350;
+      const exitPerM2 = parseFloat(document.getElementById("sl-exit-price").value) || 2650;
+      const marginPct = (parseFloat(document.getElementById("sl-margin").value) || 22) / 100;
+      const levPct = (parseFloat(document.getElementById("sl-leverage").value) || 50) / 100;
+
+      document.getElementById("kpi-techo").textContent = techo;
+      document.getElementById("val-techo-m2").textContent = techo.toLocaleString("es-ES") + " m²";
+      document.getElementById("val-demolition").textContent = fmtEur(dem);
+      document.getElementById("val-build-cost").textContent = buildPerM2.toLocaleString("es-ES") + " €/m²";
+      document.getElementById("val-exit-price").textContent = exitPerM2.toLocaleString("es-ES") + " €/m²";
+      document.getElementById("val-margin").textContent = Math.round(marginPct * 100) + "%";
+      document.getElementById("val-leverage").textContent = Math.round(levPct * 100) + "%";
+
+      const grossIncome = techo * exitPerM2;
+      const softCosts = (techo * buildPerM2) * 0.16;
+      const totalBuildAndSoft = (techo * buildPerM2) + dem + softCosts;
+      const targetProfit = grossIncome * marginPct;
+      const rawMaxBid = Math.max(50000, grossIncome - totalBuildAndSoft - targetProfit);
+
+      // Ajuste por prima de adjudicación del 4,5% repercutida
+      const maxBid = Math.round((rawMaxBid / 1.045) / 1000) * 1000;
+      lastSuggestedBid = maxBid;
+
+      const totalProjectCost = maxBid + totalBuildAndSoft;
+      const equity = Math.max(10000, totalProjectCost * (1 - levPct));
+      const roe = ((targetProfit / equity) * 100).toFixed(1).replace(".", ",") + "%";
+
+      document.getElementById("out-gross").textContent = fmtEur(grossIncome);
+      document.getElementById("out-roe").textContent = roe;
+      document.getElementById("out-max-bid").textContent = fmtEur(maxBid);
+    }
+
+    function transferSimulationToOffer() {
+      const inp = document.getElementById("offer-amount");
+      if (inp) {
+        inp.value = lastSuggestedBid;
+        inp.focus();
+      }
+    }
+
+    function sendToMakeWebhook(payload) {
+      if (!WEBHOOK_MAKE_LES_CASES || WEBHOOK_MAKE_LES_CASES === "TU_WEBHOOK_MAKE_LES_CASES") {
+        console.log("[Level.immo Make Payload Preview]", payload);
+        return Promise.resolve();
+      }
+      return fetch(WEBHOOK_MAKE_LES_CASES, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      }).catch(() => {});
+    }
+
+    function registerOffer(e) {
+      e.preventDefault();
+      const amount = parseFloat(document.getElementById("offer-amount").value) || 0;
+      const name = document.getElementById("offer-name").value.trim();
+      const taxId = document.getElementById("offer-tax-id").value.trim().toUpperCase();
+      const phone = document.getElementById("offer-phone").value.trim();
+      const email = document.getElementById("offer-email").value.trim();
+      const funding = document.getElementById("offer-funding").value;
+
+      if (amount <= 0 || !name || !taxId || !phone || !email) return;
+
+      const code = generateSixCharCode();
+      const scenarioLabel = currentScenario === "mixto"
+        ? "Mixto (Restauración + Aptos)"
+        : (currentScenario === "residencial" ? "Residencial (Obra Nueva)" : "Terciario (Gastro / Boutique)");
+
+      liveOffers.unshift({
+        code: code,
+        scenario: scenarioLabel,
+        funding: funding.split("(")[0].trim(),
+        status: "Validada"
+      });
+      renderLiveOffersTickerAndTable();
+
+      const payload = {
+        evento: "registro_oferta_licitacion",
+        activo: ASSET_SLUG,
+        idioma: currentLang,
+        codigo_oferta_6d: code,
+        importe_oferta_eur: amount,
+        escenario: scenarioLabel,
+        origen_fondos: funding,
+        ofertante: {
+          nombre_o_sociedad: name,
+          dni_nie_cif: taxId,
+          telefono: phone,
+          email: email
+        },
+        simulacion_referencia: {
+          techo_m2: document.getElementById("sl-techo").value,
+          demolicion_eur: document.getElementById("sl-demolition").value,
+          margen_pct: document.getElementById("sl-margin").value,
+          apalancamiento_pct: document.getElementById("sl-leverage").value
+        },
+        fecha_registro: new Date().toISOString()
+      };
+
+      sendToMakeWebhook(payload);
+
+      document.getElementById("conf-code-badge").textContent = "CÓDIGO ASIGNADO: " + code;
+      document.getElementById("conf-detail-text").textContent =
+        `Propuesta de ${fmtEur(amount)} registrada para ${name} (${taxId}) bajo el escenario ${scenarioLabel}.`;
+      document.getElementById("offer-confirmation-box").classList.remove("hidden");
+    }
+
+    function openConditionsModal(tab = "propietarios") {
+      switchCondTab(tab);
+      document.getElementById("modal-conditions").classList.add("active");
+    }
+    function closeConditionsModal() {
+      document.getElementById("modal-conditions").classList.remove("active");
+    }
+    function switchCondTab(tab) {
+      const pProp = document.getElementById("cond-panel-propietarios");
+      const pInv = document.getElementById("cond-panel-inversores");
+      const tProp = document.getElementById("tab-cond-prop");
+      const tInv = document.getElementById("tab-cond-inv");
+      if (tab === "propietarios") {
+        pProp.classList.remove("hidden");
+        pInv.classList.add("hidden");
+        tProp.className = "py-2 rounded-lg bg-[#c5a059] text-slate-950 cursor-pointer";
+        tInv.className = "py-2 rounded-lg text-slate-300 hover:text-white cursor-pointer";
+      } else {
+        pProp.classList.add("hidden");
+        pInv.classList.remove("hidden");
+        tInv.className = "py-2 rounded-lg bg-[#c5a059] text-slate-950 cursor-pointer";
+        tProp.className = "py-2 rounded-lg text-slate-300 hover:text-white cursor-pointer";
+      }
+    }
+
+    function openElenaModal(mode = "propietario") {
+      const sel = document.getElementById("elena-profile");
+      if (sel && mode === "propietario") {
+        sel.value = "Propietario · Presentación Exclusiva y Campaña 30 Días";
+      }
+      document.getElementById("elena-booking-done").classList.add("hidden");
+      document.getElementById("modal-elena").classList.add("active");
+    }
+    function closeElenaModal() {
+      document.getElementById("modal-elena").classList.remove("active");
+    }
+
+    function submitElenaBooking(e) {
+      e.preventDefault();
+      const profile = document.getElementById("elena-profile").value;
+      const name = document.getElementById("elena-name").value.trim();
+      const phone = document.getElementById("elena-phone").value.trim();
+      const email = document.getElementById("elena-email").value.trim();
+      const mode = document.getElementById("elena-mode").value;
+      const date = document.getElementById("elena-date").value;
+      const slot = document.getElementById("elena-slot").value;
+
+      const payload = {
+        evento: "agenda_elena_ia_advisor",
+        activo: ASSET_SLUG,
+        idioma: currentLang,
+        perfil_motivo: profile,
+        contacto: { nombre: name, telefono: phone, email: email },
+        encuentro: { modalidad: mode, fecha: date, franja_horaria: slot },
+        fecha_solicitud: new Date().toISOString()
+      };
+
+      sendToMakeWebhook(payload);
+
+      const doneBox = document.getElementById("elena-booking-done");
+      doneBox.innerHTML = `<strong>✓ Solicitud enviada a Elena IA Advisor:</strong> ${name} · ${mode} el <strong>${date}</strong> (${slot}). Te contactaremos al ${phone} o ${email}.`;
+      doneBox.classList.remove("hidden");
+    }
+
+    // Cuenta atrás visual de 30 días
+    (function startCountdown() {
+      const endTarget = Date.now() + (29 * 86400 + 18 * 3600 + 42 * 60 + 15) * 1000;
+      setInterval(() => {
+        const diff = Math.max(0, endTarget - Date.now());
+        const d = Math.floor(diff / 86400000);
+        const h = Math.floor((diff % 86400000) / 3600000);
+        const m = Math.floor((diff % 3600000) / 60000);
+        const s = Math.floor((diff % 60000) / 1000);
+        const pad = x => String(x).padStart(2, "0");
+        const elD = document.getElementById("cd-days");
+        const elH = document.getElementById("cd-hours");
+        const elM = document.getElementById("cd-mins");
+        const elS = document.getElementById("cd-secs");
+        if (elD) elD.textContent = pad(d);
+        if (elH) elH.textContent = pad(h);
+        if (elM) elM.textContent = pad(m);
+        if (elS) elS.textContent = pad(s);
+      }, 1000);
+    })();
+
+    // Diccionario multiidioma clave
+    const i18n = {
+      es: {
+        btn_conditions: "Condiciones de la Oferta",
+        btn_meet_elena: "Contratación y Agenda · Elena IA",
+        hero_badge: "LICITACIÓN PRIVADA DE SUELO · VENTANA DE 30 DÍAS",
+        hero_title: "Tres Calles en Les Cases d'Alcanar. Quien lidere la oferta hoy se queda el enclave.",
+        hero_subtitle: "Showroom interactivo sin precio de salida impuesto: analiza la normativa, la pista técnica de 35.000 € de demolición, configura tu margen y registra tu oferta validada con código alfanumérico de 6 dígitos antes de que cierre la ronda.",
+        cta_simulate_now: "Calcular Mi Oferta y Registrar Código",
+        btn_rules_short: "Ver Bases de Licitación (0 € Depósito)",
+        countdown_label: "CIERRE DE RONDA · 30 DÍAS",
+        cd_d: "Días", cd_h: "Horas", cd_m: "Min", cd_s: "Seg",
+        clue_label: "Pista Técnica Auditada:",
+        deposit_label: "Depósito previo para ofertar:",
+        pv_label: "Precio de venta fijo:",
+        no_pv_text: "Sin PVP · Adjudicación al mejor postor",
+        urb_tag: "01 · FICHA URBANÍSTICA Y ENTORNO (TRES CALLES)",
+        urb_title: "Triple frente en Les Cases d'Alcanar y lectura directa de viabilidad",
+        urb_desc: "Enclave a tres calles en Les Cases d'Alcanar con alta visibilidad y polivalencia para desarrollo mixto, residencial o restauración/boutique.",
+        k_solar: "Superficie Solar", k_techo: "Edificabilidad", k_derribo: "Derribo Base", k_usos: "Usos Admitidos", k_usos_val: "Mixto / Resid.",
+        scen_tag: "02 · ESCENARIOS DE EXPLOTACIÓN (SELECCIONA UNO)",
+        scen_title: "Configura el uso que maximiza tu retorno",
+        sim_tag: "03 · CALCULADORA INVERSA DE VIABILIDAD Y ROI",
+        sim_title: "Define tu margen y calcula tu oferta máxima por el solar",
+        lbl_techo_m2: "Edificabilidad techo (m²):",
+        lbl_demolition: "Demolición y derribo (€):",
+        lbl_build_cost: "Coste obra (€/m² techo):",
+        lbl_exit_price: "Valor salida / venta (€/m²):",
+        lbl_margin: "Margen beneficio exigido (%):",
+        lbl_leverage: "Apalancamiento bancario (%):",
+        res_gross: "Ingreso Bruto Estimado", res_roe: "ROE Capital Propio Est.", res_max_bid: "Oferta Máxima Sugerida",
+        btn_transfer_offer: "Trasladar Oferta Sugerida al Formulario de Registro",
+        reg_tag: "04 · REGISTRO OFICIAL DE OFERTA",
+        reg_title: "Reserva tu plaza en la ronda de 30 días",
+        reg_sub: "Sin depósito de 200 €. Validamos tus datos y asignamos un código único de 6 dígitos alfanuméricos.",
+        f_amount: "Tu Oferta por el Activo (€) *", f_name: "Nombre / Sociedad *", f_tax_id: "DNI / NIE / CIF *",
+        f_phone: "Teléfono / WhatsApp *", f_email: "Correo Electrónico *", f_funding: "Origen de Fondos / Solvencia *",
+        f_terms: "Acepto las condiciones de la licitación y la política de privacidad de LEVEL PUNTO IMMO 24365 SLU.",
+        btn_register_offer: "Validar Datos y Registrar Oferta (6 Dígitos)",
+        conf_title: "✓ Oferta registrada y validada en el sistema",
+        live_tag: "TERMÓMETRO DE DEMANDA EN VIVO",
+        live_title: "Ofertas registradas (sin exposición de importes públicos)",
+        live_note: "Importes visibles solo en el panel privado del propietario",
+        th_scen: "Escenario Simulado", th_fund: "Estructura", th_stat: "Validación",
+        cond_modal_title: "Condiciones y Protocolo Oficial · Level.immo"
+      },
+      ca: {
+        btn_conditions: "Condicions de l'Oferta",
+        btn_meet_elena: "Contractació i Agenda · Elena IA",
+        hero_badge: "LICITACIÓ PRIVADA DE SÒL · FINESTRA DE 30 DIES",
+        hero_title: "Tres Carrers a Les Cases d'Alcanar. Qui lideri l'oferta avui es queda l'enclavament.",
+        hero_subtitle: "Showroom interactiu sense preu de sortida imposat: analitza la normativa, la pista tècnica de 35.000 € d'enderroc, configura el teu marge i registra la teva oferta validada amb codi alfanumèric de 6 dígits.",
+        cta_simulate_now: "Calcular la Meva Oferta i Registrar Codi",
+        btn_rules_short: "Veure Bases de Licitació (0 € Dipòsit)",
+        countdown_label: "TANCAMENT DE RONDA · 30 DIES",
+        cd_d: "Dies", cd_h: "Hores", cd_m: "Min", cd_s: "Seg",
+        clue_label: "Pista Tècnica Auditada:",
+        deposit_label: "Dipòsit previ per ofertar:",
+        pv_label: "Preu de venda fix:",
+        no_pv_text: "Sense PVP · Adjudicació al millor postor",
+        urb_tag: "01 · FITXA URBANÍSTICA I ENTORN (TRES CARRERS)",
+        urb_title: "Triple front a Les Cases d'Alcanar i lectura directa de viabilitat",
+        urb_desc: "Enclavament a tres carrers a Les Cases d'Alcanar amb alta visibilitat i polivalència per a desenvolupament mixt, residencial o restauració/boutique.",
+        k_solar: "Superfície Solar", k_techo: "Edificabilitat", k_derribo: "Enderroc Base", k_usos: "Usos Admesos", k_usos_val: "Mixt / Resid.",
+        scen_tag: "02 · ESCENARIS D'EXPLOTACIÓ (TRIA'N UN)",
+        scen_title: "Configura l'ús que maximitza el teu retorn",
+        sim_tag: "03 · CALCULADORA INVERSA DE VIABILITAT I ROI",
+        sim_title: "Defineix el teu marge i calcula la teva oferta màxima pel solar",
+        lbl_techo_m2: "Edificabilitat sostre (m²):",
+        lbl_demolition: "Demolició i enderroc (€):",
+        lbl_build_cost: "Cost obra (€/m² sostre):",
+        lbl_exit_price: "Valor sortida / venda (€/m²):",
+        lbl_margin: "Marge benefici exigit (%):",
+        lbl_leverage: "Palanquejament bancari (%):",
+        res_gross: "Ingrés Brut Estimat", res_roe: "ROE Capital Propi Est.", res_max_bid: "Oferta Màxima Suggerida",
+        btn_transfer_offer: "Traslladar Oferta Suggerida al Formulari de Registre",
+        reg_tag: "04 · REGISTRE OFICIAL D'OFERTA",
+        reg_title: "Reserva la teva plaça a la ronda de 30 dies",
+        reg_sub: "Sense dipòsit de 200 €. Validem les teves dades i assignem un codi únic de 6 dígits alfanumèrics.",
+        f_amount: "La Teva Oferta per l'Actiu (€) *", f_name: "Nom / Societat *", f_tax_id: "DNI / NIE / CIF *",
+        f_phone: "Telèfon / WhatsApp *", f_email: "Correu Electrònic *", f_funding: "Origen de Fons / Solvència *",
+        f_terms: "Accepto les condicions de la licitació i la política de privacitat de LEVEL PUNTO IMMO 24365 SLU.",
+        btn_register_offer: "Validar Dades i Registrar Oferta (6 Dígits)",
+        conf_title: "✓ Oferta registrada i validada en el sistema",
+        live_tag: "TERMÒMETRE DE DEMANDA EN VIU",
+        live_title: "Ofertes registrades (sense exposició d'imports públics)",
+        live_note: "Imports visibles només al panell privat del propietari",
+        th_scen: "Escenari Simulat", th_fund: "Estructura", th_stat: "Validació",
+        cond_modal_title: "Condicions i Protocol Oficial · Level.immo"
+      },
+      en: {
+        btn_conditions: "Offer Conditions",
+        btn_meet_elena: "Onboarding & Schedule · Elena IA",
+        hero_badge: "PRIVATE LAND TENDER · 30-DAY WINDOW",
+        hero_title: "Three Streets in Les Cases d'Alcanar. Whoever leads the bid today claims the site.",
+        hero_subtitle: "Interactive showroom with no fixed asking price: review zoning parameters, the 35,000 € demolition benchmark, set your target margin, and register a 6-character code-backed bid before the round closes.",
+        cta_simulate_now: "Calculate My Bid & Register Code",
+        btn_rules_short: "Tender Terms (0 € Deposit)",
+        countdown_label: "ROUND CLOSES IN · 30 DAYS",
+        cd_d: "Days", cd_h: "Hours", cd_m: "Min", cd_s: "Sec",
+        clue_label: "Audited Technical Clue:",
+        deposit_label: "Upfront bid deposit:",
+        pv_label: "Fixed asking price:",
+        no_pv_text: "No fixed price · Awarded to highest qualified bid",
+        urb_tag: "01 · ZONING & SURROUNDINGS (THREE STREETS)",
+        urb_title: "Three-street frontage in Les Cases d'Alcanar & instant viability",
+        urb_desc: "Three-street corner plot in Les Cases d'Alcanar with high visibility and flexibility for mixed-use, residential, or hospitality/commercial concepts.",
+        k_solar: "Plot Area", k_techo: "Buildable Area", k_derribo: "Demolition Ref.", k_usos: "Permitted Uses", k_usos_val: "Mixed / Resid.",
+        scen_tag: "02 · DEVELOPMENT SCENARIOS (SELECT ONE)",
+        scen_title: "Configure the use case that maximizes your return",
+        sim_tag: "03 · REVERSE VIABILITY & ROI CALCULATOR",
+        sim_title: "Set your margin and calculate your maximum land bid",
+        lbl_techo_m2: "Buildable gross area (sqm):",
+        lbl_demolition: "Demolition & clearance (€):",
+        lbl_build_cost: "Build cost (€/sqm):",
+        lbl_exit_price: "Exit / sale value (€/sqm):",
+        lbl_margin: "Target profit margin (%):",
+        lbl_leverage: "Bank leverage (%):",
+        res_gross: "Estimated Gross Revenue", res_roe: "Est. Equity ROE", res_max_bid: "Suggested Maximum Bid",
+        btn_transfer_offer: "Transfer Suggested Bid to Registration Form",
+        reg_tag: "04 · OFFICIAL BID REGISTRATION",
+        reg_title: "Lock in your bid during the 30-day round",
+        reg_sub: "No 200 € deposit. We verify your details and issue a unique 6-character alphanumeric code.",
+        f_amount: "Your Bid for the Asset (€) *", f_name: "Name / Company *", f_tax_id: "ID / NIE / Tax ID *",
+        f_phone: "Phone / WhatsApp *", f_email: "Email Address *", f_funding: "Funding Source / Solvency *",
+        f_terms: "I accept the tender conditions and privacy policy of LEVEL PUNTO IMMO 24365 SLU.",
+        btn_register_offer: "Verify Details & Register Bid (6-Char Code)",
+        conf_title: "✓ Bid registered and validated in the system",
+        live_tag: "LIVE DEMAND PULSE",
+        live_title: "Registered bids (exact amounts kept private)",
+        live_note: "Amounts visible only inside the owner's private dashboard",
+        th_scen: "Simulated Scenario", th_fund: "Structure", th_stat: "Status",
+        cond_modal_title: "Official Terms & Protocol · Level.immo"
+      }
+    };
+
+    function changeLanguage(lang) {
+      currentLang = lang;
+      const root = document.getElementById("html-root");
+      if (root) {
+        root.lang = lang;
+        root.dir = lang === "ar" ? "rtl" : "ltr";
+      }
+      const dict = i18n[lang] || i18n.es;
+      document.querySelectorAll("[data-i18n]").forEach(el => {
+        const key = el.getAttribute("data-i18n");
+        if (dict[key]) el.textContent = dict[key];
+        else if (i18n.es[key]) el.textContent = i18n.es[key];
+      });
+    }
+
+    (function init() {
+      const tomorrow = new Date(Date.now() + 86400000).toISOString().split("T")[0];
+      const dateInp = document.getElementById("elena-date");
+      if (dateInp) dateInp.value = tomorrow;
+      renderLiveOffersTickerAndTable();
+      recalcResidual();
+    })();
+  </script>
+</body>
+</html>
