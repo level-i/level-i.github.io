@@ -1507,9 +1507,7 @@
 
           <div class="session-controls">
             <span class="verified-pill" id="badge-titular-activo">VERIFICADO</span>
-            <button type="button" class="btn-refresh-session" id="btn-refresh-sesion-sin-pin" onclick="recargarDatosSesionSinPin()" title="Sincronizar datos desde base de datos sin pedir PIN">
-              🔄 Actualizar
-            </button>
+            
             <button type="button" class="btn-outline-sm" style="border-color:var(--emerald); color:var(--emerald); font-weight:700;" onclick="abrirModalCertificadoSolvencia()">
               🏅 Certificado de Solvencia
             </button>
@@ -5450,12 +5448,14 @@ function ejecutarGuardadoPropiedadReal(recId, nombre, tipoUso, renta, ocupacionM
       msg.innerHTML = "✅ Propiedad <strong>" + escaparHTML(nombre) + "</strong> guardada, IBAN sincronizado y archivos enviados a <code>level.immo</code>.";
       msg.style.display = "block";
     }
+    programarAutoRefrescoSilencioso();
   })
   .catch(function() {
     if (msg) {
       msg.innerHTML = "✅ Guardado en pantalla. Revisa la conexión con Make si no se reflejó al instante.";
       msg.style.display = "block";
     }
+    programarAutoRefrescoSilencioso();
   })
   .finally(function() {
     if (btn) {
@@ -5617,6 +5617,7 @@ window.guardarNuevoInquilino = async function(e) {
     renderizarCarteraYRecibosPropietario();
     msg.innerHTML = "✅ Inquilino <strong>" + escaparHTML(nombre) + "</strong> (" + personalidad + ") dado de alta en <strong>" + escaparHTML(prop) + "</strong>.";
     msg.style.display = "block";
+    programarAutoRefrescoSilencioso();
   })
   .finally(function() {
     btn.disabled = false;
@@ -6391,6 +6392,7 @@ window.guardarMovimientoSuministroManual = async function(e) {
       msg.innerHTML = "✅ Apunte <strong>" + escaparHTML(concepto) + "</strong> (" + formatearEuros(base) + ") registrado. Cobertura actual: <strong>" + resPctActual.pctCubierto + "%</strong>.";
       msg.style.display = "block";
     }
+    programarAutoRefrescoSilencioso();
   })
   .finally(function() {
     btn.disabled = false;
@@ -6480,6 +6482,7 @@ window.guardarAvisoManualPropietario = async function(e) {
       msg.innerHTML = "✅ Aviso publicado en el expediente de <strong>" + escaparHTML(prop) + "</strong>" + (enviarWa ? " y enviado por WhatsApp con Elena IA." : ".");
       msg.style.display = "block";
     }
+    programarAutoRefrescoSilencioso();
   })
   .finally(function() {
     btn.disabled = false;
@@ -6964,7 +6967,11 @@ function ejecutarMarcarAbonadoReal(rec) {
         metodo_pago: "ABONO MANUAL",
         ip_registro: ipReg
       })
-    }).catch(function(){});
+    })
+    .then(function() {
+      programarAutoRefrescoSilencioso();
+    })
+    .catch(function(){});
   });
 }
 
@@ -7018,7 +7025,11 @@ function ejecutarRevertirAPendienteReal(rec) {
         Haber: 0,
         ip_registro: ipReg
       })
-    }).catch(function(){});
+    })
+    .then(function() {
+      programarAutoRefrescoSilencioso();
+    })
+    .catch(function(){});
   });
 }
 
@@ -8084,7 +8095,7 @@ async function consultarRolEnCascadeMake(dni, ipReg) {
   if (!rawTxt || !rawTxt.trim()) return null;
 
   if (rawTxt.trim() === "Accepted") {
-    return { ok: true, "DNI-NIE-CIF": dni };
+    return { _sin_json_pin: true, "DNI-NIE-CIF": dni };
   }
 
   var data = parsearJsonBlindadoMake(rawTxt);
@@ -8128,8 +8139,8 @@ window.llamarAlWebhook = async function() {
     var ipReg = await obtenerIpRealCliente();
     var data = await consultarRolEnCascadeMake(dni, ipReg);
 
-    if (!data) {
-      msgErr.innerText = "⚠️ No se ha encontrado ningún expediente activo con ese DNI/NIE/CIF.";
+    if (!data || data._sin_json_pin) {
+      msgErr.innerText = "⚠️ No se ha recibido un código de verificación válido desde el servidor.";
       msgErr.style.display = "block";
       pintarSumaLevel();
       return;
@@ -8310,6 +8321,33 @@ function hidratarPortalDesdePayloadMake(rawPayload, dniBuscado) {
   actualizarVisibilidadSolvenciaPorRol();
 }
 
+function extraerPinEsperado(payload, reg) {
+  var candidatos = [
+    reg && reg.PIN_Temporal,
+    reg && reg.pin_temporal,
+    reg && reg.pin,
+    reg && reg.PIN,
+    reg && reg.codigo_pin,
+    reg && reg.pin_enviado,
+    payload && payload.PIN_Temporal,
+    payload && payload.pin_temporal,
+    payload && payload.pin,
+    payload && payload.PIN,
+    payload && payload.codigo_pin,
+    payload && payload.pin_enviado,
+    payload && payload.data && payload.data.PIN_Temporal,
+    payload && payload.data && payload.data.pin_temporal,
+    payload && payload.data && payload.data.pin,
+    payload && payload.data && payload.data.PIN
+  ];
+
+  for (var i = 0; i < candidatos.length; i++) {
+    var val = formatearCampoValor(candidatos[i]);
+    if (val !== "") return String(val).trim();
+  }
+  return "";
+}
+
 window.validarPin = async function() {
   var pinIngresado = (document.getElementById("input-pin-user").value || "").trim();
   var msgErr = document.getElementById("msg-error");
@@ -8324,9 +8362,10 @@ window.validarPin = async function() {
 
   var dni = window.sesionActiva["DNI-NIE-CIF"];
   var reg = extraerRegistroMake(window.datosEnSecreto, dni);
-  var pinEsperado = formatearCampoValor(reg.pin || reg.PIN || reg.pin_temporal || "");
-  if (pinEsperado && pinIngresado !== pinEsperado) {
-    msgErr.innerText = "❌ PIN incorrecto. Verifica el mensaje recibido en WhatsApp.";
+  var pinEsperado = extraerPinEsperado(window.datosEnSecreto, reg);
+
+  if (!pinEsperado || pinIngresado !== pinEsperado) {
+    msgErr.innerText = "❌ PIN incorrecto o no verificado. Revisa el código de 4 cifras recibido en WhatsApp.";
     msgErr.style.display = "block";
     return;
   }
@@ -8336,7 +8375,7 @@ window.validarPin = async function() {
   try {
     var payloadFinal = window.datosEnSecreto || {};
     var rolesOrden = ["PROPIETARIO", "INQUILINO", "ABOGADO"];
-    var rolPrevio = String(reg.rol || reg.ROL || "").toUpperCase();
+    var rolPrevio = String(reg.rol || reg.ROL || payloadFinal.rol || payloadFinal.ROL || "").toUpperCase();
     if (rolPrevio && rolesOrden.indexOf(rolPrevio) > 0) {
       rolesOrden.splice(rolesOrden.indexOf(rolPrevio), 1);
       rolesOrden.unshift(rolPrevio);
@@ -8397,28 +8436,42 @@ window.validarPin = async function() {
   }
 };
 
-window.recargarDatosSesionSinPin = async function() {
+window._timerAutoRefresco = null;
+
+window.programarAutoRefrescoSilencioso = function(delayMs) {
   if (window.MODO_DEMO_ACTIVO) return;
-  var dni = window.sesionActiva["DNI-NIE-CIF"];
-  var rolActual = window.sesionActiva.rol || "INQUILINO";
-  if (!dni) return;
-  var btn = document.getElementById("btn-refresh-sesion-sin-pin");
-  if (btn) { btn.disabled = true; btn.innerText = "⏳ Sincronizando..."; }
-  try {
-    var res = await fetch(URL_WEBHOOK_PORTAL_DATOS, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ accion: "refrescar_expediente_sin_pin", rol: rolActual, "DNI-NIE-CIF": dni, dni: dni })
-    });
-    var rawTxt = await res.text();
-    window._ultimaRespuestaPropertyGestion = rawTxt;
-    var data = parsearJsonBlindadoMake(rawTxt);
-    if (data && !data.error) {
-      window.datosEnSecreto = data;
-      hidratarPortalDesdePayloadMake(data, dni);
-    }
-  } catch (_) {}
-  if (btn) { btn.disabled = false; btn.innerText = "🔄 Actualizar"; }
+  if (!window.sesionActiva || !window.sesionActiva["DNI-NIE-CIF"]) return;
+
+  if (window._timerAutoRefresco) clearTimeout(window._timerAutoRefresco);
+
+  window._timerAutoRefresco = setTimeout(async function() {
+    var dni = window.sesionActiva["DNI-NIE-CIF"];
+    var rolActual = window.sesionActiva.rol || "INQUILINO";
+    try {
+      var res = await fetch(URL_WEBHOOK_PORTAL_DATOS, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          accion: "refrescar_expediente_sin_pin",
+          rol: rolActual,
+          "DNI-NIE-CIF": dni,
+          dni: dni
+        })
+      });
+      var rawTxt = await res.text();
+      if (!rawTxt || !rawTxt.trim() || rawTxt.trim() === "Accepted") return;
+
+      window._ultimaRespuestaPropertyGestion = rawTxt;
+      var data = parsearJsonBlindadoMake(rawTxt);
+      if (data && !data.error) {
+        window.datosEnSecreto = data;
+        try {
+          sessionStorage.setItem("LEVEL_SESION_PAYLOAD", JSON.stringify(data));
+        } catch (_) {}
+        hidratarPortalDesdePayloadMake(data, dni);
+      }
+    } catch (_) {}
+  }, typeof delayMs === "number" ? delayMs : 2500);
 };
 
 window.cerrarSesion = function() {
