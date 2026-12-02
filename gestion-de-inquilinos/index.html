@@ -7367,20 +7367,23 @@ function renderizarCarteraYRecibosPropietario(textoFiltroOpcional) {
           ? resumen.saldoVivo
           : calcularSaldoVivoPropiedad(p.nombre_propiedad, p.deuda, dniFiltro);
         var fotoThumb = p.foto_portada || (Array.isArray(p.fotos) && p.fotos[0]) || "";
+        var mostrarSubDir = p.direccion && p.direccion !== "---" &&
+          String(p.direccion).trim().toUpperCase() !== String(p.nombre_propiedad || "").trim().toUpperCase();
 
         return '<div class="portfolio-card">' +
           '<div>' +
             '<div class="portfolio-card-header">' +
               '<div>' +
                 '<div class="portfolio-title">🏠 ' + escaparHTML(p.nombre_propiedad) + '</div>' +
-                '<div class="portfolio-sub">' + escaparHTML(p.direccion || "---") + '</div>' +
+                (mostrarSubDir ? '<div class="portfolio-sub">' + escaparHTML(p.direccion) + '</div>' : '') +
               '</div>' +
               '<span class="badge ' + (saldoProp >= 0 ? 'badge-success' : 'badge-danger') + '">' + (saldoProp > 0 ? '+' : '') + formatearEuros(saldoProp) + '</span>' +
             '</div>' +
             (fotoThumb ? '<img src="' + escaparHTML(fotoThumb) + '" alt="' + escaparHTML(p.nombre_propiedad) + '" style="width:100%; height:118px; object-fit:cover; border-radius:8px; margin:10px 0; border:1px solid var(--border); cursor:pointer;" onclick="abrirBookFotosInmueble(\'' + escaparHTML(p.nombre_propiedad) + '\')">' : '') +
             '<div class="info-row"><span class="info-label">' + escaparHTML(t.lbl_inq_card) + '</span><span class="info-value" title="' + escaparHTML(titulares.detallado) + '">' + escaparHTML(titulares.corto) + '</span></div>' +
             '<div class="info-row"><span class="info-label">Cuota Alquiler:</span><span class="info-value" style="color:var(--amber);">' + formatearEuros(resumen.cuotaAlquiler) + '</span></div>' +
-            '<div class="info-row"><span class="info-label">Suministros:</span><span class="info-value" style="color:var(--neon-cyan);">' + formatearEuros(resumen.suministros) + '</span></div>' +
+            '<div class="info-row"><span class="info-label">Agua:</span><span class="info-value" style="color:var(--neon-cyan);">' + formatearEuros(resumen.agua) + '</span></div>' +
+            '<div class="info-row"><span class="info-label">Electricidad:</span><span class="info-value" style="color:var(--neon-cyan);">' + formatearEuros(resumen.electricidad) + '</span></div>' +
             '<div class="info-row"><span class="info-label">Otros:</span><span class="info-value">' + formatearEuros(resumen.otros) + '</span></div>' +
             '<div class="info-row"><span class="info-label">A cuenta suministros:</span><span class="info-value" style="color:var(--neon-green);">' + formatearEuros(resumen.aCuentaSuministros) + '</span></div>' +
             (p.ocupacion_max > 0 ? '<div class="info-row"><span class="info-label">Ocupación Máx.:</span><span class="info-value">' + p.ocupacion_max + ' persona(s)</span></div>' : '') +
