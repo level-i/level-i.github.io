@@ -7035,6 +7035,25 @@ function construirReferenciaContratoYMovimiento(fichaProp, rec) {
   }
   return String(rec.id_recibo || "DOC") + "-" + numMov;
 }
+  function obtenerImportePendienteRecibo(rec) {
+  if (!rec || typeof rec !== "object") return 0;
+  var debe = parsearNumeroContable(rec.debe > 0 ? (rec.total_con_impuestos || rec.debe) : (rec.total_con_impuestos || rec.importe_base || rec.importe || 0));
+  var haber = parsearNumeroContable(rec.haber || 0);
+  var pendiente = +(debe - haber).toFixed(2);
+  return pendiente > 0 ? pendiente : 0;
+}
+
+function obtenerPlazasCedulaRecibo(fichaProp, rec) {
+  var p = fichaProp || {};
+  var e = window.EXPEDIENTE_ACTUAL || {};
+  var raw = p.ocupacion_max !== undefined && p.ocupacion_max !== "" ? p.ocupacion_max :
+            (p.Ocupacion_Max !== undefined && p.Ocupacion_Max !== "" ? p.Ocupacion_Max :
+            (e.ocupacion_max !== undefined && e.ocupacion_max !== "" ? e.ocupacion_max :
+            (rec && rec.ocupacion_max !== undefined ? rec.ocupacion_max : "")));
+  var num = parseInt(parsearNumeroContable(formatearCampoValor(raw)), 10);
+  return (!isNaN(num) && num > 0) ? num : null;
+}
+  
 window.descargarReciboPDF = function(idRecibo) {
   var rec = window.RECIBOS_CARTERA.find(function(r) { return String(r.id_recibo) === String(idRecibo); });
   if (!rec) return;
@@ -7071,7 +7090,25 @@ var bloqueAvisoLegalHTML = notaLegalHTML
   : '';
   
   var resPct = calcularResumenPorcentajeACuenta(rec.propiedad, dniRecibo);
+  var importePendienteRecibo = obtenerImportePendienteRecibo(rec);
+  var plazasCedula = obtenerPlazasCedulaRecibo(fichaProp, rec);
 
+  var htmlImportePendienteRojo = importePendienteRecibo > 0
+    ? '<div style="margin: 10px 0 14px 0; padding: 10px 14px; background: #fef2f2; border: 1px solid #fca5a5; border-left: 4px solid #b91c1c; border-radius: 6px;"><span style="color:#b91c1c; font-weight:bold; font-size:14px;">IMPORTE PENDIENTE: ' + escaparHTML(formatearEuros(importePendienteRecibo)) + '</span></div>'
+    : '';
+
+  var textoPlazasCedula = plazasCedula !== null
+    ? ' · Máximo según cédula de habitabilidad: <strong>' + plazasCedula + ' ' + (plazasCedula === 1 ? 'plaza' : 'plazas') + '</strong>'
+    : ' · Máximo según cédula de habitabilidad: <strong>no especificado</strong>';
+
+  if (bloqueAvisoLegalHTML) {
+    bloqueAvisoLegalHTML = bloqueAvisoLegalHTML.replace(
+      '</div>',
+      textoPlazasCedula + '</div>'
+    );
+  } else {
+    bloqueAvisoLegalHTML = '<div class="legal-clause"><strong>Aviso de Empadronamiento:</strong> sujeto a normativa y contrato' + textoPlazasCedula + '.</div>';
+  }
   notificarRegistroReciboEnLark(rec, fiscal.esFactura, fiscal);
 
   var ventanaPDF = window.open("", "_blank");
@@ -7159,6 +7196,7 @@ var bloqueAvisoLegalHTML = notaLegalHTML
           '<div class="box"><strong>Parte Arrendataria (Receptor):</strong><br>' + escaparHTML(rec.inquilino) + '<br>DNI/NIE/CIF: ' + escaparHTML(dniRecibo) + '<br>Régimen: ' + escaparHTML(detectarPersonalidadPorDni(dniRecibo)) + '<br>Fecha Abono: ' + escaparHTML(fechaAbono) + '</div>' +
         '</div>' +
         bloqueAvisoLegalHTML +
+        htmlImportePendienteRojo +
         '<div class="table-scroll"><table><thead><tr><th>Concepto</th><th>Categoría</th><th>Periodo</th><th style="text-align:right;">Importe</th></tr></thead><tbody>' +
           '<tr><td><strong>' + escaparHTML(rec.concepto) + '</strong></td><td>' + escaparHTML(rec.tipo) + '</td><td>' + escaparHTML(rec.periodo) + '</td><td style="text-align:right; white-space:nowrap;">' + formatearEuros(fiscal.base) + '</td></tr>' +
           filasImpuestosHTML +
