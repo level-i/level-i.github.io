@@ -5904,7 +5904,8 @@ function calcularResumenContablePropiedad(nombrePropiedad, dniTitular) {
   });
 
   var cuotaAlquiler = 0;
-  var suministros = 0;
+  var agua = 0;
+  var electricidad = 0;
   var otros = 0;
   var aCuentaSuministros = 0;
   var totalDebe = 0;
@@ -5916,25 +5917,29 @@ function calcularResumenContablePropiedad(nombrePropiedad, dniTitular) {
     var impDebe = parsearNumeroContable(m.debe > 0 ? (m.total_con_impuestos || m.debe) : 0);
     var impHaber = parsearNumeroContable(m.haber);
 
-    // 1. Clasificación del DEBE priorizando el single select "Concepto"
+    // 1. Clasificación del DEBE (todos los cargos)
     if (impDebe > 0) {
       if (singleSelect === "cuota alquiler" || /^cuota\s+alquiler/i.test(singleSelect)) {
         cuotaAlquiler += impDebe;
-      } else if (/electricidad|agua|luz|provisi[oó]n/i.test(singleSelect)) {
-        suministros += impDebe;
+      } else if (singleSelect === "agua" || (/agua/i.test(singleSelect) && !/luz|electric|provisi[oó]n/i.test(singleSelect))) {
+        agua += impDebe;
+      } else if (singleSelect === "electricidad" || (/electricidad|luz/i.test(singleSelect) && !/provisi[oó]n/i.test(singleSelect))) {
+        electricidad += impDebe;
       } else if (/varios/i.test(singleSelect)) {
         otros += impDebe;
-      } else if (/alquiler|renta/i.test(obs) && !/electricidad|luz|agua|varios/i.test(obs)) {
+      } else if (/agua/i.test(obs) && !/luz|electric/i.test(obs)) {
+        agua += impDebe;
+      } else if (/electricidad|luz/i.test(obs)) {
+        electricidad += impDebe;
+      } else if (/alquiler|renta/i.test(obs)) {
         cuotaAlquiler += impDebe;
-      } else if (/electricidad|luz|agua|suministro/i.test(obs)) {
-        suministros += impDebe;
       } else {
         otros += impDebe;
       }
       totalDebe += impDebe;
     }
 
-    // 2. Clasificación del HABER (Pagos y A cuenta suministros)
+    // 2. Clasificación del HABER (todos los pagos + a cuenta)
     if (impHaber > 0) {
       totalHaber += impHaber;
       if (m.es_a_cuenta || /a cuenta|provisi[oó]n/i.test(singleSelect + " " + obs)) {
@@ -5945,7 +5950,9 @@ function calcularResumenContablePropiedad(nombrePropiedad, dniTitular) {
 
   return {
     cuotaAlquiler: +cuotaAlquiler.toFixed(2),
-    suministros: +suministros.toFixed(2),
+    agua: +agua.toFixed(2),
+    electricidad: +electricidad.toFixed(2),
+    suministros: +(agua + electricidad).toFixed(2),
     otros: +otros.toFixed(2),
     aCuentaSuministros: +aCuentaSuministros.toFixed(2),
     totalDebe: +totalDebe.toFixed(2),
