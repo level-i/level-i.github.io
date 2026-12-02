@@ -2533,8 +2533,9 @@
         </span>
       </div>
       <div class="info-row"><span class="info-label">Importe Exacto a Ingresar:</span><span class="info-value" style="font-size:18px; color:var(--neon-green);" id="tpv-lbl-importe">---</span></div>
+
       <div class="info-row" id="tpv-row-desglose-propietario" style="border-top:1px dashed var(--border); margin-top:6px; padding-top:10px;">
-        <span class="info-label" style="font-size:12px;">Previsión Liquidación TPV Propietario (Diciembre):</span>
+        <span class="info-label" style="font-size:12px;">Previsión Liquidación TPV Propietario (Enero 2027):</span>
         <span class="info-value" style="font-size:12px; color:var(--amber);" id="tpv-lbl-neto-propietario">---</span>
       </div>
 
@@ -2554,7 +2555,19 @@
             <a href="https://www.bankinter.com" target="_blank" rel="noopener" class="btn-outline-sm" style="text-decoration:none; font-size:11px;">Bankinter</a>
             <a href="https://www.ibercaja.es" target="_blank" rel="noopener" class="btn-outline-sm" style="text-decoration:none; font-size:11px;">Ibercaja</a>
             <a href="https://www.unicajabanco.es" target="_blank" rel="noopener" class="btn-outline-sm" style="text-decoration:none; font-size:11px;">Unicaja</a>
+            <a href="https://portal.kutxabank.es" target="_blank" rel="noopener" class="btn-outline-sm" style="text-decoration:none; font-size:11px;">Kutxabank</a>
+            <a href="https://www.abanca.com" target="_blank" rel="noopener" class="btn-outline-sm" style="text-decoration:none; font-size:11px;">Abanca</a>
+            <a href="https://www.grupocooperativocajamar.es" target="_blank" rel="noopener" class="btn-outline-sm" style="text-decoration:none; font-size:11px;">Cajamar</a>
+            <a href="https://www.openbank.es" target="_blank" rel="noopener" class="btn-outline-sm" style="text-decoration:none; font-size:11px;">Openbank</a>
+            <a href="https://www.evobanco.com" target="_blank" rel="noopener" class="btn-outline-sm" style="text-decoration:none; font-size:11px;">EVO Banco</a>
+            <a href="https://www.laboralkutxa.com" target="_blank" rel="noopener" class="btn-outline-sm" style="text-decoration:none; font-size:11px;">Laboral Kutxa</a>
+            <a href="https://www.deutsche-bank.es" target="_blank" rel="noopener" class="btn-outline-sm" style="text-decoration:none; font-size:11px;">Deutsche Bank</a>
+            <a href="https://www.revolut.com/es-ES/" target="_blank" rel="noopener" class="btn-outline-sm" style="text-decoration:none; font-size:11px;">Revolut</a>
+            <a href="https://n26.com/es-es" target="_blank" rel="noopener" class="btn-outline-sm" style="text-decoration:none; font-size:11px;">N26</a>
+            <a href="https://www.myinvestor.es" target="_blank" rel="noopener" class="btn-outline-sm" style="text-decoration:none; font-size:11px;">MyInvestor</a>
+            <a href="https://www.bancamarch.es" target="_blank" rel="noopener" class="btn-outline-sm" style="text-decoration:none; font-size:11px;">Banca March</a>
           </div>
+      
           <button type="button" class="btn-primary" style="background:var(--emerald); color:#042f2e; padding:10px 14px; font-size:12.5px;" onclick="imprimirHojaPagoTransferencia()">
             🖨️ Imprimir Hoja de Pago / Mandato Transferencia (A4)
           </button>
@@ -4772,9 +4785,56 @@ window.abrirOSincronizarPdfRecibo = async function(idRecibo) {
   if (rec.file_token_pdf) {
     if (titulo && caja && modal) {
       titulo.innerText = "⏳ Preparando documento adjunto...";
-      caja.innerHTML = '<div style="padding:30px; text-align:center; color:var(--neon-cyan); font-weight:700;">⏳ Solicitando enlace del documento a Make...</div>';
+      caja.innerHTML = '<div style="padding:30px; text-align:center; color:var(--neon-cyan); font-weight:700;">⏳ Obteniendo enlace seguro del documento...</div>';
       modal.style.display = "flex";
     }
+
+    var cleanName = String(rec.id_recibo + "_" + (rec.nombre_archivo_pdf || "documento.pdf")).replace(/[^a-zA-Z0-9._-]/g, "_");
+    var carpetaDestino = /contrato/i.test(cleanName + " " + (rec.concepto || ""))
+      ? "app-alquileres-contratos"
+      : "app-alquileres-facturas";
+    var urlSugerida = "https://level.immo/" + carpetaDestino + "/" + cleanName;
+
+    try {
+      var res = await fetch(URL_WEBHOOK_PROPERTY_GESTION, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          accion: "migrar_adjunto_pdf_a_ftp",
+          table_id: TABLE_ID_SUMINISTROS_GASTOS,
+          record_id: rec.record_id || "",
+          id_recibo: rec.id_recibo,
+          propiedad: rec.propiedad,
+          file_token: rec.file_token_pdf,
+          nombre_archivo: cleanName,
+          url_destino_sugerida: urlSugerida
+        })
+      });
+      var txt = await res.text();
+      var urlFinal = "";
+      try {
+        var j = JSON.parse(txt);
+        urlFinal = String(j.url_ftp || j.URL_Factura_FTP || j.url || "").trim();
+      } catch (_) {}
+
+      if (urlFinal && /^https?:\/\//i.test(urlFinal)) {
+        rec.url_factura = urlFinal;
+        mostrarIframePdfEnVisor(urlFinal, rec.concepto, rec.propiedad);
+      } else if (caja) {
+        caja.innerHTML = '<div style="padding:24px; color:var(--amber); text-align:center;">⚠️ Este justificante aún está en proceso de publicación. Puedes descargar el recibo oficial desde el botón <strong>📄 Descargar PDF</strong>.</div>';
+      }
+    } catch (e) {
+      if (caja) caja.innerHTML = '<div style="padding:20px; color:#fca5a5;">⚠️ No se pudo abrir el justificante en este momento.</div>';
+    }
+    return;
+  }
+
+  if (titulo && caja && modal) {
+    titulo.innerText = "📎 Documento · " + (rec.concepto || "") + " (" + (rec.propiedad || "") + ")";
+    caja.innerHTML = '<div style="padding:24px; color:var(--text-muted); text-align:center;">No hay un archivo PDF adjunto vinculado a este movimiento.</div>';
+    modal.style.display = "flex";
+  }
+};
 
     var cleanName = String(rec.id_recibo + "_" + (rec.nombre_archivo_pdf || "documento.pdf")).replace(/[^a-zA-Z0-9._-]/g, "_");
     var carpetaDestino = /contrato/i.test(cleanName + " " + (rec.concepto || ""))
@@ -7096,7 +7156,13 @@ window.descargarReciboPDF = function(idRecibo) {
   if (!rec) return;
 
   var fichaProp = (window.CARTERA_PROPIEDADES || []).find(function(p) {
-    return String(p.nombre_propiedad || "").toUpperCase() === String(rec.propiedad || "").toUpperCase();
+    var recPropUp = String(rec.propiedad || "").trim().toUpperCase();
+    var recDirUp = String(rec.direccion || "").trim().toUpperCase();
+    var nomP = String(p.nombre_propiedad || "").trim().toUpperCase();
+    var codP = String(p.codigo_propiedad || "").trim().toUpperCase();
+    var dirP = String(p.direccion || "").trim().toUpperCase();
+    return (recPropUp && (nomP === recPropUp || codP === recPropUp || dirP === recPropUp)) ||
+           (recDirUp && recDirUp !== "---" && dirP && (dirP.includes(recDirUp.slice(0, 14)) || recDirUp.includes(dirP.slice(0, 14))));
   }) || {};
 
   var dniRecibo = obtenerDniUnificado(rec) || window.sesionActiva["DNI-NIE-CIF"] || "---";
@@ -8007,18 +8073,22 @@ window.abrirModalPagoTPV = function(idRecibo) {
   var rec = (window.RECIBOS_CARTERA || []).find(function(r) { return String(r.id_recibo) === String(idRecibo); });
   if (!rec) return;
 
-  var langActual = (window.sesionActiva && window.sesionActiva.idioma) || "es";
-  var t = I18N_PANEL_INTERNO[langActual] || I18N_PANEL_INTERNO.es;
   var tit = document.getElementById("tpv-maint-title");
   var desc = document.getElementById("tpv-maint-desc");
-  if (tit) tit.innerText = t.tpv_maint_title;
-  if (desc) desc.innerText = t.tpv_maint_desc;
+  if (tit) tit.innerText = "🗓️ Pago directo con tarjeta (TPV) disponible a partir de enero 2027.";
+  if (desc) desc.innerText = "En este momento debes realizar el ingreso mediante transferencia bancaria al IBAN del contrato. Puedes acceder directamente a la app/web de tu banco desde aquí o imprimir la hoja con los datos de transferencia.";
 
   var ibanClean = (rec.iban || window.EXPEDIENTE_ACTUAL.iban || "ES00 0000 0000 0000 0000 0000").replace(/\s+/g, "");
-  var importeNum = parsearNumeroContable(rec.total_con_impuestos || rec.debe || rec.importe);
+  var mapaFifo = calcularMapaFifoCartera();
+  var infoFifo = mapaFifo && mapaFifo[rec.id_recibo];
+  var totalBrutoRecibo = parsearNumeroContable(rec.total_con_impuestos || rec.debe || rec.importe);
+  var importeNum = (infoFifo && infoFifo.faltante > 0 && infoFifo.faltante < totalBrutoRecibo)
+    ? infoFifo.faltante
+    : (obtenerImportePendienteRecibo(rec) || totalBrutoRecibo);
+
   var calcTpv = calcularComisionTPVPropietario(importeNum);
   var benef = rec.propietario || "Propiedad Arrendadora";
-  var concepto = rec.id_recibo + " - " + rec.propiedad;
+  var concepto = String(rec.id_recibo || "").trim();
 
   document.getElementById("tpv-id-recibo").value = rec.id_recibo;
   document.getElementById("tpv-nombre-pagador").value = rec.inquilino || window.sesionActiva.nombre || "";
@@ -8026,7 +8096,11 @@ window.abrirModalPagoTPV = function(idRecibo) {
   document.getElementById("tpv-lbl-propiedad").innerText = rec.propiedad + " · " + (rec.inquilino || "---");
   document.getElementById("tpv-lbl-beneficiario").innerText = benef;
   document.getElementById("tpv-lbl-iban").innerText = rec.iban || window.EXPEDIENTE_ACTUAL.iban || "ES00 0000 0000 0000 0000 0000";
-  document.getElementById("tpv-lbl-importe").innerText = formatearEuros(importeNum);
+
+  var textoImporte = (infoFifo && infoFifo.cubierto > 0 && importeNum < totalBrutoRecibo)
+    ? (formatearEuros(importeNum) + " (Resto tras " + formatearEuros(infoFifo.cubierto) + " a cuenta de " + formatearEuros(totalBrutoRecibo) + ")")
+    : formatearEuros(importeNum);
+  document.getElementById("tpv-lbl-importe").innerText = textoImporte;
   document.getElementById("tpv-lbl-neto-propietario").innerText = formatearEuros(calcTpv.neto) + " (" + calcTpv.regla + ")";
 
   var epcPayload = [
@@ -8067,8 +8141,11 @@ window.imprimirHojaPagoTransferencia = function() {
   if (!w) return;
   w.document.write(
     '<!DOCTYPE html><html lang="es"><head><meta charset="UTF-8"><title>Orden de Transferencia · ' + escaparHTML(concepto) + '</title>' +
-    '<style>body{font-family:Helvetica,Arial,sans-serif;padding:28px;color:#0f172a;} .box{border:2px solid #0f172a;border-radius:10px;padding:22px;max-width:680px;margin:0 auto;} .row{display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid #e2e8f0;font-size:14px;} @media print{.no-print{display:none;}}</style></head><body>' +
-    '<div class="no-print" style="text-align:center;margin-bottom:14px;"><button onclick="window.print()" style="padding:10px 18px;background:#0f172a;color:#fff;border:none;border-radius:6px;font-weight:700;cursor:pointer;">🖨️ Imprimir Hoja Bancaria (A4)</button></div>' +
+    '<style>body{font-family:Helvetica,Arial,sans-serif;padding:28px;color:#0f172a;} .box{border:2px solid #0f172a;border-radius:10px;padding:22px;max-width:680px;margin:0 auto;} .row{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid #e2e8f0;font-size:14px;} @media print{.no-print{display:none !important;}}</style></head><body>' +
+    '<div class="no-print" style="display:flex;justify-content:center;gap:10px;margin-bottom:16px;">' +
+      '<button onclick="window.print()" style="padding:10px 18px;background:#0f172a;color:#fff;border:none;border-radius:6px;font-weight:700;cursor:pointer;">🖨️ Imprimir Hoja Bancaria (A4)</button>' +
+      '<button onclick="window.close()" style="padding:10px 18px;background:#e2e8f0;color:#0f172a;border:1px solid #cbd5e1;border-radius:6px;font-weight:700;cursor:pointer;">✕ Cerrar Vista</button>' +
+    '</div>' +
     '<div class="box"><h2 style="margin-top:0;">Mandato / Datos de Transferencia Bancaria</h2>' +
     '<div class="row"><span>Beneficiario:</span><strong>' + escaparHTML(benef) + '</strong></div>' +
     '<div class="row"><span>IBAN Destino:</span><strong>' + escaparHTML(iban) + '</strong></div>' +
