@@ -5911,15 +5911,22 @@ function calcularResumenContablePropiedad(nombrePropiedad, dniTitular) {
   var totalHaber = 0;
 
   movs.forEach(function(m) {
-    var txtCat = String((m.tipo || "") + " " + (m.concepto || "")).toLowerCase();
+    var singleSelect = String(m.tipo || "").trim().toLowerCase();
+    var obs = String(m.concepto || "").trim().toLowerCase();
     var impDebe = parsearNumeroContable(m.debe > 0 ? (m.total_con_impuestos || m.debe) : 0);
     var impHaber = parsearNumeroContable(m.haber);
 
-    // 1. Clasificación del DEBE (Cargos)
+    // 1. Clasificación del DEBE priorizando el single select "Concepto"
     if (impDebe > 0) {
-      if (/cuota alquiler|alquiler|renta/i.test(txtCat) && !/electricidad|luz|agua|varios/i.test(txtCat)) {
+      if (singleSelect === "cuota alquiler" || /^cuota\s+alquiler/i.test(singleSelect)) {
         cuotaAlquiler += impDebe;
-      } else if (/electricidad|luz|agua|suministro/i.test(txtCat)) {
+      } else if (/electricidad|agua|luz|provisi[oó]n/i.test(singleSelect)) {
+        suministros += impDebe;
+      } else if (/varios/i.test(singleSelect)) {
+        otros += impDebe;
+      } else if (/alquiler|renta/i.test(obs) && !/electricidad|luz|agua|varios/i.test(obs)) {
+        cuotaAlquiler += impDebe;
+      } else if (/electricidad|luz|agua|suministro/i.test(obs)) {
         suministros += impDebe;
       } else {
         otros += impDebe;
@@ -5930,7 +5937,7 @@ function calcularResumenContablePropiedad(nombrePropiedad, dniTitular) {
     // 2. Clasificación del HABER (Pagos y A cuenta suministros)
     if (impHaber > 0) {
       totalHaber += impHaber;
-      if (m.es_a_cuenta || /a cuenta/i.test(txtCat)) {
+      if (m.es_a_cuenta || /a cuenta|provisi[oó]n/i.test(singleSelect + " " + obs)) {
         aCuentaSuministros += impHaber;
       }
     }
