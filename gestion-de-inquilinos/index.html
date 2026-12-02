@@ -1791,8 +1791,11 @@
           <div class="grid-2col">
             <div class="panel-box" style="margin-bottom:0;">
               <div class="panel-header">
-                <span id="titulo-caja-expediente" data-i18n="exp_box_title">🏠 EXPEDIENTE Y PROPIEDAD</span>
-                <span class="badge badge-success" id="badge-estado-expediente">VERIFICADO</span>
+               <span id="titulo-caja-expediente" data-i18n="exp_box_title">🏠 EXPEDIENTE Y PROPIEDAD</span>
+                <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                  <select id="select-propiedad-residente" class="form-input" style="display:none; width:auto; min-width:210px; padding:5px 10px; font-size:12px; cursor:pointer; border-color:var(--emerald);" onchange="cargarExpedientePropiedadEnVistaResidente(this.value)"></select>
+                  <span class="badge badge-success" id="badge-estado-expediente">VERIFICADO</span>
+                </div> 
               </div>
               <div class="info-row">
                 <span class="info-label" id="lbl-titular-rol" data-i18n="lbl_tenant">Inquilino / Titular:</span>
@@ -7354,7 +7357,19 @@ window.cargarExpedientePropiedadEnVistaResidente = function(nombrePropiedad) {
     return String(item.nombre_propiedad || "").toUpperCase() === String(nombrePropiedad || "").toUpperCase();
   });
   if (!p) return;
-
+  var selRes = document.getElementById("select-propiedad-residente");
+  if (selRes) {
+    var listaPropsRes = window.CARTERA_PROPIEDADES || [];
+    if (listaPropsRes.length > 1 && window.sesionActiva && window.sesionActiva.rol !== "INQUILINO") {
+      selRes.innerHTML = listaPropsRes.map(function(item) {
+        return '<option value="' + escaparHTML(item.nombre_propiedad) + '">🏠 ' + escaparHTML(item.nombre_propiedad) + '</option>';
+      }).join("");
+      selRes.value = p.nombre_propiedad;
+      selRes.style.display = "inline-block";
+    } else {
+      selRes.style.display = "none";
+    }
+  }
   var titulares = obtenerTitularesRealesPropiedad(p);
   window.EXPEDIENTE_ACTUAL = {
     propiedad: p.nombre_propiedad,
