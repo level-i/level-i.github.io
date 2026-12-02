@@ -8167,9 +8167,7 @@ function normalizarPayloadMakeSiVienePlano(rawPayload) {
     try { rawPayload = parsearJsonBlindadoMake(rawPayload); } catch (_) { return {}; }
   }
   if (Array.isArray(rawPayload)) {
-    return {
-      inquilino_items: rawPayload
-    };
+    return { inquilino_items: rawPayload };
   }
   if (typeof rawPayload === "object") {
     var clon = Object.assign({}, rawPayload);
@@ -8200,7 +8198,7 @@ function hidratarPortalDesdePayloadMake(rawPayload, dniBuscado) {
 
   var reg = extraerRegistroMake(rawPayload, dniBuscado);
 
-  // Priorizar siempre el rol explícito enviado por Make
+  // Priorizar siempre el rol explícito que llega desde Make
   var rolRaw = String(rawPayload.rol || rawPayload.ROL || reg.rol || reg.ROL || reg.perfil || "").toUpperCase();
   var rolDetectado = "INQUILINO";
   if (rolRaw.includes("INQUILIN")) {
@@ -8241,10 +8239,16 @@ function hidratarPortalDesdePayloadMake(rawPayload, dniBuscado) {
     idioma: window.sesionActiva.idioma || "es"
   };
 
-  var rawProps = asegurarArrayDesdeMake(rawPayload.cartera_propiedades || rawPayload.propiedades_propietario || rawPayload.propiedades || reg.cartera_propiedades || reg.propiedades_propietario || reg.propiedades || []);
+  var rawProps = asegurarArrayDesdeMake(
+    rawPayload.cartera_propiedades || rawPayload.propiedades_propietario || rawPayload.propiedades ||
+    reg.cartera_propiedades || reg.propiedades_propietario || reg.propiedades || []
+  );
   window.CARTERA_PROPIEDADES = rawProps.map(normalizarPropiedadDesdeMake);
 
-  var rawRecs = asegurarArrayDesdeMake(rawPayload.recibos || rawPayload.suministros_y_gastos || rawPayload.movimientos || rawPayload.recibos_lista || reg.recibos || reg.suministros_y_gastos || []);
+  var rawRecs = asegurarArrayDesdeMake(
+    rawPayload.recibos || rawPayload.suministros_y_gastos || rawPayload.movimientos || rawPayload.recibos_lista ||
+    reg.recibos || reg.suministros_y_gastos || []
+  );
   window.RECIBOS_CARTERA = rawRecs.map(normalizarReciboDesdeMake);
   enriquecerDatosCarteraYLimpiarRecibosVacios();
 
@@ -8282,7 +8286,11 @@ function hidratarPortalDesdePayloadMake(rawPayload, dniBuscado) {
 
     if (primeraPropAbg) {
       if (!window.CARTERA_PROPIEDADES.some(function(p) { return p.nombre_propiedad.toUpperCase() === primeraPropAbg.toUpperCase(); })) {
-        window.CARTERA_PROPIEDADES.push(normalizarPropiedadDesdeMake({ PROPIEDAD: primeraPropAbg, INQUILINO: formatearCampoValor(reg.INQUILINO || "---"), "Dirección del Inmueble": formatearCampoValor(reg["Dirección del Inmueble"] || "---") }));
+        window.CARTERA_PROPIEDADES.push(normalizarPropiedadDesdeMake({
+          PROPIEDAD: primeraPropAbg,
+          INQUILINO: formatearCampoValor(reg.INQUILINO || "---"),
+          "Dirección del Inmueble": formatearCampoValor(reg["Dirección del Inmueble"] || "---")
+        }));
       }
       cargarExpedientePropiedadEnVistaResidente(primeraPropAbg);
     } else {
@@ -8407,7 +8415,7 @@ window.validarPin = async function() {
 
   try {
     var payloadFinal = window.datosEnSecreto || {};
-    var rolesOrden = ["PROPIETARIO", "INQUILINO", "ABOGADO"];
+    var rolesOrden = ["INQUILINO", "PROPIETARIO", "ABOGADO"];
     var rolPrevio = String(reg.rol || reg.ROL || payloadFinal.rol || payloadFinal.ROL || "").toUpperCase();
     if (rolPrevio && rolesOrden.indexOf(rolPrevio) > 0) {
       rolesOrden.splice(rolesOrden.indexOf(rolPrevio), 1);
@@ -8512,6 +8520,10 @@ window.cerrarSesion = function() {
   window.datosEnSecreto = null;
   window.CARTERA_PROPIEDADES = [];
   window.RECIBOS_CARTERA = [];
+  window.filtroPropiedadMotorContable = "TODAS";
+  window.filtroPropiedadRecibos = "TODAS";
+  window.filtroRecibosActual = "PENDIENTE";
+  window._ultimaPropMapaId = null;
   try {
     sessionStorage.removeItem("LEVEL_SESION_DNI");
     sessionStorage.removeItem("LEVEL_SESION_PAYLOAD");
