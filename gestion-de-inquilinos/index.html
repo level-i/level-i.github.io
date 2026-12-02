@@ -4105,6 +4105,11 @@ function normalizarPropiedadDesdeMake(itemProp) {
   var direccionProp = formatearCampoValor(
     f["Dirección del Inmueble"] || f["DIRECCIÓN INMUEBLE"] || f.Direccion || f.direccion || "---"
   );
+  if (direccionProp && direccionProp !== "---" && nombreProp && nombreProp !== "---" &&
+      direccionProp.trim().toUpperCase() === nombreProp.trim().toUpperCase()) {
+    direccionProp = "---";
+  }
+
   var cpProp = formatearCampoValor(f["Código Postal"] || f.Codigo_Postal || f.cp || "");
   var pobProp = formatearCampoValor(f.Población || f.Poblacion || f.poblacion || "");
   var domicilioSocialProp = formatearCampoValor(
@@ -4118,15 +4123,16 @@ function normalizarPropiedadDesdeMake(itemProp) {
   var ocupacionMaxRaw = formatearCampoValor(f.Ocupacion_Max !== undefined ? f.Ocupacion_Max : (f["Ocupación máxima"] || f.ocupacion_max || ""));
   var ocupacionMax = parseInt(parsearNumeroContable(ocupacionMaxRaw), 10);
   if (isNaN(ocupacionMax) || ocupacionMax < 0) ocupacionMax = 0;
+
   var fechaContratoProp = formatearFechaHoraBD(
-  f.Fecha_Contrato || f["Fecha del Contrato"] || f["Fecha Contrato"] || f.fecha_contrato || ""
-);
-var codigoPropiedadRaw = formatearCampoValor(
-  f.ID_Propiedad_Arrendada || f["ID Propiedad"] || f.Codigo_Propiedad || f.codigo_propiedad || ""
-);
-var codigoInquilinoRaw = formatearCampoValor(
-  f["Autho-code-inquilino"] || f.codigo_inquilino || f["ID Inquilino"] || ""
-);
+    f.Fecha_Contrato || f["Fecha del Contrato"] || f["Fecha Contrato"] || f.fecha_contrato || ""
+  );
+  var codigoPropiedadRaw = formatearCampoValor(
+    f.ID_Propiedad_Arrendada || f["ID Propiedad"] || f.Codigo_Propiedad || f.codigo_propiedad || ""
+  );
+  var codigoInquilinoRaw = formatearCampoValor(
+    f["Autho-code-inquilino"] || f.codigo_inquilino || f["ID Inquilino"] || ""
+  );
   var sumaHaberProp = parsearNumeroContable(formatearCampoValor(f.Suma_Haber || f.Total_Ingresado_Haber || 0));
   var sumaDebeProp = parsearNumeroContable(formatearCampoValor(f.Suma_Debe || f.Total_Gastos_Debe || 0));
   var deudaRaw = formatearCampoValor(f.Saldo_Vivo_Actual !== undefined ? f.Saldo_Vivo_Actual : (f.Deuda !== undefined ? f.Deuda : (f.deuda || "0")));
@@ -4185,37 +4191,34 @@ var codigoInquilinoRaw = formatearCampoValor(
     }
   }
 
-  var portadaExpl = formatearCampoValor(f.Foto_Portada_URL || f.foto_portada || f["Foto Portada"] || "");
-  var fotoPortada = (portadaExpl && portadaExpl.startsWith("http"))
-    ? portadaExpl
-    : (listaFotos.length > 0 ? listaFotos[0] : "");
-
- return {
+  return Object.assign({}, f, {
+    id: recId,
     record_id: recId,
     nombre_propiedad: nombreProp,
+    direccion_inmueble: direccionProp,
     direccion: direccionProp,
     cp: cpProp,
     poblacion: pobProp,
     domicilio_social: domicilioSocialProp,
-    renta_mensual: cuotaProp,
     cuota: cuotaProp,
     ocupacion_max: ocupacionMax,
     fecha_contrato: fechaContratoProp,
     codigo_propiedad: codigoPropiedadRaw,
     codigo_inquilino: codigoInquilinoRaw,
-    deuda: deudaRaw,
-    saldo_vivo: saldoVivo,
     suma_haber: sumaHaberProp,
     suma_debe: sumaDebeProp,
+    saldo_vivo: saldoVivo,
+    deuda: saldoVivo,
     regla_facturacion: reglaFact,
     tipo_uso: tipoUso,
     revision: revisionProp,
     iban: ibanProp,
     inquilino: inquilinoProp,
-    "DNI-NIE-CIF": dniProp,
-    estado_contrato: "ACTIVO",
+    dni_inquilino: dniProp,
     avisos: avisosProp,
     incidencias: incProp,
+    contrato_pdf_url: contratoUrl,
+    max_propiedades: maxProps,
     lat: lat,
     lon: lon,
     ibi: ibiVal,
@@ -4223,11 +4226,9 @@ var codigoInquilinoRaw = formatearCampoValor(
     residuos: resVal,
     otros_conceptos: otrosVal,
     detalle_otros: otrosDet,
-    foto_portada: fotoPortada,
     fotos: listaFotos,
-    contrato_pdf_url: contratoUrl,
-    max_propiedades: maxProps > 0 ? maxProps : 4
-  };
+    foto_portada: listaFotos[0] || ""
+  });
 } 
 
 function convertirFechaAInputISO(fechaStr) {
