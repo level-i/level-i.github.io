@@ -5986,25 +5986,41 @@ function construirItemsCarrusel(movsFiltrados, resPctGlobal) {
 }
 
 function coincidenReciboYPropiedad(r, nombrePropiedad, dniTitular) {
-  var propUp = String(nombrePropiedad || "").trim().toUpperCase();
+  var propLimpia = String(nombrePropiedad || "").trim();
+  var propUp = propLimpia.toUpperCase();
   var dniUp = String(dniTitular || "").trim().toUpperCase();
 
   var propRec = String(r.propiedad || "").trim().toUpperCase();
-  var concRec = String(r.concepto || "").trim().toUpperCase();
   var dirRec = String(r.direccion || "").trim().toUpperCase();
   var dniRec = String(obtenerDniUnificado(r) || "").trim().toUpperCase();
 
   var tienePropEspecifica = Boolean(propUp && propUp !== "---" && propUp !== "TODAS");
-  var matchProp = false;
   if (tienePropEspecifica) {
-    matchProp =
-      (propRec && propRec !== "---" && (propRec === propUp || propRec.includes(propUp) || propUp.includes(propRec))) ||
-      (dirRec && dirRec !== "---" && (dirRec === propUp || dirRec.includes(propUp) || propUp.includes(dirRec))) ||
-      (concRec && concRec.includes(propUp));
-  }
+    var fichaObj = (window.CARTERA_PROPIEDADES || []).find(function(p) {
+      var nomP = String(p.nombre_propiedad || "").trim().toUpperCase();
+      var codP = String(p.codigo_propiedad || "").trim().toUpperCase();
+      return nomP === propUp || (codP && codP === propUp);
+    });
 
-  if (tienePropEspecifica) {
-    if (!matchProp) return false;
+    var aliasValidos = [propUp];
+    if (fichaObj) {
+      if (fichaObj.nombre_propiedad) aliasValidos.push(String(fichaObj.nombre_propiedad).trim().toUpperCase());
+      if (fichaObj.codigo_propiedad) aliasValidos.push(String(fichaObj.codigo_propiedad).trim().toUpperCase());
+      if (fichaObj.direccion && fichaObj.direccion !== "---") {
+        aliasValidos.push(String(fichaObj.direccion).trim().toUpperCase());
+      }
+    }
+
+    var coincideProp = aliasValidos.some(function(alias) {
+      if (!alias) return false;
+      if (propRec && propRec !== "---" && propRec === alias) return true;
+      if (alias.length >= 6 && propRec && propRec !== "---" && (propRec.includes(alias) || alias.includes(propRec))) return true;
+      if (alias.length >= 8 && dirRec && dirRec !== "---" && (dirRec.includes(alias) || alias.includes(dirRec))) return true;
+      return false;
+    });
+
+    if (!coincideProp) return false;
+
     if (!dniUp) return true;
     var listaDnisConProp = dniUp.split(",").map(function(s) { return s.trim(); }).filter(Boolean);
     return !dniRec || listaDnisConProp.some(function(d) { return dniRec.includes(d); });
@@ -6016,6 +6032,7 @@ function coincidenReciboYPropiedad(r, nombrePropiedad, dniTitular) {
   }
   return true;
 }
+  
 function calcularResumenContablePropiedad(nombrePropiedad, dniTitular) {
   enriquecerDatosCarteraYLimpiarRecibosVacios();
   var dniRef = dniTitular || ((window.sesionActiva && window.sesionActiva.rol === "INQUILINO") ? window.sesionActiva["DNI-NIE-CIF"] : "");
