@@ -3782,6 +3782,52 @@ window.accionRapidaLegalOMovil = function() {
   }
 };
 
+function generarPDFEstadoDeudor(datos) {
+  var importeTxt = formatearEuros(datos.importeDeuda);
+  var fechaHoy = new Date().toLocaleDateString("es-ES");
+  var htmlDoc = '<!DOCTYPE html><html lang="es"><head><meta charset="UTF-8"><title>Estado Deudor</title>' +
+    '<style>' +
+    '@page { size: A4 portrait; margin: 8mm; }' +
+    'body { font-family: Arial, sans-serif; color: #111827; margin: 0; padding: 0; position: relative; }' +
+    '.watermark-gigante { position: fixed; top: 34%; left: -15%; width: 130%; text-align: center; font-size: 68px; font-weight: 900; color: rgba(185, 28, 28, 0.16); transform: rotate(-28deg); z-index: 999; pointer-events: none; letter-spacing: 3px; line-height: 1.05; }' +
+    '.banner-gigante { background: #991b1b; color: #ffffff; border: 7px solid #450a0a; padding: 26px 18px; text-align: center; margin-bottom: 16px; }' +
+    '.banner-sub { font-size: 17px; font-weight: 900; letter-spacing: 2px; text-transform: uppercase; margin-bottom: 8px; color: #fef08a; }' +
+    '.banner-titulo { font-size: 34px; font-weight: 900; line-height: 1.12; text-transform: uppercase; }' +
+    '.aviso-no-cert { background: #111827; color: #fca5a5; font-size: 19px; font-weight: 900; padding: 14px; text-align: center; text-transform: uppercase; margin-bottom: 16px; border: 3px solid #991b1b; }' +
+    '.importe-bloque { border: 7px solid #991b1b; background: #fef2f2; padding: 24px 16px; text-align: center; margin: 16px 0; }' +
+    '.importe-label { font-size: 19px; font-weight: 900; color: #7f1d1d; text-transform: uppercase; letter-spacing: 1px; }' +
+    '.importe-cifra { font-size: 60px; font-weight: 900; color: #991b1b; margin: 10px 0; }' +
+    '.ficha { border: 3px solid #111827; padding: 16px; font-size: 15px; line-height: 1.6; background: #ffffff; }' +
+    '.ficha p { margin: 6px 0; }' +
+    '</style></head><body>' +
+    '<div class="watermark-gigante">ESTADO DEUDOR<br>PENDIENTE DE REGULARIZAR</div>' +
+    '<div class="banner-gigante">' +
+      '<div class="banner-sub">NO SE EMITE CERTIFICADO DE ESTAR AL CORRIENTE</div>' +
+      '<div class="banner-titulo">PENDIENTE DE REGULARIZAR SALDO — ESTADO DEUDOR</div>' +
+    '</div>' +
+    '<div class="aviso-no-cert">DOCUMENTO DE CONSTANCIA DE DEUDA · IMPORTE PENDIENTE</div>' +
+    '<div class="importe-bloque">' +
+      '<div class="importe-label">IMPORTE ADEUDADO / PENDIENTE DE REGULARIZAR</div>' +
+      '<div class="importe-cifra">' + escaparHTML(importeTxt) + '</div>' +
+    '</div>' +
+    '<div class="ficha">' +
+      '<p><strong>Titular / Inquilino:</strong> ' + escaparHTML(datos.titular || "---") + '</p>' +
+      '<p><strong>DNI / NIE / CIF:</strong> ' + escaparHTML(datos.dni || "---") + '</p>' +
+      '<p><strong>Inmueble / Propiedad:</strong> ' + escaparHTML(datos.propiedad || "---") + '</p>' +
+      '<p><strong>Recibos pendientes registrados:</strong> ' + Number(datos.pendientes || 0) + '</p>' +
+      '<p><strong>Fecha de emisión:</strong> ' + escaparHTML(fechaHoy) + '</p>' +
+    '</div>' +
+    '<script>window.onload = function(){ window.print(); };<\/script>' +
+    '</body></html>';
+
+  var win = window.open("", "_blank");
+  if (win && win.document) {
+    win.document.open();
+    win.document.write(htmlDoc);
+    win.document.close();
+  }
+}
+
 window.abrirModalCertificadoSolvencia = function() {
   if (!window.sesionActiva || window.sesionActiva.rol !== "INQUILINO") return;
 
@@ -3789,6 +3835,9 @@ window.abrirModalCertificadoSolvencia = function() {
   var propCalc = (exp.propiedad && exp.propiedad !== "---" && !exp.propiedad.includes(",")) ? exp.propiedad : "";
   var dniCalc = exp.dni || window.sesionActiva["DNI-NIE-CIF"] || "";
   var saldoNum = calcularSaldoVivoPropiedad(propCalc, 0, dniCalc);
+  var tieneDeuda = saldoNum < 0;
+  var importeDeuda = Math.abs(saldoNum);
+
   var pendientes = (window.RECIBOS_CARTERA || []).filter(function(r) {
     var coincide = coincidenReciboYPropiedad(r, propCalc, dniCalc);
     return coincide && String(r.estado || "").toUpperCase() === "PENDIENTE";
@@ -3796,17 +3845,37 @@ window.abrirModalCertificadoSolvencia = function() {
 
   var langActual = (window.sesionActiva && window.sesionActiva.idioma) || "es";
   var dict = I18N_DICCIONARIO[langActual] || I18N_DICCIONARIO.es;
-  var wmWord = dict.solv_watermark || "Borrador";
+  var wmWord = tieneDeuda ? "ESTADO DEUDOR" : (dict.solv_watermark || "Borrador");
 
   document.querySelectorAll(".solv-wm-word").forEach(function(el) { el.innerText = wmWord; });
   var elTitle = document.getElementById("solv-modal-title");
   var elBadge = document.getElementById("solv-badge-draft");
   var elDesc = document.getElementById("solv-modal-desc");
   var elBtn = document.getElementById("btn-emitir-certificado-solvencia");
-  if (elTitle) elTitle.innerText = dict.solv_title || "🏅 Certificado de Solvencia del Inquilino";
-  if (elBadge) elBadge.innerText = dict.solv_draft_badge || "BORRADOR · SIN EMITIR";
-  if (elDesc) elDesc.innerText = dict.solv_desc || "";
-  if (elBtn) elBtn.innerText = dict.solv_btn_emit || "🏅 Solicitar Emisión Oficial (15,00 €) →";
+
+  if (tieneDeuda) {
+    if (elTitle) elTitle.innerText = "⚠️ PENDIENTE DE REGULARIZAR SALDO — ESTADO DEUDOR";
+    if (elBadge) {
+      elBadge.innerText = "ESTADO DEUDOR · " + formatearEuros(importeDeuda);
+      elBadge.style.background = "#991b1b";
+      elBadge.style.color = "#ffffff";
+    }
+    if (elDesc) {
+      elDesc.innerText = "NO SE EMITE CERTIFICADO DE ESTAR AL CORRIENTE. Existe un saldo pendiente de regularizar por importe de " + formatearEuros(importeDeuda) + ".";
+    }
+    if (elBtn) {
+      elBtn.innerText = "📄 Generar PDF ESTADO DEUDOR (" + formatearEuros(importeDeuda) + ")";
+    }
+  } else {
+    if (elTitle) elTitle.innerText = dict.solv_title || "🏅 Certificado de Solvencia del Inquilino";
+    if (elBadge) {
+      elBadge.innerText = dict.solv_draft_badge || "BORRADOR · SIN EMITIR";
+      elBadge.style.background = "";
+      elBadge.style.color = "";
+    }
+    if (elDesc) elDesc.innerText = dict.solv_desc || "";
+    if (elBtn) elBtn.innerText = dict.solv_btn_emit || "🏅 Solicitar Emisión Oficial (15,00 €) →";
+  }
 
   document.getElementById("solv-val-titular").innerText = exp.nombre || window.sesionActiva.nombre || "---";
   document.getElementById("solv-val-dni").innerText = dniCalc || "---";
@@ -3826,8 +3895,54 @@ window.emitirCertificadoSolvenciaOficial = function() {
   var msg = document.getElementById("msg-solv-estado");
   if (!btn || !msg) return;
 
+  var exp = window.EXPEDIENTE_ACTUAL || {};
+  var propCalc = (exp.propiedad && exp.propiedad !== "---" && !exp.propiedad.includes(",")) ? exp.propiedad : "";
+  var dniCalc = exp.dni || (window.sesionActiva && window.sesionActiva["DNI-NIE-CIF"]) || "";
+  var saldoNum = calcularSaldoVivoPropiedad(propCalc, 0, dniCalc);
+  var tieneDeuda = saldoNum < 0;
+  var importeDeuda = Math.abs(saldoNum);
+  var pendientes = (window.RECIBOS_CARTERA || []).filter(function(r) {
+    return coincidenReciboYPropiedad(r, propCalc, dniCalc) && String(r.estado || "").toUpperCase() === "PENDIENTE";
+  }).length;
+
   btn.disabled = true;
-  if (!window.MODO_DEMO_ACTIVO) {
+
+  if (tieneDeuda) {
+    msg.style.display = "block";
+    msg.style.color = "var(--danger)";
+    msg.innerText = "NO SE EMITE CERTIFICADO DE ESTAR AL CORRIENTE. Generando documento: PENDIENTE DE REGULARIZAR SALDO — ESTADO DEUDOR (" + formatearEuros(importeDeuda) + ").";
+
+    if (!window.MODO_DEMO_ACTIVO && typeof URL_WEBHOOK_PROPERTY_GESTION !== "undefined") {
+      fetch(URL_WEBHOOK_PROPERTY_GESTION, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          accion: "generar_estado_deudor",
+          estado_documento: "PENDIENTE_REGULARIZAR_SALDO_ESTADO_DEUDOR",
+          "DNI-NIE-CIF": dniCalc,
+          nombre: exp.nombre || (window.sesionActiva && window.sesionActiva.nombre) || "",
+          propiedad: exp.propiedad || "",
+          saldo_vivo: saldoNum,
+          importe_deuda: importeDeuda,
+          recibos_pendientes: pendientes,
+          idioma: (window.sesionActiva && window.sesionActiva.idioma) || "es"
+        })
+      }).catch(function(){});
+    }
+
+    generarPDFEstadoDeudor({
+      titular: exp.nombre || (window.sesionActiva && window.sesionActiva.nombre) || "---",
+      dni: dniCalc,
+      propiedad: exp.propiedad || "---",
+      importeDeuda: importeDeuda,
+      pendientes: pendientes
+    });
+
+    setTimeout(function() { btn.disabled = false; }, 1200);
+    return;
+  }
+
+  if (!window.MODO_DEMO_ACTIVO && typeof URL_WEBHOOK_PROPERTY_GESTION !== "undefined") {
     fetch(URL_WEBHOOK_PROPERTY_GESTION, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -3836,11 +3951,16 @@ window.emitirCertificadoSolvenciaOficial = function() {
         "DNI-NIE-CIF": window.sesionActiva["DNI-NIE-CIF"] || "",
         nombre: window.sesionActiva.nombre || "",
         propiedad: window.EXPEDIENTE_ACTUAL.propiedad || "",
-        coste_emision: SOLVENCIA_COSTE_EMISION,
+        coste_emision: typeof SOLVENCIA_COSTE_EMISION !== "undefined" ? SOLVENCIA_COSTE_EMISION : 15,
         idioma: window.sesionActiva.idioma || "es"
       })
     }).catch(function(){});
   }
+  msg.style.display = "block";
+  msg.style.color = "var(--neon-green)";
+  msg.innerText = "Solicitud de certificado de solvencia registrada correctamente.";
+  setTimeout(function() { btn.disabled = false; }, 1200);
+};
 
   msg.innerHTML = window.MODO_DEMO_ACTIVO
     ? "🎭 <strong>Modo Demo:</strong> Solicitud de emisión oficial (" + formatearEuros(SOLVENCIA_COSTE_EMISION) + ") simulada. En producción se tramita el pago y se descarga sin marca de agua."
