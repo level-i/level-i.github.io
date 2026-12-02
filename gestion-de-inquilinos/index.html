@@ -5896,7 +5896,58 @@ function coincidenReciboYPropiedad(r, nombrePropiedad, dniTitular) {
   }
   return true;
 }
+function calcularResumenContablePropiedad(nombrePropiedad, dniTitular) {
+  enriquecerDatosCarteraYLimpiarRecibosVacios();
+  var dniRef = dniTitular || ((window.sesionActiva && window.sesionActiva.rol === "INQUILINO") ? window.sesionActiva["DNI-NIE-CIF"] : "");
+  var movs = (window.RECIBOS_CARTERA || []).filter(function(r) {
+    return coincidenReciboYPropiedad(r, nombrePropiedad, dniRef);
+  });
 
+  var cuotaAlquiler = 0;
+  var suministros = 0;
+  var otros = 0;
+  var aCuentaSuministros = 0;
+  var totalDebe = 0;
+  var totalHaber = 0;
+
+  movs.forEach(function(m) {
+    var txtCat = String((m.tipo || "") + " " + (m.concepto || "")).toLowerCase();
+    var impDebe = parsearNumeroContable(m.debe > 0 ? (m.total_con_impuestos || m.debe) : 0);
+    var impHaber = parsearNumeroContable(m.haber);
+
+    // 1. Clasificación del DEBE (Cargos)
+    if (impDebe > 0) {
+      if (/cuota alquiler|alquiler|renta/i.test(txtCat) && !/electricidad|luz|agua|varios/i.test(txtCat)) {
+        cuotaAlquiler += impDebe;
+      } else if (/electricidad|luz|agua|suministro/i.test(txtCat)) {
+        suministros += impDebe;
+      } else {
+        otros += impDebe;
+      }
+      totalDebe += impDebe;
+    }
+
+    // 2. Clasificación del HABER (Pagos y A cuenta suministros)
+    if (impHaber > 0) {
+      totalHaber += impHaber;
+      if (m.es_a_cuenta || /a cuenta/i.test(txtCat)) {
+        aCuentaSuministros += impHaber;
+      }
+    }
+  });
+
+  return {
+    cuotaAlquiler: +cuotaAlquiler.toFixed(2),
+    suministros: +suministros.toFixed(2),
+    otros: +otros.toFixed(2),
+    aCuentaSuministros: +aCuentaSuministros.toFixed(2),
+    totalDebe: +totalDebe.toFixed(2),
+    totalHaber: +totalHaber.toFixed(2),
+    saldoVivo: +(totalHaber - totalDebe).toFixed(2),
+    movimientos: movs.length
+  };
+}
+  
 function calcularSaldoVivoPropiedad(nombrePropiedad, fallbackDeuda, dniTitular) {
   enriquecerDatosCarteraYLimpiarRecibosVacios();
   var dniRef = dniTitular || ((window.sesionActiva && window.sesionActiva.rol === "INQUILINO") ? window.sesionActiva["DNI-NIE-CIF"] : "");
