@@ -4836,53 +4836,6 @@ window.abrirOSincronizarPdfRecibo = async function(idRecibo) {
   }
 };
 
-    var cleanName = String(rec.id_recibo + "_" + (rec.nombre_archivo_pdf || "documento.pdf")).replace(/[^a-zA-Z0-9._-]/g, "_");
-    var carpetaDestino = /contrato/i.test(cleanName + " " + (rec.concepto || ""))
-      ? "app-alquileres-contratos"
-      : "app-alquileres-facturas";
-    var urlSugerida = "https://level.immo/" + carpetaDestino + "/" + cleanName;
-
-    try {
-      var res = await fetch(URL_WEBHOOK_PROPERTY_GESTION, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          accion: "migrar_adjunto_pdf_a_ftp",
-          table_id: TABLE_ID_SUMINISTROS_GASTOS,
-          record_id: rec.record_id || "",
-          id_recibo: rec.id_recibo,
-          propiedad: rec.propiedad,
-          file_token: rec.file_token_pdf,
-          nombre_archivo: cleanName,
-          url_destino_sugerida: urlSugerida
-        })
-      });
-      var txt = await res.text();
-      var urlFinal = "";
-      try {
-        var j = JSON.parse(txt);
-        urlFinal = String(j.url_ftp || j.URL_Factura_FTP || j.url || "").trim();
-      } catch (_) {}
-
-      if (urlFinal && /^https?:\/\//i.test(urlFinal)) {
-        rec.url_factura = urlFinal;
-        mostrarIframePdfEnVisor(urlFinal, rec.concepto, rec.propiedad);
-      } else if (caja) {
-        caja.innerHTML = '<div style="padding:24px; color:var(--amber); text-align:center;">⚠️ El documento aún no tiene una URL pública disponible. Revisa la subida en <code>/' + escaparHTML(carpetaDestino) + '/</code>.</div>';
-      }
-    } catch (e) {
-      if (caja) caja.innerHTML = '<div style="padding:20px; color:#fca5a5;">⚠️ No se pudo obtener el documento en este momento.</div>';
-    }
-    return;
-  }
-
-  if (titulo && caja && modal) {
-    titulo.innerText = "📎 Documento · " + (rec.concepto || "") + " (" + (rec.propiedad || "") + ")";
-    caja.innerHTML = '<div style="padding:24px; color:var(--text-muted); text-align:center;">No hay un archivo PDF adjunto vinculado a este movimiento.</div>';
-    modal.style.display = "flex";
-  }
-};
-
 window.abrirContratoPdfPropiedad = function(urlPdf, nombrePropiedad) {
   if (!urlPdf) return;
   mostrarIframePdfEnVisor(urlPdf, "Contrato de Arrendamiento", nombrePropiedad || "");
