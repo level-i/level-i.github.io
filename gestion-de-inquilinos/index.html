@@ -3826,35 +3826,39 @@ function generarPDFEstadoDeudor(datos) {
   var fechaHoy = new Date().toLocaleDateString("es-ES");
   var htmlDoc = '<!DOCTYPE html><html lang="es"><head><meta charset="UTF-8"><title>Estado Deudor</title>' +
     '<style>' +
-    '@page { size: A4 portrait; margin: 8mm; }' +
-    'body { font-family: Arial, sans-serif; color: #111827; margin: 0; padding: 0; position: relative; }' +
-    '.watermark-gigante { position: fixed; top: 34%; left: -15%; width: 130%; text-align: center; font-size: 68px; font-weight: 900; color: rgba(185, 28, 28, 0.16); transform: rotate(-28deg); z-index: 999; pointer-events: none; letter-spacing: 3px; line-height: 1.05; }' +
-    '.banner-gigante { background: #991b1b; color: #ffffff; border: 7px solid #450a0a; padding: 26px 18px; text-align: center; margin-bottom: 16px; }' +
-    '.banner-sub { font-size: 17px; font-weight: 900; letter-spacing: 2px; text-transform: uppercase; margin-bottom: 8px; color: #fef08a; }' +
-    '.banner-titulo { font-size: 34px; font-weight: 900; line-height: 1.12; text-transform: uppercase; }' +
-    '.aviso-no-cert { background: #111827; color: #fca5a5; font-size: 19px; font-weight: 900; padding: 14px; text-align: center; text-transform: uppercase; margin-bottom: 16px; border: 3px solid #991b1b; }' +
-    '.importe-bloque { border: 7px solid #991b1b; background: #fef2f2; padding: 24px 16px; text-align: center; margin: 16px 0; }' +
-    '.importe-label { font-size: 19px; font-weight: 900; color: #7f1d1d; text-transform: uppercase; letter-spacing: 1px; }' +
-    '.importe-cifra { font-size: 60px; font-weight: 900; color: #991b1b; margin: 10px 0; }' +
-    '.ficha { border: 3px solid #111827; padding: 16px; font-size: 15px; line-height: 1.6; background: #ffffff; }' +
-    '.ficha p { margin: 6px 0; }' +
+    '@page { size: A4 portrait; margin: 10mm; }' +
+    '* { box-sizing: border-box; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }' +
+    'html, body { width: 100%; margin: 0; padding: 0; font-family: Arial, sans-serif; color: #111827; background: #ffffff; }' +
+    '.page-box { position: relative; width: 100%; min-height: 265mm; padding: 8px; overflow: hidden; }' +
+    '.watermark-gigante { position: fixed; top: 40%; left: 0; width: 100%; text-align: center; font-size: 44px; font-weight: 900; color: rgba(185, 28, 28, 0.14); transform: rotate(-28deg); z-index: 999; pointer-events: none; letter-spacing: 2px; line-height: 1.15; }' +
+    '.banner-gigante { background: #991b1b; color: #ffffff; border: 4px solid #450a0a; padding: 14px 12px; text-align: center; margin-bottom: 10px; }' +
+    '.banner-sub { font-size: 13px; font-weight: 900; letter-spacing: 1px; text-transform: uppercase; margin-bottom: 5px; color: #fef08a; }' +
+    '.banner-titulo { font-size: 22px; font-weight: 900; line-height: 1.15; text-transform: uppercase; }' +
+    '.aviso-no-cert { background: #111827; color: #fca5a5; font-size: 13px; font-weight: 900; padding: 9px 10px; text-align: center; text-transform: uppercase; margin-bottom: 10px; border: 2px solid #991b1b; }' +
+    '.importe-bloque { border: 4px solid #991b1b; background: #fef2f2; padding: 14px 12px; text-align: center; margin: 10px 0 14px 0; }' +
+    '.importe-label { font-size: 14px; font-weight: 900; color: #7f1d1d; text-transform: uppercase; letter-spacing: 0.6px; }' +
+    '.importe-cifra { font-size: 40px; font-weight: 900; color: #991b1b; margin: 6px 0; }' +
+    '.ficha { border: 2px solid #111827; padding: 12px 14px; font-size: 13px; line-height: 1.5; background: #ffffff; break-inside: avoid; page-break-inside: avoid; }' +
+    '.ficha p { margin: 4px 0; }' +
     '</style></head><body>' +
-    '<div class="watermark-gigante">ESTADO DEUDOR<br>PENDIENTE DE REGULARIZAR</div>' +
-    '<div class="banner-gigante">' +
-      '<div class="banner-sub">NO SE EMITE CERTIFICADO DE ESTAR AL CORRIENTE</div>' +
-      '<div class="banner-titulo">PENDIENTE DE REGULARIZAR SALDO — ESTADO DEUDOR</div>' +
-    '</div>' +
-    '<div class="aviso-no-cert">DOCUMENTO DE CONSTANCIA DE DEUDA · IMPORTE PENDIENTE</div>' +
-    '<div class="importe-bloque">' +
-      '<div class="importe-label">IMPORTE ADEUDADO / PENDIENTE DE REGULARIZAR</div>' +
-      '<div class="importe-cifra">' + escaparHTML(importeTxt) + '</div>' +
-    '</div>' +
-    '<div class="ficha">' +
-      '<p><strong>Titular / Inquilino:</strong> ' + escaparHTML(datos.titular || "---") + '</p>' +
-      '<p><strong>DNI / NIE / CIF:</strong> ' + escaparHTML(datos.dni || "---") + '</p>' +
-      '<p><strong>Inmueble / Propiedad:</strong> ' + escaparHTML(datos.propiedad || "---") + '</p>' +
-      '<p><strong>Recibos pendientes registrados:</strong> ' + Number(datos.pendientes || 0) + '</p>' +
-      '<p><strong>Fecha de emisión:</strong> ' + escaparHTML(fechaHoy) + '</p>' +
+    '<div class="page-box">' +
+      '<div class="watermark-gigante">ESTADO DEUDOR<br>PENDIENTE DE REGULARIZAR</div>' +
+      '<div class="banner-gigante">' +
+        '<div class="banner-sub">NO SE EMITE CERTIFICADO DE ESTAR AL CORRIENTE</div>' +
+        '<div class="banner-titulo">PENDIENTE DE REGULARIZAR SALDO — ESTADO DEUDOR</div>' +
+      '</div>' +
+      '<div class="aviso-no-cert">DOCUMENTO DE CONSTANCIA DE DEUDA · IMPORTE PENDIENTE</div>' +
+      '<div class="importe-bloque">' +
+        '<div class="importe-label">IMPORTE ADEUDADO / PENDIENTE DE REGULARIZAR</div>' +
+        '<div class="importe-cifra">' + escaparHTML(importeTxt) + '</div>' +
+      '</div>' +
+      '<div class="ficha">' +
+        '<p><strong>Titular / Inquilino:</strong> ' + escaparHTML(datos.titular || "---") + '</p>' +
+        '<p><strong>DNI / NIE / CIF:</strong> ' + escaparHTML(datos.dni || "---") + '</p>' +
+        '<p><strong>Inmueble / Propiedad:</strong> ' + escaparHTML(datos.propiedad || "---") + '</p>' +
+        '<p><strong>Recibos pendientes registrados:</strong> ' + Number(datos.pendientes || 0) + '</p>' +
+        '<p><strong>Fecha de emisión:</strong> ' + escaparHTML(fechaHoy) + '</p>' +
+      '</div>' +
     '</div>' +
     '<script>window.onload = function(){ window.print(); };<\/script>' +
     '</body></html>';
@@ -4782,6 +4786,8 @@ window.abrirOSincronizarPdfRecibo = async function(idRecibo) {
     return;
   }
 
+  var btnFallbackPdf = '<div style="margin-top:14px;"><button type="button" class="btn-pdf-receipt" onclick="cerrarVisorSeguro(); descargarReciboPDF(\'' + escaparHTML(rec.id_recibo) + '\')">📄 Descargar Recibo Oficial (PDF)</button></div>';
+
   if (rec.file_token_pdf) {
     if (titulo && caja && modal) {
       titulo.innerText = "⏳ Preparando documento adjunto...";
@@ -4796,9 +4802,13 @@ window.abrirOSincronizarPdfRecibo = async function(idRecibo) {
     var urlSugerida = "https://level.immo/" + carpetaDestino + "/" + cleanName;
 
     try {
+      var controller = typeof AbortController !== "undefined" ? new AbortController() : null;
+      var timer = controller ? setTimeout(function() { controller.abort(); }, 6000) : null;
+
       var res = await fetch(URL_WEBHOOK_PROPERTY_GESTION, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
+        signal: controller ? controller.signal : undefined,
         body: JSON.stringify({
           accion: "migrar_adjunto_pdf_a_ftp",
           table_id: TABLE_ID_SUMINISTROS_GASTOS,
@@ -4810,6 +4820,8 @@ window.abrirOSincronizarPdfRecibo = async function(idRecibo) {
           url_destino_sugerida: urlSugerida
         })
       });
+      if (timer) clearTimeout(timer);
+
       var txt = await res.text();
       var urlFinal = "";
       try {
@@ -4821,17 +4833,17 @@ window.abrirOSincronizarPdfRecibo = async function(idRecibo) {
         rec.url_factura = urlFinal;
         mostrarIframePdfEnVisor(urlFinal, rec.concepto, rec.propiedad);
       } else if (caja) {
-        caja.innerHTML = '<div style="padding:24px; color:var(--amber); text-align:center;">⚠️ Este justificante aún está en proceso de publicación. Puedes descargar el recibo oficial desde el botón <strong>📄 Descargar PDF</strong>.</div>';
+        caja.innerHTML = '<div style="padding:24px; color:var(--amber); text-align:center;">⚠️ Este justificante aún no tiene enlace público disponible.' + btnFallbackPdf + '</div>';
       }
     } catch (e) {
-      if (caja) caja.innerHTML = '<div style="padding:20px; color:#fca5a5;">⚠️ No se pudo abrir el justificante en este momento.</div>';
+      if (caja) caja.innerHTML = '<div style="padding:24px; color:var(--amber); text-align:center;">⚠️ No se pudo abrir el adjunto externo en este momento.' + btnFallbackPdf + '</div>';
     }
     return;
   }
 
   if (titulo && caja && modal) {
     titulo.innerText = "📎 Documento · " + (rec.concepto || "") + " (" + (rec.propiedad || "") + ")";
-    caja.innerHTML = '<div style="padding:24px; color:var(--text-muted); text-align:center;">No hay un archivo PDF adjunto vinculado a este movimiento.</div>';
+    caja.innerHTML = '<div style="padding:24px; color:var(--text-muted); text-align:center;">No hay un archivo PDF adjunto vinculado a este movimiento.' + btnFallbackPdf + '</div>';
     modal.style.display = "flex";
   }
 };
@@ -7124,29 +7136,30 @@ window.descargarReciboPDF = function(idRecibo) {
   var ibanRecibo = rec.iban || window.EXPEDIENTE_ACTUAL.iban || "---";
   var fechaAbono = (rec.fecha_pago && rec.fecha_pago !== "---") ? rec.fecha_pago : new Date().toLocaleDateString("es-ES");
   var fiscal = calcularDesgloseFiscalRecibo(rec);
-var dniReceptor = String(dniRecibo || "").trim().toUpperCase();
-var tipoPersReceptor = String(rec.tipo_personalidad || "").trim().toUpperCase();
-var esAutonomoOEmpresa =
-  tipoPersReceptor.includes("AUTONOMO") ||
-  tipoPersReceptor.includes("AUTÓNOMO") ||
-  tipoPersReceptor.includes("EMPRESA") ||
-  tipoPersReceptor.includes("CIF") ||
-  tipoPersReceptor.includes("SOCIEDAD") ||
-  /[ABCDEFGHJNPQRSUVW]/.test(dniReceptor.charAt(0));
+  var dniReceptor = String(dniRecibo || "").trim().toUpperCase();
+  var tipoPersReceptor = String(rec.tipo_personalidad || "").trim().toUpperCase();
+  var esAutonomoOEmpresa =
+    tipoPersReceptor.includes("AUTONOMO") ||
+    tipoPersReceptor.includes("AUTÓNOMO") ||
+    tipoPersReceptor.includes("EMPRESA") ||
+    tipoPersReceptor.includes("CIF") ||
+    tipoPersReceptor.includes("SOCIEDAD") ||
+    /[ABCDEFGHJNPQRSUVW]/.test(dniReceptor.charAt(0));
 
-var etiquetaTotalDocumento = esAutonomoOEmpresa ? "TOTAL FACTURA" : "TOTAL ABONADO";
-var refContratoCompleta = construirReferenciaContratoYMovimiento(fichaProp, rec);
+  var etiquetaTotalDocumento = esAutonomoOEmpresa ? "TOTAL FACTURA" : "TOTAL ABONADO";
+  var refContratoCompleta = construirReferenciaContratoYMovimiento(fichaProp, rec);
 
-var tituloDoc = fiscal.esFactura
-  ? "Factura de Arrendamiento (Emisor Arrendador)"
-  : "Recibo Oficial entre Arrendador y Arrendatario";
-var notaLegalHTML = construirNotaLegalRecibo(fichaProp, rec);
-var bloqueAvisoLegalHTML = notaLegalHTML
-  ? '<div class="legal-clause">' + notaLegalHTML + '</div>'
-  : '';
-  
-  var resPct = calcularResumenPorcentajeACuenta(rec.propiedad, dniRecibo);
-  var importePendienteRecibo = obtenerImportePendienteRecibo(rec);
+  var tituloDoc = fiscal.esFactura
+    ? "Factura de Arrendamiento (Emisor Arrendador)"
+    : "Recibo Oficial entre Arrendador y Arrendatario";
+  var notaLegalHTML = construirNotaLegalRecibo(fichaProp, rec);
+  var bloqueAvisoLegalHTML = notaLegalHTML
+    ? '<div class="legal-clause">' + notaLegalHTML + '</div>'
+    : '';
+
+  var estadoUp = String(rec.estado || "").trim().toUpperCase();
+  var estaAbonado = estadoUp.includes("ABONADO") || estadoUp.includes("PAGADO");
+  var importePendienteRecibo = (!estaAbonado && !rec.es_a_cuenta) ? obtenerImportePendienteRecibo(rec) : 0;
   var plazasCedula = obtenerPlazasCedulaRecibo(fichaProp, rec);
 
   var htmlImportePendienteRojo = importePendienteRecibo > 0
@@ -7182,9 +7195,14 @@ var bloqueAvisoLegalHTML = notaLegalHTML
         : '');
   }
 
-  var selloEstado = String(rec.estado).toUpperCase().includes("ABONADO")
-    ? '<div class="stamp">✓ ' + (rec.es_a_cuenta ? 'A CUENTA (' + resPct.pctCubierto + '% CUBIERTO)' : 'ABONADO') + ' (' + escaparHTML(rec.metodo_pago || "VERIFICADO") + ')</div>'
-    : '<div class="stamp" style="border-color:#ef4444; color:#b91c1c; background:#fef2f2;">PENDIENTE DE PAGO</div>';
+  var selloEstado;
+  if (rec.es_a_cuenta) {
+    selloEstado = '<div class="stamp">✓ PAGO A CUENTA (' + escaparHTML(rec.metodo_pago || "VERIFICADO") + ')</div>';
+  } else if (estaAbonado) {
+    selloEstado = '<div class="stamp">✓ ABONADO (' + escaparHTML(rec.metodo_pago || "VERIFICADO") + ')</div>';
+  } else {
+    selloEstado = '<div class="stamp" style="border-color:#ef4444; color:#b91c1c; background:#fef2f2;">PENDIENTE DE PAGO</div>';
+  }
 
   var totalLineas = 18;
   var gutterNums = Array.from({ length: totalLineas }, function(_, idx) {
@@ -7228,7 +7246,7 @@ var bloqueAvisoLegalHTML = notaLegalHTML
         '.grid-2 { grid-template-columns: 1fr; gap: 10px; }' +
         '.btn-action, .btn-close-mob { width: 100%; }' +
       '}' +
-     '@media print {' +
+      '@media print {' +
         '* { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }' +
         '.no-print { display: none !important; }' +
         'html, body { padding: 0 !important; margin: 0 !important; background: #fff !important; }' +
@@ -7240,7 +7258,7 @@ var bloqueAvisoLegalHTML = notaLegalHTML
         'tr, .box, .legal-clause { break-inside: avoid; page-break-inside: avoid; }' +
         '.grid-2 { grid-template-columns: 1fr 1fr !important; }' +
         '.header { flex-direction: row !important; }' +
-      '}' + 
+      '}' +
     '</style></head><body>' +
     '<div class="no-print">' +
       '<button class="btn-action" onclick="window.print()">🖨️ Descargar / Guardar en PDF (A4 Vertical)</button>' +
@@ -7268,6 +7286,11 @@ var bloqueAvisoLegalHTML = notaLegalHTML
       '</div>' +
     '</div>' +
     '</body></html>';
+
+  ventanaPDF.document.open();
+  ventanaPDF.document.write(htmlRecibo);
+  ventanaPDF.document.close();
+};
 
   ventanaPDF.document.open();
   ventanaPDF.document.write(htmlRecibo);
