@@ -5964,24 +5964,29 @@ function calcularResumenContablePropiedad(nombrePropiedad, dniTitular) {
 }
   
 function calcularSaldoVivoPropiedad(nombrePropiedad, fallbackDeuda, dniTitular) {
-  enriquecerDatosCarteraYLimpiarRecibosVacios();
-  var dniRef = dniTitular || ((window.sesionActiva && window.sesionActiva.rol === "INQUILINO") ? window.sesionActiva["DNI-NIE-CIF"] : "");
+  var resumen = calcularResumenContablePropiedad(nombrePropiedad, dniTitular);
+  if (resumen && resumen.movimientos > 0) {
+    return resumen.saldoVivo;
+  }
+
+  var propUp = String(nombrePropiedad || "").trim().toUpperCase();
+  var dniUp = String(dniTitular || "").trim().toUpperCase();
   var movs = (window.RECIBOS_CARTERA || []).filter(function(r) {
-    return coincidenReciboYPropiedad(r, nombrePropiedad, dniRef);
+    return coincidenReciboYPropiedad(r, propUp, dniUp);
   });
 
   if (movs.length > 0) {
-    var sumaHaber = 0;
-    var sumaDebe = 0;
-    movs.forEach(function(m) {
-      sumaHaber += parsearNumeroContable(m.haber);
-      sumaDebe += parsearNumeroContable(m.debe > 0 ? (m.total_con_impuestos || m.debe) : 0);
+    var totalDebe = 0;
+    var totalHaber = 0;
+    movs.forEach(function(r) {
+      totalDebe += parsearNumeroContable(r.debe > 0 ? (r.total_con_impuestos || r.debe) : 0);
+      totalHaber += parsearNumeroContable(r.haber);
     });
-    return +(sumaHaber - sumaDebe).toFixed(2);
+    return +(totalHaber - totalDebe).toFixed(2);
   }
 
-  var dNum = parsearNumeroContable(fallbackDeuda);
-  return dNum > 0 ? -Math.abs(dNum) : dNum;
+  var fb = parsearNumeroContable(fallbackDeuda);
+  return fb !== 0 ? +(fb > 0 ? -Math.abs(fb) : fb).toFixed(2) : 0;
 }
 
 function calcularResumenPorcentajeACuenta(nombrePropiedad, dniTitular) {
