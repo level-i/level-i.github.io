@@ -3895,24 +3895,34 @@ function parsearJsonBlindadoMake(rawText) {
 
 function asegurarArrayDesdeMake(raw) {
   if (!raw) return [];
-  if (Array.isArray(raw)) return raw;
+  if (Array.isArray(raw)) {
+    var plano = [];
+    raw.forEach(function(el) {
+      if (Array.isArray(el)) {
+        el.forEach(function(sub) { if (sub !== null && sub !== undefined) plano.push(sub); });
+      } else if (el !== null && el !== undefined) {
+        plano.push(el);
+      }
+    });
+    return plano;
+  }
   if (typeof raw === "string") {
     var s = raw.trim();
     if (!s || s === "[]" || s === "NONE" || s === "null") return [];
     try {
       var parsed = parsearJsonBlindadoMake(s);
-      if (Array.isArray(parsed)) return parsed;
-      if (parsed && Array.isArray(parsed.items)) return parsed.items;
-      if (parsed && parsed.data && Array.isArray(parsed.data.items)) return parsed.data.items;
+      if (Array.isArray(parsed)) return asegurarArrayDesdeMake(parsed);
+      if (parsed && Array.isArray(parsed.items)) return asegurarArrayDesdeMake(parsed.items);
+      if (parsed && parsed.data && Array.isArray(parsed.data.items)) return asegurarArrayDesdeMake(parsed.data.items);
       if (typeof parsed === "object" && parsed !== null) return [parsed];
     } catch (e) {
       return [];
     }
   }
   if (typeof raw === "object") {
-    if (Array.isArray(raw.items)) return raw.items;
-    if (raw.data && Array.isArray(raw.data.items)) return raw.data.items;
-    if (Array.isArray(raw.value)) return raw.value;
+    if (Array.isArray(raw.items)) return asegurarArrayDesdeMake(raw.items);
+    if (raw.data && Array.isArray(raw.data.items)) return asegurarArrayDesdeMake(raw.data.items);
+    if (Array.isArray(raw.value)) return asegurarArrayDesdeMake(raw.value);
     if (raw.fields || raw.record_id) return [raw];
   }
   return [];
