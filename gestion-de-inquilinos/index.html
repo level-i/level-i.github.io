@@ -3729,7 +3729,9 @@ window.resolverPoblacionYCoordenadasGoogle = async function(forzarDesdeBoton) {
 // VISIBILIDAD DE SOLVENCIA POR ROL Y CERTIFICADO BORRADOR
 // ============================================================================
 function actualizarVisibilidadSolvenciaPorRol() {
-  var esInquilino = (window.sesionActiva && window.sesionActiva.rol === "INQUILINO");
+  var rol = (window.sesionActiva && window.sesionActiva.rol) || "INQUILINO";
+  var esInquilino = (rol === "INQUILINO");
+
   document.querySelectorAll("[onclick*='abrirModalCertificadoSolvencia']").forEach(function(el) {
     if (el.classList.contains("owner-card") || el.closest(".owner-card")) {
       var card = el.closest(".owner-card");
@@ -3740,9 +3742,29 @@ function actualizarVisibilidadSolvenciaPorRol() {
       el.style.display = esInquilino ? "inline-flex" : "none";
     }
   });
+
+  // Ocultar Asistente Elena IA para inquilinos
+  var btnElena = document.getElementById("btn-toolbar-elena");
+  if (btnElena) {
+    btnElena.style.display = esInquilino ? "none" : "inline-flex";
+  }
+  if (esInquilino) {
+    var chatElena = document.getElementById("elena-chat-window");
+    if (chatElena) chatElena.style.display = "none";
+  }
+
+  // Limpiar barra móvil según rol
   var dock = document.getElementById("mobile-fixed-dock");
   if (dock) {
-    dock.style.gridTemplateColumns = esInquilino ? "repeat(5, minmax(0, 1fr))" : "repeat(4, minmax(0, 1fr))";
+    var soloPropietario = dock.querySelectorAll(
+      "[onclick*='abrirVisorNativoPropietario'], [onclick*='abrirModalSuministroManual'], [onclick*='abrirModalAvisoManual']"
+    );
+    soloPropietario.forEach(function(btn) {
+      btn.style.display = esInquilino ? "none" : "flex";
+    });
+    dock.style.gridTemplateColumns = esInquilino
+      ? "repeat(2, minmax(0, 1fr))"
+      : "repeat(4, minmax(0, 1fr))";
   }
 }
 
