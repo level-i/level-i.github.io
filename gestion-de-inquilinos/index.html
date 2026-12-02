@@ -8168,24 +8168,23 @@ function normalizarPayloadMakeSiVienePlano(rawPayload) {
   }
   if (Array.isArray(rawPayload)) {
     return {
-      inquilino_items: rawPayload,
-      cartera_propiedades: rawPayload,
-      recibos: rawPayload
+      inquilino_items: rawPayload
     };
   }
   if (typeof rawPayload === "object") {
     var clon = Object.assign({}, rawPayload);
-    var listasPosibles = [
-      "records", "rows", "bundles", "data", "output", "resultado",
-      "expediente", "propiedades", "cartera_propiedades", "propiedades_propietario",
-      "recibos", "suministros_y_gastos", "movimientos"
-    ];
-    for (var i = 0; i < listasPosibles.length; i++) {
-      var k = listasPosibles[i];
-      if (Array.isArray(clon[k]) && clon[k].length > 0) {
-        if (!clon.inquilino_items) clon.inquilino_items = clon[k];
-        if (!clon.cartera_propiedades) clon.cartera_propiedades = clon[k];
-        if (!clon.recibos) clon.recibos = clon[k];
+    var tieneEstructura = Boolean(
+      clon.inquilino_items || clon.propiedades || clon.cartera_propiedades ||
+      clon.propiedades_propietario || clon.recibos || clon.suministros_y_gastos
+    );
+    if (!tieneEstructura) {
+      var envoltorios = ["records", "rows", "bundles", "data", "output", "resultado", "expediente"];
+      for (var i = 0; i < envoltorios.length; i++) {
+        var k = envoltorios[i];
+        if (Array.isArray(clon[k]) && clon[k].length > 0) {
+          clon.inquilino_items = clon[k];
+          break;
+        }
       }
     }
     return clon;
@@ -8200,10 +8199,21 @@ function hidratarPortalDesdePayloadMake(rawPayload, dniBuscado) {
   if (demoBanner) demoBanner.style.display = "none";
 
   var reg = extraerRegistroMake(rawPayload, dniBuscado);
-  var rolRaw = String(reg.rol || reg.ROL || reg.perfil || "").toUpperCase();
+
+  // Priorizar siempre el rol explícito enviado por Make
+  var rolRaw = String(rawPayload.rol || rawPayload.ROL || reg.rol || reg.ROL || reg.perfil || "").toUpperCase();
   var rolDetectado = "INQUILINO";
-  if (rolRaw.includes("PROPIETAR") || reg.cartera_propiedades || reg.propiedades_propietario) rolDetectado = "PROPIETARIO";
-  else if (rolRaw.includes("ABOGAD") || rolRaw.includes("LEGAL") || reg.Lista_Propiedades_Autorizadas || reg.IDs_Propiedades_Autorizadas) rolDetectado = "ABOGADO";
+  if (rolRaw.includes("INQUILIN")) {
+    rolDetectado = "INQUILINO";
+  } else if (rolRaw.includes("ABOGAD") || rolRaw.includes("LEGAL")) {
+    rolDetectado = "ABOGADO";
+  } else if (rolRaw.includes("PROPIETAR")) {
+    rolDetectado = "PROPIETARIO";
+  } else if (reg.cartera_propiedades || reg.propiedades_propietario) {
+    rolDetectado = "PROPIETARIO";
+  } else if (reg.Lista_Propiedades_Autorizadas || reg.IDs_Propiedades_Autorizadas) {
+    rolDetectado = "ABOGADO";
+  }
 
   var nombreTitular = formatearCampoValor(
     reg.Propietario || reg.nombre_propietario || reg.nombre_abogado || reg.Arrendatario || reg.INQUILINO || reg.nombre || dniBuscado
@@ -8213,7 +8223,11 @@ function hidratarPortalDesdePayloadMake(rawPayload, dniBuscado) {
 
   window.sesionActiva = {
     "DNI-NIE-CIF": dniBuscado,
-    codigo_inquilino: formatearCampoValor(reg["Auto-code-inquilino"] || reg["Autho-code-propietario"] || reg["Autho-code-abogado"] || ""),
+    codigo_inquilino: formatearCampoValor(
+      reg["Autho-code-inquilino"] || reg["Auto-code-inquilino"] ||
+      reg["Autho-code-propietario"] || reg["Auto-code-propietario"] ||
+      reg["Autho-code-abogado"] || ""
+    ),
     rol: rolDetectado,
     tabla_filtro: rolDetectado === "PROPIETARIO" ? "PROPERTY_PROPIETARIOS" : (rolDetectado === "ABOGADO" ? "PROPERTY_PROPIETARIOS_LEGAL_SERVICES" : "PROPERTY_INQUILINOS"),
     propiedad: formatearCampoValor(reg.PROPIEDAD || reg.propiedad || reg.Lista_Propiedades_Autorizadas || ""),
@@ -8227,10 +8241,10 @@ function hidratarPortalDesdePayloadMake(rawPayload, dniBuscado) {
     idioma: window.sesionActiva.idioma || "es"
   };
 
-  var rawProps = asegurarArrayDesdeMake(reg.cartera_propiedades || reg.propiedades_propietario || reg.propiedades || []);
+  var rawProps = asegurarArrayDesdeMake(rawPayload.cartera_propiedades || rawPayload.propiedades_propietario || rawPayload.propiedades || reg.cartera_propiedades || reg.propiedades_propietario || reg.propiedades || []);
   window.CARTERA_PROPIEDADES = rawProps.map(normalizarPropiedadDesdeMake);
 
-  var rawRecs = asegurarArrayDesdeMake(reg.recibos || reg.suministros_y_gastos || reg.movimientos || reg.recibos_lista || []);
+  var rawRecs = asegurarArrayDesdeMake(rawPayload.recibos || rawPayload.suministros_y_gastos || rawPayload.movimientos || rawPayload.recibos_lista || reg.recibos || reg.suministros_y_gastos || []);
   window.RECIBOS_CARTERA = rawRecs.map(normalizarReciboDesdeMake);
   enriquecerDatosCarteraYLimpiarRecibosVacios();
 
@@ -8277,38 +8291,54 @@ function hidratarPortalDesdePayloadMake(rawPayload, dniBuscado) {
       document.getElementById("val-propiedad").innerText = "Sin propiedades autorizadas vinculadas";
     }
     mostrarVistaInterna("residente");
- } else {
+  } else {
     if (tabProp) tabProp.style.display = "none";
     if (lawyerBanner) lawyerBanner.style.display = "none";
     if (btnPdfRes) btnPdfRes.style.display = "none";
 
-    var propNormalizadaInq = normalizarPropiedadDesdeMake(reg);
-    var propInq = formatearCampoValor(
-      reg.PROPIEDAD ||
-      reg.propiedad ||
-      reg["Propiedad arrendada"] ||
-      reg.PROPERTY_PROPIEDADES ||
-      reg.Propiedad ||
-      reg.Inmueble ||
-      (propNormalizadaInq && propNormalizadaInq.nombre_propiedad !== "---" ? propNormalizadaInq.nombre_propiedad : "") ||
-      (window.CARTERA_PROPIEDADES[0] && window.CARTERA_PROPIEDADES[0].nombre_propiedad) ||
-      (window.RECIBOS_CARTERA[0] && window.RECIBOS_CARTERA[0].propiedad) ||
-      ""
-    );
+    var propDesdeMake = (window.CARTERA_PROPIEDADES && window.CARTERA_PROPIEDADES[0]) || null;
 
-    if (propInq && propInq !== "---") {
-      propNormalizadaInq.nombre_propiedad = propInq;
-      if (!window.CARTERA_PROPIEDADES.some(function(p) { return String(p.nombre_propiedad || "").toUpperCase() === propInq.toUpperCase(); })) {
-        window.CARTERA_PROPIEDADES.push(propNormalizadaInq);
+    if (propDesdeMake) {
+      if (!propDesdeMake.inquilino || propDesdeMake.inquilino === "---") {
+        propDesdeMake.inquilino = nombreTitular;
       }
-      window.sesionActiva.propiedad = propInq;
-      cargarExpedientePropiedadEnVistaResidente(propInq);
+      if (!propDesdeMake["DNI-NIE-CIF"]) {
+        propDesdeMake["DNI-NIE-CIF"] = dniBuscado;
+      }
+      if (!propDesdeMake.nombre_propiedad || propDesdeMake.nombre_propiedad === "---") {
+        propDesdeMake.nombre_propiedad = (propDesdeMake.direccion && propDesdeMake.direccion !== "---")
+          ? propDesdeMake.direccion
+          : "Inmueble Arrendado";
+      }
+      window.sesionActiva.propiedad = propDesdeMake.nombre_propiedad;
+      cargarExpedientePropiedadEnVistaResidente(propDesdeMake.nombre_propiedad);
     } else {
-      document.getElementById("val-nombre").innerText = nombreTitular || "---";
-      document.getElementById("val-dni").innerText = dniBuscado + " · " + detectarPersonalidadPorDni(dniBuscado);
-      document.getElementById("val-propiedad").innerText = "Expediente vinculado";
-      actualizarTarjetaSaldoVivoEnPantalla();
-      renderizarRecibosInquilino("", dniBuscado);
+      var propNormalizadaInq = normalizarPropiedadDesdeMake(reg);
+      var propInq = formatearCampoValor(
+        reg.PROPIEDAD ||
+        reg.propiedad ||
+        reg["Propiedad arrendada"] ||
+        reg.Propiedad ||
+        reg.Inmueble ||
+        (propNormalizadaInq && propNormalizadaInq.nombre_propiedad !== "---" ? propNormalizadaInq.nombre_propiedad : "") ||
+        (window.RECIBOS_CARTERA[0] && window.RECIBOS_CARTERA[0].propiedad) ||
+        ""
+      );
+
+      if (propInq && propInq !== "---") {
+        propNormalizadaInq.nombre_propiedad = propInq;
+        propNormalizadaInq.inquilino = nombreTitular;
+        propNormalizadaInq["DNI-NIE-CIF"] = dniBuscado;
+        window.CARTERA_PROPIEDADES.push(propNormalizadaInq);
+        window.sesionActiva.propiedad = propInq;
+        cargarExpedientePropiedadEnVistaResidente(propInq);
+      } else {
+        document.getElementById("val-nombre").innerText = nombreTitular || "---";
+        document.getElementById("val-dni").innerText = dniBuscado + " · " + detectarPersonalidadPorDni(dniBuscado);
+        document.getElementById("val-propiedad").innerText = "Expediente vinculado";
+        actualizarTarjetaSaldoVivoEnPantalla();
+        renderizarRecibosInquilino("", dniBuscado);
+      }
     }
 
     var elCodAutho = document.getElementById("val-codigo-autho");
@@ -8316,7 +8346,7 @@ function hidratarPortalDesdePayloadMake(rawPayload, dniBuscado) {
       elCodAutho.innerText = window.sesionActiva.codigo_inquilino || "---";
     }
     mostrarVistaInterna("residente");
-  } 
+  }
 
   actualizarVisibilidadSolvenciaPorRol();
 }
