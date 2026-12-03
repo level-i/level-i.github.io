@@ -6252,26 +6252,32 @@ function calcularResumenContablePropiedad(nombrePropiedad, dniTitular) {
 
     if (impHaber > 0) {
       totalHaber += impHaber;
-      if (impDebe === 0 && !esAlq && (m.es_a_cuenta || /a cuenta|provisi[oó]n/i.test(singleSelect + " " + obs))) {
-        aCuentaSuministros += impHaber;
-      } else if (impDebe === 0 && !esAlq) {
-        aCuentaSuministros += impHaber;
+      if (impDebe === 0 && !esAlq) {
+        if (m.es_a_cuenta || /a cuenta|provisi[oó]n/i.test(singleSelect + " " + obs)) {
+          aCuentaSuministros += impHaber;
+        } else {
+          haberSuministros += impHaber;
+        }
       }
     }
   });
 
+  var totalSuministros = +(agua + electricidad + otros).toFixed(2);
   var deudaNetaTotal = Math.max(0, +(totalDebe - totalHaber).toFixed(2));
   var pendienteAlquiler = Math.min(deudaNetaTotal, +pendAlquilerReal.toFixed(2));
-  var pendienteSuministrosOtros = Math.max(0, +(deudaNetaTotal - pendienteAlquiler).toFixed(2));
+  var pendienteSuministros = Math.max(0, +(deudaNetaTotal - pendienteAlquiler).toFixed(2));
 
   return {
     cuotaAlquiler: +cuotaAlquiler.toFixed(2),
     pendienteAlquiler: pendienteAlquiler,
     agua: +agua.toFixed(2),
     electricidad: +electricidad.toFixed(2),
-    suministros: +(agua + electricidad).toFixed(2),
     otros: +otros.toFixed(2),
-    pendienteSuministrosOtros: pendienteSuministrosOtros,
+    totalSuministros: totalSuministros,
+    suministros: +(agua + electricidad).toFixed(2),
+    pendienteSuministros: pendienteSuministros,
+    pendienteSuministrosOtros: pendienteSuministros,
+    haberSuministros: +haberSuministros.toFixed(2),
     aCuentaSuministros: +aCuentaSuministros.toFixed(2),
     totalDebe: +totalDebe.toFixed(2),
     totalHaber: +totalHaber.toFixed(2),
@@ -7739,8 +7745,9 @@ function renderizarCarteraYRecibosPropietario(textoFiltroOpcional) {
             '<div class="info-row"><span class="info-label">Agua:</span><span class="info-value" style="color:var(--neon-cyan);">' + formatearEuros(resumen.agua) + '</span></div>' +
             '<div class="info-row"><span class="info-label">Electricidad:</span><span class="info-value" style="color:var(--neon-cyan);">' + formatearEuros(resumen.electricidad) + '</span></div>' +
             '<div class="info-row"><span class="info-label">Otros:</span><span class="info-value">' + formatearEuros(resumen.otros) + '</span></div>' +
-            '<div class="info-row" style="padding:4px 0; font-size:12px;"><span class="info-label" style="color:#fca5a5;">↳ Pendiente suministros / otros:</span><span class="info-value" style="color:var(--danger); font-weight:800;">' + formatearEuros(resumen.pendienteSuministrosOtros) + '</span></div>' +
-            '<div class="info-row"><span class="info-label">A cuenta suministros:</span><span class="info-value" style="color:var(--neon-green);">' + formatearEuros(resumen.aCuentaSuministros) + '</span></div>' +  
+            '<div class="info-row"><span class="info-label">Total suministros:</span><span class="info-value" style="color:var(--neon-cyan);">' + formatearEuros(resumen.totalSuministros) + '</span></div>' +
+            '<div class="info-row"><span class="info-label">A cuenta suministros:</span><span class="info-value" style="color:var(--neon-green);">' + formatearEuros(resumen.aCuentaSuministros) + '</span></div>' +
+            '<div class="info-row" style="padding:4px 0; font-size:12px;"><span class="info-label" style="color:#fca5a5;">↳ Pendiente suministros:</span><span class="info-value" style="color:var(--danger); font-weight:800;">' + formatearEuros(resumen.pendienteSuministros) + '</span></div>' +
           (p.ocupacion_max > 0 ? '<div class="info-row"><span class="info-label">Ocupación Máx.:</span><span class="info-value">' + p.ocupacion_max + ' persona(s)</span></div>' : '') +
           '</div>' +
           '<div style="display:flex; gap:8px; flex-wrap:wrap; padding-top:8px; border-top:1px solid rgba(30,41,59,0.7);">' +
