@@ -5984,8 +5984,10 @@ function obtenerTitularesRealesPropiedad(fichaProp) {
 
 function actualizarTarjetaSaldoVivoEnPantalla() {
   var exp = window.EXPEDIENTE_ACTUAL || {};
-  var propCalc = (exp.propiedad && !exp.propiedad.includes(",")) ? exp.propiedad : "";
-  var dniCalc = (window.sesionActiva && window.sesionActiva.rol === "INQUILINO") ? (window.sesionActiva["DNI-NIE-CIF"] || exp.dni || "") : "";
+  var propCalc = (exp.propiedad && exp.propiedad !== "---") ? exp.propiedad : "";
+  var dniCalc = (window.sesionActiva && window.sesionActiva.rol === "INQUILINO")
+    ? (window.sesionActiva["DNI-NIE-CIF"] || exp.dni || "")
+    : "";
   var saldoNum = calcularSaldoVivoPropiedad(propCalc, 0, dniCalc);
   var resPct = calcularResumenPorcentajeACuenta(propCalc, dniCalc);
 
@@ -6004,12 +6006,11 @@ function actualizarTarjetaSaldoVivoEnPantalla() {
 
   var elAvisos = document.getElementById("val-avisos");
   if (elAvisos && document.getElementById("portal-dashboard").style.display === "block") {
-    var avisoActualHtml = elAvisos.innerHTML || "";
-    var tieneAlertaDeuda = avisoActualHtml.includes("Saldo pendiente de regularización");
-    if (saldoNum < 0 && !tieneAlertaDeuda) {
-      elAvisos.innerHTML = '<div style="background:var(--danger-soft); border-left:3px solid var(--danger); padding:10px 12px; border-radius:8px; color:#fca5a5; margin-bottom:8px;">🚨 <strong>Saldo pendiente de regularización (Debe):</strong> ' + formatearEuros(Math.abs(saldoNum)) + '</div>' + avisoActualHtml;
-    } else if (saldoNum >= 0 && tieneAlertaDeuda) {
-      elAvisos.innerHTML = avisoActualHtml.replace(/<div style="background:var\(--danger-soft\)[\s\S]*?<\/div>/i, "");
+    var avisoLimpio = (elAvisos.innerHTML || "").replace(/<div style="background:var\(--danger-soft\)[\s\S]*?<\/div>/i, "");
+    if (saldoNum < 0) {
+      elAvisos.innerHTML = '<div style="background:var(--danger-soft); border-left:3px solid var(--danger); padding:10px 12px; border-radius:8px; color:#fca5a5; margin-bottom:8px;">🚨 <strong>Saldo pendiente de regularización (Debe):</strong> ' + formatearEuros(Math.abs(saldoNum)) + '</div>' + avisoLimpio;
+    } else {
+      elAvisos.innerHTML = avisoLimpio;
     }
   }
 }
