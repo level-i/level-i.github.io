@@ -6093,9 +6093,11 @@ function calcularResumenContablePropiedad(nombrePropiedad, dniTitular) {
   });
 
   var cuotaAlquiler = 0;
+  var haberAlquiler = 0;
   var agua = 0;
   var electricidad = 0;
   var otros = 0;
+  var haberSuministros = 0;
   var aCuentaSuministros = 0;
   var totalDebe = 0;
   var totalHaber = 0;
@@ -6105,45 +6107,62 @@ function calcularResumenContablePropiedad(nombrePropiedad, dniTitular) {
     var obs = String(m.concepto || "").trim().toLowerCase();
     var impDebe = parsearNumeroContable(m.debe > 0 ? (m.total_con_impuestos || m.debe) : 0);
     var impHaber = parsearNumeroContable(m.haber);
+    var esAlq = (singleSelect === "cuota alquiler" || /^cuota\s+alquiler/i.test(singleSelect) || (impDebe > 0 && !/agua|electricidad|luz|varios/i.test(singleSelect) && /alquiler|renta/i.test(obs)));
 
-    // 1. Clasificación del DEBE (todos los cargos)
     if (impDebe > 0) {
-      if (singleSelect === "cuota alquiler" || /^cuota\s+alquiler/i.test(singleSelect)) {
+      if (esAlq) {
         cuotaAlquiler += impDebe;
+        if (impHaber > 0) haberAlquiler += impHaber;
       } else if (singleSelect === "agua" || (/agua/i.test(singleSelect) && !/luz|electric|provisi[oó]n/i.test(singleSelect))) {
         agua += impDebe;
+        if (impHaber > 0) haberSuministros += impHaber;
       } else if (singleSelect === "electricidad" || (/electricidad|luz/i.test(singleSelect) && !/provisi[oó]n/i.test(singleSelect))) {
         electricidad += impDebe;
+        if (impHaber > 0) haberSuministros += impHaber;
       } else if (/varios/i.test(singleSelect)) {
         otros += impDebe;
+        if (impHaber > 0) haberSuministros += impHaber;
       } else if (/agua/i.test(obs) && !/luz|electric/i.test(obs)) {
         agua += impDebe;
+        if (impHaber > 0) haberSuministros += impHaber;
       } else if (/electricidad|luz/i.test(obs)) {
         electricidad += impDebe;
-      } else if (/alquiler|renta/i.test(obs)) {
-        cuotaAlquiler += impDebe;
+        if (impHaber > 0) haberSuministros += impHaber;
       } else {
         otros += impDebe;
+        if (impHaber > 0) haberSuministros += impHaber;
       }
       totalDebe += impDebe;
     }
 
-    // 2. Clasificación del HABER (todos los pagos + a cuenta suministros)
     if (impHaber > 0) {
       totalHaber += impHaber;
-      var esCuotaAlq = (singleSelect === "cuota alquiler" || /^cuota\s+alquiler/i.test(singleSelect));
-      if (!esCuotaAlq && (m.es_a_cuenta || /a cuenta|provisi[oó]n/i.test(singleSelect + " " + obs))) {
+      if (impDebe === 0 && !esAlq && (m.es_a_cuenta || /a cuenta|provisi[oó]n/i.test(singleSelect + " " + obs))) {
+        aCuentaSuministros += impHaber;
+      } else if (impDebe === 0 && esAlq) {
+        haberAlquiler += impHaber;
+      } else if (impDebe === 0) {
         aCuentaSuministros += impHaber;
       }
     }
   });
 
+  var pendAlqBruto = Math.max(0, +(cuotaAlquiler - haberAlquiler).toFixed(2));
+  var pendSumBruto = Math.max(0, +((agua + electricidad + otros) - haberSuministros).toFixed(2));
+  var aCuentaDisp = +aCuentaSuministros.toFixed(2);
+  var aplicadoSum = Math.min(pendSumBruto, aCuentaDisp);
+  var pendienteSuministrosOtros = +(pendSumBruto - aplicadoSum).toFixed(2);
+  aCuentaDisp = +(aCuentaDisp - aplicadoSum).toFixed(2);
+  var pendienteAlquiler = Math.max(0, +(pendAlqBruto - aCuentaDisp).toFixed(2));
+
   return {
     cuotaAlquiler: +cuotaAlquiler.toFixed(2),
+    pendienteAlquiler: pendienteAlquiler,
     agua: +agua.toFixed(2),
     electricidad: +electricidad.toFixed(2),
     suministros: +(agua + electricidad).toFixed(2),
     otros: +otros.toFixed(2),
+    pendienteSuministrosOtros: pendienteSuministrosOtros,
     aCuentaSuministros: +aCuentaSuministros.toFixed(2),
     totalDebe: +totalDebe.toFixed(2),
     totalHaber: +totalHaber.toFixed(2),
@@ -7410,8 +7429,17 @@ window.revertirReciboAPendiente = function(idRecibo) {
   });
 };
 
+window.filtroRecibosInquilino = window.filtroRecibosInquilino || "PENDIENTE";
+
+window.filtrarRecibosInquilino = function(estadoFiltro) {
+  window.filtroRecibosInquilino = estadoFiltro || "PENDIENTE";
+  var args = window._ultimoRecibosInqArgs || { prop: "", dni: "" };
+  renderizarRecibosInquilino(args.prop, args.dni);
+};
+
 function renderizarRecibosInquilino(nombrePropiedad, dniTitular) {
   enriquecerDatosCarteraYLimpiarRecibosVacios();
+  window._ultimoRecibosInqArgs = { prop: nombrePropiedad, dni: dniTitular };
   var caja = document.getElementById("val-recibos");
   if (!caja) return;
 
@@ -7420,7 +7448,7 @@ function renderizarRecibosInquilino(nombrePropiedad, dniTitular) {
   var t = I18N_PANEL_INTERNO[langActual] || I18N_PANEL_INTERNO.es;
   var dniRef = esAbogado ? "" : (dniTitular || ((window.sesionActiva && window.sesionActiva.rol === "INQUILINO") ? window.sesionActiva["DNI-NIE-CIF"] : ""));
 
-  var lista = (window.RECIBOS_CARTERA || []).filter(function(r) {
+  var listaCompleta = (window.RECIBOS_CARTERA || []).filter(function(r) {
     return coincidenReciboYPropiedad(r, nombrePropiedad, dniRef);
   }).sort(function(a, b) {
     var diff = fechaValorATimestamp(a) - fechaValorATimestamp(b);
@@ -7428,17 +7456,46 @@ function renderizarRecibosInquilino(nombrePropiedad, dniTitular) {
     return String(a.id_recibo || "").localeCompare(String(b.id_recibo || ""));
   });
 
-  if (lista.length === 0) {
+  if (listaCompleta.length === 0) {
     caja.innerHTML = "<div style='color:var(--text-muted);'>Sin recibos ni movimientos contables registrados en este expediente.</div>";
+    return;
+  }
+
+  function esMovimientoPendiente(r) {
+    var impCargo = parsearNumeroContable(r.debe > 0 ? (r.total_con_impuestos || r.debe) : 0);
+    var impHaber = parsearNumeroContable(r.haber);
+    return String(r.estado || "").toUpperCase() === "PENDIENTE" && impHaber < impCargo;
+  }
+
+  var totalPend = listaCompleta.filter(esMovimientoPendiente).length;
+  var totalAbon = listaCompleta.length - totalPend;
+  var filtroActual = window.filtroRecibosInquilino || "PENDIENTE";
+
+  var barraFiltrosHtml =
+    '<div class="prop-chips-bar" style="margin-top:0; margin-bottom:14px;">' +
+      '<button type="button" class="prop-chip ' + (filtroActual === "PENDIENTE" ? "active" : "") + '" onclick="filtrarRecibosInquilino(\'PENDIENTE\')">' + escaparHTML(t.chip_pend) + ' (' + totalPend + ')</button>' +
+      '<button type="button" class="prop-chip ' + (filtroActual === "ABONADO" ? "active" : "") + '" onclick="filtrarRecibosInquilino(\'ABONADO\')">' + escaparHTML(t.chip_paid) + ' (' + totalAbon + ')</button>' +
+      '<button type="button" class="prop-chip ' + (filtroActual === "TODOS" ? "active" : "") + '" onclick="filtrarRecibosInquilino(\'TODOS\')">' + escaparHTML(t.chip_all) + ' (' + listaCompleta.length + ')</button>' +
+    '</div>';
+
+  var lista = listaCompleta.filter(function(r) {
+    if (filtroActual === "TODOS") return true;
+    var esPend = esMovimientoPendiente(r);
+    return filtroActual === "PENDIENTE" ? esPend : !esPend;
+  });
+
+  if (lista.length === 0) {
+    var msgVacio = filtroActual === "PENDIENTE"
+      ? "✅ No hay recibos pendientes en este expediente. Puedes consultar el histórico en «Abonados» o «Todos»."
+      : "No hay movimientos en esta categoría.";
+    caja.innerHTML = barraFiltrosHtml + '<div style="padding:14px; background:var(--bg-input); border:1px dashed var(--border); border-radius:10px; color:var(--text-muted); font-size:13px;">' + msgVacio + '</div>';
     return;
   }
 
   var resPct = calcularResumenPorcentajeACuenta(nombrePropiedad, dniRef);
   var mapaFifo = calcularMapaFifoCartera();
   var filasHtml = lista.map(function(r) {
-    var impCargo = parsearNumeroContable(r.debe > 0 ? (r.total_con_impuestos || r.debe) : 0);
-    var impHaber = parsearNumeroContable(r.haber);
-    var esPend = String(r.estado || "").toUpperCase() === "PENDIENTE" && impHaber < impCargo;
+    var esPend = esMovimientoPendiente(r);
     var tienePdf = Boolean(r.url_factura || r.file_token_pdf);
     var badgeEstado = obtenerBadgeFifoRecibo(r, mapaFifo);
     var detalleContable = 'Nº ' + escaparHTML(r.id_recibo) + ' · ' + escaparHTML(r.periodo) +
@@ -7473,7 +7530,7 @@ function renderizarRecibosInquilino(nombrePropiedad, dniTitular) {
     '</div>';
   }).join("");
 
-  caja.innerHTML = filasHtml + construirBarraResumenMovimientos(lista, langActual);
+  caja.innerHTML = barraFiltrosHtml + filasHtml + construirBarraResumenMovimientos(lista, langActual);
 }
 
 // ============================================================================
@@ -7631,13 +7688,14 @@ function renderizarCarteraYRecibosPropietario(textoFiltroOpcional) {
               '<span class="badge ' + (saldoProp >= 0 ? 'badge-success' : 'badge-danger') + '">' + (saldoProp > 0 ? '+' : '') + formatearEuros(saldoProp) + '</span>' +
             '</div>' +
             (fotoThumb ? '<img src="' + escaparHTML(fotoThumb) + '" alt="' + escaparHTML(p.nombre_propiedad) + '" style="width:100%; height:118px; object-fit:cover; border-radius:8px; margin:10px 0; border:1px solid var(--border); cursor:pointer;" onclick="abrirBookFotosInmueble(\'' + escaparHTML(p.nombre_propiedad) + '\')">' : '') +
-            '<div class="info-row"><span class="info-label">' + escaparHTML(t.lbl_inq_card) + '</span><span class="info-value" title="' + escaparHTML(titulares.detallado) + '">' + escaparHTML(titulares.corto) + '</span></div>' +
-            '<div class="info-row"><span class="info-label">Cuota Alquiler:</span><span class="info-value" style="color:var(--amber);">' + formatearEuros(resumen.cuotaAlquiler) + '</span></div>' +
+          '<div class="info-row"><span class="info-label">Cuota Alquiler:</span><span class="info-value" style="color:var(--amber);">' + formatearEuros(resumen.cuotaAlquiler) + '</span></div>' +
+            '<div class="info-row" style="padding:4px 0; font-size:12px;"><span class="info-label" style="color:#fca5a5;">↳ Pendiente alquiler:</span><span class="info-value" style="color:var(--danger); font-weight:800;">' + formatearEuros(resumen.pendienteAlquiler) + '</span></div>' +
             '<div class="info-row"><span class="info-label">Agua:</span><span class="info-value" style="color:var(--neon-cyan);">' + formatearEuros(resumen.agua) + '</span></div>' +
             '<div class="info-row"><span class="info-label">Electricidad:</span><span class="info-value" style="color:var(--neon-cyan);">' + formatearEuros(resumen.electricidad) + '</span></div>' +
             '<div class="info-row"><span class="info-label">Otros:</span><span class="info-value">' + formatearEuros(resumen.otros) + '</span></div>' +
-            '<div class="info-row"><span class="info-label">A cuenta suministros:</span><span class="info-value" style="color:var(--neon-green);">' + formatearEuros(resumen.aCuentaSuministros) + '</span></div>' +
-            (p.ocupacion_max > 0 ? '<div class="info-row"><span class="info-label">Ocupación Máx.:</span><span class="info-value">' + p.ocupacion_max + ' persona(s)</span></div>' : '') +
+            '<div class="info-row" style="padding:4px 0; font-size:12px;"><span class="info-label" style="color:#fca5a5;">↳ Pendiente suministros / otros:</span><span class="info-value" style="color:var(--danger); font-weight:800;">' + formatearEuros(resumen.pendienteSuministrosOtros) + '</span></div>' +
+            '<div class="info-row"><span class="info-label">A cuenta suministros:</span><span class="info-value" style="color:var(--neon-green);">' + formatearEuros(resumen.aCuentaSuministros) + '</span></div>' +  
+          (p.ocupacion_max > 0 ? '<div class="info-row"><span class="info-label">Ocupación Máx.:</span><span class="info-value">' + p.ocupacion_max + ' persona(s)</span></div>' : '') +
           '</div>' +
           '<div style="display:flex; gap:8px; flex-wrap:wrap; padding-top:8px; border-top:1px solid rgba(30,41,59,0.7);">' +
             '<button type="button" class="btn-outline-sm" style="flex:1;" onclick="cargarExpedientePropiedadEnVistaResidente(\'' + escaparHTML(p.nombre_propiedad) + '\')">' + escaparHTML(t.btn_exp) + '</button>' +
