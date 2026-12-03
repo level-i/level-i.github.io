@@ -6262,10 +6262,11 @@ function calcularResumenContablePropiedad(nombrePropiedad, dniTitular) {
     }
   });
 
-  var totalGastosAdicionales = +(agua + electricidad + otros).toFixed(2);
-  var deudaNetaTotal = Math.max(0, +(totalDebe - totalHaber).toFixed(2));
-  var pendienteAlquiler = Math.min(deudaNetaTotal, +pendAlquilerReal.toFixed(2));
-  var pendienteSuministros = Math.max(0, +(deudaNetaTotal - pendienteAlquiler).toFixed(2));
+var totalGastosAdicionales = +(agua + electricidad + otros).toFixed(2);
+  var pendienteAlquiler = +Math.max(0, pendAlquilerReal).toFixed(2);
+  var saldoSuministrosNeto = +(haberSuministros + aCuentaSuministros - totalGastosAdicionales).toFixed(2);
+  var pendienteSuministros = saldoSuministrosNeto < 0 ? +Math.abs(saldoSuministrosNeto).toFixed(2) : 0;
+  var saldoVivoFinal = +(saldoSuministrosNeto - pendienteAlquiler).toFixed(2);
 
   return {
     cuotaAlquiler: +cuotaAlquiler.toFixed(2),
@@ -6282,7 +6283,7 @@ function calcularResumenContablePropiedad(nombrePropiedad, dniTitular) {
     aCuentaSuministros: +aCuentaSuministros.toFixed(2),
     totalDebe: +totalDebe.toFixed(2),
     totalHaber: +totalHaber.toFixed(2),
-    saldoVivo: +(totalHaber - totalDebe).toFixed(2),
+    saldoVivo: saldoVivoFinal,
     movimientos: movs.length
   };
 }
