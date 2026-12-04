@@ -7548,8 +7548,12 @@ function renderizarRecibosInquilino(nombrePropiedad, dniTitular) {
 
   var resPct = calcularResumenPorcentajeACuenta(nombrePropiedad, dniRef);
   var mapaFifo = calcularMapaFifoCartera();
-  var filasHtml = lista.map(function(r) {
+ var filasHtml = lista.map(function(r) {
     var esPend = esMovimientoPendiente(r);
+    var infoFifo = mapaFifo && mapaFifo[r.id_recibo];
+    var estaCubierto100 = Boolean(infoFifo && infoFifo.estadoFifo === "CUBIERTO_A_CUENTA");
+    var requierePago = esPend && !estaCubierto100;
+
     var tienePdf = Boolean(r.url_factura || r.file_token_pdf);
     var badgeEstado = obtenerBadgeFifoRecibo(r, mapaFifo);
     var detalleContable = 'Nº ' + escaparHTML(r.id_recibo) + ' · ' + escaparHTML(r.periodo) +
@@ -7563,16 +7567,16 @@ function renderizarRecibosInquilino(nombrePropiedad, dniTitular) {
     }
     if (esAbogado) {
       botones += '<button type="button" class="btn-pdf-receipt" onclick="descargarReciboPDF(\'' + escaparHTML(r.id_recibo) + '\')">' + escaparHTML(t.btn_pdf) + '</button>';
-      if (esPend) {
+      if (requierePago) {
         botones += '<button type="button" class="btn-tpv-card" style="background:var(--amber); color:#042f2e; border-color:var(--amber);" onclick="abrirModalEnlacePagoAbogado(\'' + escaparHTML(r.id_recibo) + '\')">📩 Enviar Enlace Pago</button>';
       }
-    } else if (esPend) {
+    } else if (requierePago) {
       botones += '<button type="button" class="btn-tpv-card" onclick="abrirModalPagoTPV(\'' + escaparHTML(r.id_recibo) + '\')">' + escaparHTML(t.btn_tpv_maint) + '</button>';
     } else {
       botones += '<button type="button" class="btn-pdf-receipt" onclick="descargarReciboPDF(\'' + escaparHTML(r.id_recibo) + '\')">' + escaparHTML(t.btn_pdf) + '</button>';
     }
 
-    return '<div class="receipt-row ' + (esPend ? 'pending' : 'haber-row') + '">' +
+    return '<div class="receipt-row ' + (requierePago ? 'pending' : 'haber-row') + '">' +
       '<div class="receipt-info">' +
         '<div class="receipt-concept">' + escaparHTML(r.concepto) + ' · ' + badgeEstado + '</div>' +
         '<div class="receipt-meta">' + detalleContable + '</div>' +
