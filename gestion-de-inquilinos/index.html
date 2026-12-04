@@ -8245,7 +8245,55 @@ window.imprimirInformeEjecutivoAbogadoPDF = function() {
   );
 
   win.document.close();
-  
+  (function montarQrModernoPortal() {
+    if (!win || !win.document) return;
+    var urlDestino = "https://app.level-i.com/gestion-de-inquilinos/";
+    var canvas = win.document.getElementById("qr-acceso-portal");
+    if (!canvas) return;
+
+    function renderizarEnCanvas() {
+      try {
+        var el = win.document.getElementById("qr-acceso-portal");
+        if (!el || !win.QRCode || typeof win.QRCode.toCanvas !== "function") return false;
+        win.QRCode.toCanvas(el, urlDestino, {
+          width: 112,
+          margin: 2,
+          errorCorrectionLevel: "M",
+          color: {
+            dark: "#0f172a",
+            light: "#ffffff"
+          }
+        }, function(err) {
+          if (err && el.parentElement) {
+            el.style.display = "none";
+          }
+        });
+        return true;
+      } catch (_) {
+        return false;
+      }
+    }
+
+    if (renderizarEnCanvas()) return;
+
+    var scriptQr = win.document.createElement("script");
+    scriptQr.src = "https://cdn.jsdelivr.net/npm/qrcode@1.5.3/build/qrcode.min.js";
+    scriptQr.async = true;
+    scriptQr.onload = function() {
+      renderizarEnCanvas();
+    };
+    scriptQr.onerror = function() {
+      var fallback = win.document.createElement("img");
+      fallback.src = "https://api.qrserver.com/v1/create-qr-code/?size=112x112&margin=6&data=" + encodeURIComponent(urlDestino);
+      fallback.alt = "QR acceso a https://app.level-i.com/gestion-de-inquilinos/";
+      fallback.style.cssText = "width:112px;height:112px;display:block;";
+      if (canvas.parentElement) {
+        canvas.replaceWith(fallback);
+      }
+    };
+    (win.document.head || win.document.body || win.document.documentElement).appendChild(scriptQr);
+  })();
+};
 // ============================================================================
 // TRANSFERENCIA BANCARIA, ENLACE ABOGADO, CANAL LEGAL Y ELENA IA
 // ============================================================================
