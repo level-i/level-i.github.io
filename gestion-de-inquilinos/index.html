@@ -8087,6 +8087,16 @@ window.imprimirInformeEjecutivoAbogadoPDF = function() {
   var resPct = calcularResumenPorcentajeACuenta(propTarget, "");
   var mapaFifo = calcularMapaFifoCartera();
 
+  var movConProp = movs.find(function(m) { return m.propietario && m.propietario !== "---"; }) || {};
+  var nombrePropietario = (window.sesionActiva && window.sesionActiva.rol === "PROPIETARIO" && window.sesionActiva.nombre)
+    ? window.sesionActiva.nombre
+    : (ficha.propietario || movConProp.propietario || "Propiedad Arrendadora");
+  var dniPropietario = (window.sesionActiva && window.sesionActiva.rol === "PROPIETARIO" && window.sesionActiva["DNI-NIE-CIF"])
+    ? window.sesionActiva["DNI-NIE-CIF"]
+    : (ficha.dni_propietario || movConProp.dni_propietario || "");
+  var ibanPropietario = ficha.iban || movConProp.iban || (window.EXPEDIENTE_ACTUAL && window.EXPEDIENTE_ACTUAL.iban) || (window.sesionActiva && window.sesionActiva.iban_propietario) || "---";
+  var direccionInmueble = (ficha.direccion && ficha.direccion !== "---") ? ficha.direccion : propTarget;
+
   var win = window.open("", "_blank");
   if (!win) return;
 
@@ -8135,7 +8145,7 @@ window.imprimirInformeEjecutivoAbogadoPDF = function() {
       '<div style="display:flex; justify-content:space-between; padding:7px 0 2px 0; margin-top:6px; border-top:2px solid #0f172a; font-size:13.5px;"><strong>SALDO VIVO ACTUAL (HABER - DEBE):</strong><strong style="white-space:nowrap; color:' + (saldoVivo < 0 ? '#b91c1c' : '#047857') + ';">' + (saldoVivo > 0 ? '+' : '') + formatearEuros(saldoVivo) + '</strong></div>' +
     '</div>';
 
-  var totalLineas = Math.max(22, movs.length + 18);
+  var totalLineas = Math.max(24, movs.length + 20);
   var gutterHtml = Array.from({ length: totalLineas }, function(_, i) {
     return '<div class="gutter-num">' + (i + 1) + '</div>';
   }).join("");
@@ -8191,7 +8201,13 @@ window.imprimirInformeEjecutivoAbogadoPDF = function() {
     '</div>' +
     '<div class="wrap"><div class="gutter">' + gutterHtml + '</div><div class="doc">' +
       '<div class="hdr"><div><div style="font-size:16px; font-weight:900; text-transform:uppercase;">Informe Ejecutivo Contable y Pericial</div><div style="font-size:12px; color:#475569;">Inmueble: <strong>' + escaparHTML(propTarget) + '</strong> · Fecha emisión: ' + new Date().toLocaleString("es-ES") + '</div></div><div style="font-size:11px; font-weight:800; color:#1e3a8a; border:1px solid #1e3a8a; padding:5px 9px; border-radius:6px; white-space:nowrap;">CERTIFICACIÓN TRAZABLE</div></div>' +
-      '<div class="box"><strong>Datos del Inmueble y Partes:</strong><br>Dirección: ' + escaparHTML(ficha.direccion || "---") + '<br>Arrendatario(s): ' + escaparHTML(titulares.detallado || ficha.inquilino || "---") + '<br>Fecha del Contrato: ' + escaparHTML(ficha.fecha_contrato || "No especificada") + ' · Renta / Régimen: ' + escaparHTML(ficha.renta_mensual || ficha.cuota || "---") + ' · Ocupación Máx.: ' + (ficha.ocupacion_max > 0 ? (ficha.ocupacion_max + ' persona(s)') : 'No especificada') + '</div>' +
+      '<div class="box">' +
+        '<strong>Datos del Inmueble y Partes:</strong><br>' +
+        '<strong>Parte Arrendadora:</strong> ' + escaparHTML(nombrePropietario) + (dniPropietario ? ' (' + escaparHTML(dniPropietario) + ')' : '') + ' · <strong>IBAN:</strong> ' + escaparHTML(ibanPropietario) + '<br>' +
+        '<strong>Parte Arrendataria:</strong> ' + escaparHTML(titulares.detallado || ficha.inquilino || "---") + '<br>' +
+        '<strong>Inmueble:</strong> ' + escaparHTML(direccionInmueble) + '<br>' +
+        '<strong>Fecha del Contrato:</strong> ' + escaparHTML(ficha.fecha_contrato || "No especificada") + ' · <strong>Renta / Régimen:</strong> ' + escaparHTML(ficha.renta_mensual || ficha.cuota || "---") + ' · <strong>Ocupación Máx.:</strong> ' + (ficha.ocupacion_max > 0 ? (ficha.ocupacion_max + ' persona(s)') : 'No especificada') +
+      '</div>' +
       (construirNotaLegalRecibo(ficha, {}) ? '<div class="box" style="background:#fffbeb; border-color:#f59e0b;">' + construirNotaLegalRecibo(ficha, {}) + '</div>' : '') +
       '<div class="table-scroll"><table><thead><tr><th>Fecha Valor</th><th>Ref.</th><th>Concepto</th><th style="text-align:right;">Debe</th><th style="text-align:right;">Haber</th><th>Estado</th></tr></thead><tbody>' +
         filasMovs +
@@ -8203,7 +8219,17 @@ window.imprimirInformeEjecutivoAbogadoPDF = function() {
         '</tr>' +
       '</tbody></table></div>' +
       bloqueLiquidacionHTML +
-      '<div class="doc-footer">Documento emitido desde la consola certificada Level.immo · LEVEL PUNTO IMMO 24365 SLU (API 4173 · AICAT 14200).</div>' +
+      '<div class="box" style="margin-top:14px; background:#f8fafc; border:1px solid #cbd5e1; font-size:10px; color:#475569; line-height:1.45; break-inside:avoid; page-break-inside:avoid;">' +
+        '<div style="font-weight:800; color:#0f172a; text-transform:uppercase; margin-bottom:4px;">Cláusula Legal, Trazabilidad y Acceso del Arrendatario</div>' +
+        '<p style="margin:0 0 5px 0;"><strong>1. Alcance y vigencia del saldo:</strong> El presente informe refleja el estado contable y la liquidación del arrendamiento a la fecha y hora de su emisión, calculados de forma cronológica (criterio FIFO para pagos a cuenta) a partir de los cargos, facturas y abonos registrados en el expediente, sin perjuicio de las rentas, suministros o actualizaciones que venzan con posterioridad.</p>' +
+        '<p style="margin:0 0 5px 0;"><strong>2. Acceso del arrendatario y soporte documental:</strong> La parte arrendataria dispone de acceso privado y cifrado a su consola personal en la plataforma para consultar en tiempo real el detalle de cualquier movimiento, revisar justificantes de suministros y descargar los recibos oficiales o facturas correspondientes en función de su personalidad física o jurídica. Los justificantes bancarios y contratos originales quedan a disposición de las partes para su eventual cotejo extrajudicial o judicial.</p>' +
+        '<p style="margin:0 0 5px 0;"><strong>3. Naturaleza tecnológica y licencia de uso:</strong> Este documento se genera a través de la plataforma tecnológica operada bajo licencia de uso por la parte arrendadora. LEVEL PUNTO IMMO 24365 SLU (Level.immo · API 4173 · AICAT 14200) actúa exclusivamente como proveedor del soporte técnico de registro y trazabilidad, sin emitir dictámenes jurídicos ni ejercer funciones de fe pública o auditoría; la exactitud de los datos aportados y su uso corresponde íntegramente a las partes y a su dirección letrada.</p>' +
+        '<p style="margin:0;"><strong>4. Protección de datos (RGPD UE 2016/679 y LOPDGDD 3/2018):</strong> Documento estrictamente confidencial, de uso limitado a las partes contratantes, sus representantes legales y los órganos judiciales o administrativos competentes.</p>' +
+      '</div>' +
+      '<div class="doc-footer" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">' +
+        '<span>Emitido desde la consola trazable Level.immo · LEVEL PUNTO IMMO 24365 SLU (NIF B-26745430 · API 4173 · AICAT 14200)</span>' +
+        '<span>Fecha emisión: ' + new Date().toLocaleDateString("es-ES") + '</span>' +
+      '</div>' +
     '</div></div></body></html>'
   );
   win.document.close();
@@ -8865,11 +8891,14 @@ function hidratarPortalDesdePayloadMake(rawPayload, dniBuscado) {
       document.getElementById("val-dni").innerText = dniBuscado;
       document.getElementById("val-propiedad").innerText = "Sin propiedades autorizadas vinculadas";
     }
-    mostrarVistaInterna("residente");
+      mostrarVistaInterna("residente");
   } else {
     if (tabProp) tabProp.style.display = "none";
     if (lawyerBanner) lawyerBanner.style.display = "none";
-    if (btnPdfRes) btnPdfRes.style.display = "none";
+    if (btnPdfRes) {
+      btnPdfRes.style.display = "inline-flex";
+      btnPdfRes.innerText = "🖨️ Descargar Informe Contable PDF";
+    }
 
     var propDesdeMake = (window.CARTERA_PROPIEDADES && window.CARTERA_PROPIEDADES[0]) || null;
 
