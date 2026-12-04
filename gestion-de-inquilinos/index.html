@@ -8243,15 +8243,15 @@ window.imprimirInformeEjecutivoAbogadoPDF = function() {
       '</div>' +
     '</div></div></body></html>'
   );
+
   win.document.close();
-};
-(function dibujarQrPortal() {
+
+  (function dibujarQrPortal() {
     var canvas = win.document && win.document.getElementById("qr-acceso-portal");
     if (!canvas || !canvas.getContext) return;
     var ctx = canvas.getContext("2d");
     var urlDestino = "https://app.level-i.com/gestion-de-inquilinos/";
 
-    // Generador QR compacto en JS puro (versión 4-L, 33x33 módulos, byte mode)
     var size = 33;
     var matrix = Array.from({ length: size }, function() { return Array(size).fill(null); });
     var isFunction = Array.from({ length: size }, function() { return Array(size).fill(false); });
@@ -8273,7 +8273,6 @@ window.imprimirInformeEjecutivoAbogadoPDF = function() {
     placeFinder(0, size - 7);
     placeFinder(size - 7, 0);
 
-    // Alignment pattern en (24, 24) para versión 4
     for (var ar = -2; ar <= 2; ar++) {
       for (var ac = -2; ac <= 2; ac++) {
         var darkA = Math.abs(ar) === 2 || Math.abs(ac) === 2 || (ar === 0 && ac === 0);
@@ -8282,7 +8281,6 @@ window.imprimirInformeEjecutivoAbogadoPDF = function() {
       }
     }
 
-    // Timing patterns
     for (var t = 8; t < size - 8; t++) {
       var bitT = (t % 2 === 0);
       if (!isFunction[6][t]) { matrix[6][t] = bitT; isFunction[6][t] = true; }
@@ -8291,13 +8289,11 @@ window.imprimirInformeEjecutivoAbogadoPDF = function() {
     matrix[size - 8][8] = true;
     isFunction[size - 8][8] = true;
 
-    // Reservar celdas de format info
     for (var i = 0; i < 9; i++) {
       if (i < size) { isFunction[8][i] = true; isFunction[i][8] = true; }
       if (size - 1 - i >= 0) { isFunction[8][size - 1 - i] = true; isFunction[size - 1 - i][8] = true; }
     }
 
-    // Codificar texto en bits (Byte mode 0100 + longitud 8 bits)
     var bytes = [];
     for (var b = 0; b < urlDestino.length; b++) bytes.push(urlDestino.charCodeAt(b) & 0xff);
     var bits = [0, 1, 0, 0];
@@ -8315,7 +8311,6 @@ window.imprimirInformeEjecutivoAbogadoPDF = function() {
       pIdx++;
     }
 
-    // Relleno en zig-zag (versión 4-L usa 80 bytes de datos + 20 bytes ECC; aquí rellenamos matriz con máscara 0)
     var bitPtr = 0, dirUp = true;
     for (var col = size - 1; col >= 1; col -= 2) {
       if (col === 6) col = 5;
@@ -8333,7 +8328,6 @@ window.imprimirInformeEjecutivoAbogadoPDF = function() {
       dirUp = !dirUp;
     }
 
-    // Format bits para ECC L (01) + Mask 0 (000) -> 111011111000100
     var fmtBits = [1,1,1,0,1,1,1,1,1,0,0,0,1,0,0];
     var fCoords1 = [[8,0],[8,1],[8,2],[8,3],[8,4],[8,5],[8,7],[8,8],[7,8],[5,8],[4,8],[3,8],[2,8],[1,8],[0,8]];
     var fCoords2 = [[size-1,8],[size-2,8],[size-3,8],[size-4,8],[size-5,8],[size-6,8],[size-7,8],[8,size-8],[8,size-7],[8,size-6],[8,size-5],[8,size-4],[8,size-3],[8,size-2],[8,size-1]];
@@ -8361,6 +8355,8 @@ window.imprimirInformeEjecutivoAbogadoPDF = function() {
       }
     }
   })();
+};
+  
 // ============================================================================
 // TRANSFERENCIA BANCARIA, ENLACE ABOGADO, CANAL LEGAL Y ELENA IA
 // ============================================================================
