@@ -6264,9 +6264,23 @@ function calcularResumenContablePropiedad(nombrePropiedad, dniTitular) {
 
 var totalGastosAdicionales = +(agua + electricidad + otros).toFixed(2);
   var pendienteAlquiler = +Math.max(0, pendAlquilerReal).toFixed(2);
-  var saldoSuministrosNeto = +(haberSuministros + aCuentaSuministros - totalGastosAdicionales).toFixed(2);
-  var pendienteSuministros = saldoSuministrosNeto < 0 ? +Math.abs(saldoSuministrosNeto).toFixed(2) : 0;
-  var saldoVivoFinal = +(saldoSuministrosNeto - pendienteAlquiler).toFixed(2);
+
+  var abonosImputadosSuministros = 0;
+  movs.forEach(function(m) {
+    var singleSelect = String(m.tipo || "").trim().toLowerCase();
+    var obs = String(m.concepto || "").trim().toLowerCase();
+    var impHaber = parsearNumeroContable(m.haber);
+    var impDebe = parsearNumeroContable(m.debe > 0 ? (m.total_con_impuestos || m.debe) : 0);
+    var esAlq = (singleSelect === "cuota alquiler" || /^cuota\s+alquiler/i.test(singleSelect) || (impDebe > 0 && !/agua|electricidad|luz|varios/i.test(singleSelect) && /alquiler|renta/i.test(obs)));
+    var esACuentaAlq = m.es_a_cuenta && /alquiler|renta/i.test(singleSelect + " " + obs);
+
+    if (impHaber > 0 && !esAlq && !esACuentaAlq) {
+      abonosImputadosSuministros += impHaber;
+    }
+  });
+
+  var pendienteSuministros = +Math.max(0, totalGastosAdicionales - abonosImputadosSuministros).toFixed(2);
+  var saldoVivoFinal = +(totalHaber - totalDebe).toFixed(2);
 
   return {
     cuotaAlquiler: +cuotaAlquiler.toFixed(2),
