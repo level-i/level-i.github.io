@@ -8050,7 +8050,15 @@ window.enviarAutorizacionAbogado = async function(e) {
 };
 
 window.imprimirInformeEjecutivoAbogadoPDF = function() {
-  var propTarget = window.PROPIEDAD_ABOGADO_ACTIVA || window.EXPEDIENTE_ACTUAL.propiedad || ((window.CARTERA_PROPIEDADES[0] && window.CARTERA_PROPIEDADES[0].nombre_propiedad) || "");
+  var propFiltradaPanel = (window.filtroPropiedadMotorContable && window.filtroPropiedadMotorContable !== "TODAS")
+    ? window.filtroPropiedadMotorContable
+    : ((window.filtroPropiedadRecibos && window.filtroPropiedadRecibos !== "TODAS") ? window.filtroPropiedadRecibos : "");
+
+  var propTarget = propFiltradaPanel ||
+    window.PROPIEDAD_ABOGADO_ACTIVA ||
+    (window.EXPEDIENTE_ACTUAL && window.EXPEDIENTE_ACTUAL.propiedad) ||
+    ((window.CARTERA_PROPIEDADES[0] && window.CARTERA_PROPIEDADES[0].nombre_propiedad) || "");
+
   if (!propTarget || propTarget === "---") {
     alert("⚠️ No hay ninguna propiedad seleccionada para generar el informe.");
     return;
@@ -8073,24 +8081,61 @@ window.imprimirInformeEjecutivoAbogadoPDF = function() {
     sumaDebe += parsearNumeroContable(m.debe > 0 ? (m.total_con_impuestos || m.debe) : 0);
     sumaHaber += parsearNumeroContable(m.haber);
   });
-  var saldoVivo = +(sumaHaber - sumaDebe).toFixed(2);
+
+  var resumen = calcularResumenContablePropiedad(propTarget, "");
+  var saldoVivo = resumen.movimientos > 0 ? resumen.saldoVivo : +(sumaHaber - sumaDebe).toFixed(2);
   var resPct = calcularResumenPorcentajeACuenta(propTarget, "");
+  var mapaFifo = calcularMapaFifoCartera();
 
   var win = window.open("", "_blank");
   if (!win) return;
 
   var filasMovs = movs.map(function(m) {
+    var impCargo = parsearNumeroContable(m.debe > 0 ? (m.total_con_impuestos || m.debe) : 0);
+    var impHaber = parsearNumeroContable(m.haber);
+    var esPend = String(m.estado || "").toUpperCase() === "PENDIENTE" && impHaber < impCargo;
+    var infoFifo = mapaFifo && mapaFifo[m.id_recibo];
+
+    var estadoTexto = m.estado || "---";
+    var colorEstado = "#0f172a";
+    if (m.es_a_cuenta) {
+      estadoTexto = "Pago a cuenta";
+      colorEstado = "#0369a1";
+    } else if (!esPend) {
+      estadoTexto = "Abonado";
+      colorEstado = "#047857";
+    } else if (infoFifo && infoFifo.estadoFifo === "CUBIERTO_A_CUENTA") {
+      estadoTexto = "Cubierto a cuenta (100%)";
+      colorEstado = "#047857";
+    } else if (infoFifo && infoFifo.estadoFifo === "PARCIAL_A_CUENTA") {
+      estadoTexto = "Parcial a cuenta (" + infoFifo.pct + "%)";
+      colorEstado = "#b45309";
+    } else {
+      estadoTexto = "Pendiente";
+      colorEstado = "#b91c1c";
+    }
+
     return '<tr>' +
       '<td style="white-space:nowrap;">' + escaparHTML(m.periodo || "---") + '</td>' +
       '<td style="white-space:nowrap;">' + escaparHTML(m.id_recibo || "---") + '</td>' +
       '<td>' + escaparHTML(m.concepto || "---") + '</td>' +
       '<td style="text-align:right; white-space:nowrap; color:#b91c1c;">' + formatearEuros(m.debe) + '</td>' +
       '<td style="text-align:right; white-space:nowrap; color:#047857;">' + formatearEuros(m.haber) + '</td>' +
-      '<td>' + escaparHTML(m.estado || "---") + '</td>' +
+      '<td style="white-space:nowrap; font-weight:700; color:' + colorEstado + ';">' + escaparHTML(estadoTexto) + '</td>' +
     '</tr>';
   }).join("") || '<tr><td colspan="6" style="text-align:center; color:#64748b;">Sin apuntes contables registrados en esta finca.</td></tr>';
 
-  var totalLineas = Math.max(20, movs.length + 14);
+  var bloqueLiquidacionHTML =
+    '<div class="box" style="background:#f8fafc; border:1px solid #cbd5e1; margin-top:4px;">' +
+      '<div style="font-size:12px; font-weight:800; color:#0f172a; text-transform:uppercase; margin-bottom:8px; border-bottom:1px solid #cbd5e1; padding-bottom:5px;">Resumen de Liquidación y Saldo Pendiente Real</div>' +
+      '<div style="display:flex; justify-content:space-between; padding:4px 0; font-size:12px;"><span>Pendiente alquiler:</span><strong style="white-space:nowrap; color:' + (resumen.pendienteAlquiler > 0 ? '#b91c1c' : '#047857') + ';">' + formatearEuros(resumen.pendienteAlquiler) + '</strong></div>' +
+      '<div style="display:flex; justify-content:space-between; padding:4px 0; font-size:12px;"><span>Total Gastos Adicionales (Agua + Electricidad + Otros):</span><strong style="white-space:nowrap;">' + formatearEuros(resumen.totalGastosAdicionales) + '</strong></div>' +
+      '<div style="display:flex; justify-content:space-between; padding:4px 0; font-size:12px;"><span>A cuenta suministros' + (resPct.totalACuenta > 0 ? ' (' + resPct.pctCubierto + '% cubierto)' : '') + ':</span><strong style="white-space:nowrap; color:#047857;">' + (resumen.aCuentaSuministros > 0 ? formatearEuros(-resumen.aCuentaSuministros) : formatearEuros(0)) + '</strong></div>' +
+      '<div style="display:flex; justify-content:space-between; padding:4px 0; font-size:12px;"><span>Pendiente suministros:</span><strong style="white-space:nowrap; color:' + (resumen.pendienteSuministros > 0 ? '#b91c1c' : '#047857') + ';">' + formatearEuros(resumen.pendienteSuministros) + '</strong></div>' +
+      '<div style="display:flex; justify-content:space-between; padding:7px 0 2px 0; margin-top:6px; border-top:2px solid #0f172a; font-size:13.5px;"><strong>SALDO VIVO ACTUAL (HABER - DEBE):</strong><strong style="white-space:nowrap; color:' + (saldoVivo < 0 ? '#b91c1c' : '#047857') + ';">' + (saldoVivo > 0 ? '+' : '') + formatearEuros(saldoVivo) + '</strong></div>' +
+    '</div>';
+
+  var totalLineas = Math.max(22, movs.length + 18);
   var gutterHtml = Array.from({ length: totalLineas }, function(_, i) {
     return '<div class="gutter-num">' + (i + 1) + '</div>';
   }).join("");
@@ -8127,7 +8172,7 @@ window.imprimirInformeEjecutivoAbogadoPDF = function() {
         '.hdr { flex-direction: column; gap: 8px; }' +
         '.btn-action, .btn-close-mob { width: 100%; }' +
       '}' +
-     '@media print {' +
+      '@media print {' +
         '* { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }' +
         '.no-print { display: none !important; }' +
         'html, body { padding: 0 !important; margin: 0 !important; background: #fff !important; }' +
@@ -8138,20 +8183,26 @@ window.imprimirInformeEjecutivoAbogadoPDF = function() {
         'thead { display: table-header-group; }' +
         'tr, .box { break-inside: avoid; page-break-inside: avoid; }' +
         '.hdr { flex-direction: row !important; }' +
-      '}' + 
+      '}' +
     '</style></head><body>' +
     '<div class="no-print">' +
       '<button class="btn-action" onclick="window.print()">🖨️ Imprimir / Guardar PDF Judicial (A4 Vertical)</button>' +
       '<button class="btn-close-mob" onclick="window.close()">✕ Cerrar Vista</button>' +
     '</div>' +
     '<div class="wrap"><div class="gutter">' + gutterHtml + '</div><div class="doc">' +
-      '<div class="hdr"><div><div style="font-size:16px; font-weight:900; text-transform:uppercase;">Informe Ejecutivo Contable y Pericial</div><div style="font-size:12px; color:#475569;">Inmueble: <strong>' + escaparHTML(propTarget) + '</strong> · Fecha emisión: ' + new Date().toLocaleString("es-ES") + '</div></div><div style="font-size:11px; font-weight:800; color:#1e3a8a; border:1px solid #1e3a8a; padding:5px 9px; border-radius:6px;">CERTIFICACIÓN TRAZABLE</div></div>' +
+      '<div class="hdr"><div><div style="font-size:16px; font-weight:900; text-transform:uppercase;">Informe Ejecutivo Contable y Pericial</div><div style="font-size:12px; color:#475569;">Inmueble: <strong>' + escaparHTML(propTarget) + '</strong> · Fecha emisión: ' + new Date().toLocaleString("es-ES") + '</div></div><div style="font-size:11px; font-weight:800; color:#1e3a8a; border:1px solid #1e3a8a; padding:5px 9px; border-radius:6px; white-space:nowrap;">CERTIFICACIÓN TRAZABLE</div></div>' +
       '<div class="box"><strong>Datos del Inmueble y Partes:</strong><br>Dirección: ' + escaparHTML(ficha.direccion || "---") + '<br>Arrendatario(s): ' + escaparHTML(titulares.detallado || ficha.inquilino || "---") + '<br>Renta / Régimen: ' + escaparHTML(ficha.renta_mensual || ficha.cuota || "---") + ' · Ocupación Máx.: ' + (ficha.ocupacion_max || "No especificada") + '</div>' +
-      '<div class="box" style="background:#fffbeb; border-color:#f59e0b;">' + construirNotaLegalRecibo(ficha, {}) + '</div>' +
+      (construirNotaLegalRecibo(ficha, {}) ? '<div class="box" style="background:#fffbeb; border-color:#f59e0b;">' + construirNotaLegalRecibo(ficha, {}) + '</div>' : '') +
       '<div class="table-scroll"><table><thead><tr><th>Fecha Valor</th><th>Ref.</th><th>Concepto</th><th style="text-align:right;">Debe</th><th style="text-align:right;">Haber</th><th>Estado</th></tr></thead><tbody>' +
         filasMovs +
-        '<tr style="background:#f1f5f9; font-weight:800;"><td colspan="3">TOTALES Y SALDO VIVO (HABER - DEBE)</td><td style="text-align:right; color:#b91c1c;">' + formatearEuros(sumaDebe) + '</td><td style="text-align:right; color:#047857;">' + formatearEuros(sumaHaber) + '</td><td>' + (saldoVivo > 0 ? '+' : '') + formatearEuros(saldoVivo) + (resPct.totalACuenta > 0 ? ' (' + resPct.pctCubierto + '% cub.)' : '') + '</td></tr>' +
+        '<tr style="background:#f1f5f9; font-weight:800;">' +
+          '<td colspan="3">TOTALES MOVIMIENTOS</td>' +
+          '<td style="text-align:right; white-space:nowrap; color:#b91c1c;">' + formatearEuros(sumaDebe) + '</td>' +
+          '<td style="text-align:right; white-space:nowrap; color:#047857;">' + formatearEuros(sumaHaber) + '</td>' +
+          '<td style="white-space:nowrap; color:' + (saldoVivo < 0 ? '#b91c1c' : '#047857') + ';">' + (saldoVivo > 0 ? '+' : '') + formatearEuros(saldoVivo) + '</td>' +
+        '</tr>' +
       '</tbody></table></div>' +
+      bloqueLiquidacionHTML +
       '<div class="doc-footer">Documento emitido desde la consola certificada Level.immo · LEVEL PUNTO IMMO 24365 SLU (API 4173 · AICAT 14200).</div>' +
     '</div></div></body></html>'
   );
