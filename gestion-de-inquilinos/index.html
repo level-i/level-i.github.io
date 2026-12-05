@@ -7245,13 +7245,28 @@ window.descargarReciboPDF = function(idRecibo) {
     ? '<div class="legal-clause">' + notaLegalHTML + '</div>'
     : '';
 
-  var estadoUp = String(rec.estado || "").trim().toUpperCase();
+var estadoUp = String(rec.estado || "").trim().toUpperCase();
   var estaAbonado = estadoUp.includes("ABONADO") || estadoUp.includes("PAGADO");
   var importePendienteRecibo = (!estaAbonado && !rec.es_a_cuenta) ? obtenerImportePendienteRecibo(rec) : 0;
+  var resumenExpedientePdf = calcularResumenContablePropiedad(rec.propiedad, dniRecibo !== "---" ? dniRecibo : "");
+  var pendienteAlqExp = resumenExpedientePdf.pendienteAlquiler || 0;
+  var pendienteSumExp = resumenExpedientePdf.pendienteSuministros || 0;
+  var totalPendienteCuenta = +(pendienteAlqExp + pendienteSumExp).toFixed(2);
+  var pendienteMostrarPdf = Math.max(importePendienteRecibo, totalPendienteCuenta);
   var plazasCedula = obtenerPlazasCedulaRecibo(fichaProp, rec);
 
-  var htmlImportePendienteRojo = importePendienteRecibo > 0
-    ? '<div style="margin: 10px 0 14px 0; padding: 10px 14px; background: #fef2f2; border: 1px solid #fca5a5; border-left: 4px solid #b91c1c; border-radius: 6px;"><span style="color:#b91c1c; font-weight:bold; font-size:14px;">IMPORTE PENDIENTE: ' + escaparHTML(formatearEuros(importePendienteRecibo)) + '</span></div>'
+  var detallePendienteParts = [];
+  if (pendienteAlqExp > 0) detallePendienteParts.push("Alquiler pendiente: " + formatearEuros(pendienteAlqExp));
+  if (pendienteSumExp > 0) detallePendienteParts.push("Suministros / otros pendientes: " + formatearEuros(pendienteSumExp));
+  if (detallePendienteParts.length === 0 && importePendienteRecibo > 0) {
+    detallePendienteParts.push("Recibo actual pendiente: " + formatearEuros(importePendienteRecibo));
+  }
+
+  var htmlImportePendienteRojo = pendienteMostrarPdf > 0
+    ? '<div style="margin: 10px 0 14px 0; padding: 10px 14px; background: #fef2f2; border: 1px solid #fca5a5; border-left: 4px solid #b91c1c; border-radius: 6px; -webkit-print-color-adjust: exact; print-color-adjust: exact;">' +
+        '<div style="color:#b91c1c; font-weight:800; font-size:13.5px;">⚠️ EXPEDIENTE NO AL CORRIENTE DE PAGO · SALDO PENDIENTE: ' + escaparHTML(formatearEuros(pendienteMostrarPdf)) + '</div>' +
+        '<div style="color:#7f1d1d; font-size:12px; margin-top:4px;">Desglose contable pendiente a fecha de emisión: <strong>' + escaparHTML(detallePendienteParts.join(" · ")) + '</strong>.</div>' +
+      '</div>'
     : '';
 
   var textoPlazasCedula = plazasCedula !== null
