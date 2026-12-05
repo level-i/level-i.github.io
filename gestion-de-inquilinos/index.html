@@ -6888,11 +6888,72 @@ window.guardarAvisoManualPropietario = async function(e) {
 // ============================================================================
 // HILO HISTÓRICO DE INCIDENCIAS TIPO CHAT
 // ============================================================================
+function normalizarIncidenciasDesdeMake(rawPayload, reg) {
+  var candidatos = [
+    rawPayload && rawPayload.incidencias,
+    rawPayload && rawPayload.partes,
+    rawPayload && rawPayload.hilos_incidencias,
+    reg && reg.incidencias_lista,
+    reg && reg.partes_lista
+  ];
+
+  for (var i = 0; i < candidatos.length; i++) {
+    var arr = asegurarArrayDesdeMake(candidatos[i]);
+    if (arr.length > 0) {
+      return arr.map(function(item, idx) {
+        var f = item && item.fields ? item.fields : (item || {});
+        if (Array.isArray(f.mensajes) && f.mensajes.length > 0) {
+          return {
+            id_hilo: formatearCampoValor(f.id_hilo || f["Ticket ID"] || ("INC-" + (idx + 1))),
+            propiedad: formatearCampoValor(f.PROPIEDAD || f.propiedad || ""),
+            titulo: formatearCampoValor(f.titulo || f.titulo_incidencia || f.Asunto || "Incidencia"),
+            urgencia: String(formatearCampoValor(f.urgencia || f.Prioridad || "NORMAL")).toUpperCase(),
+            estado: formatearCampoValor(f["Estado de la Incidencia"] || f.estado || "Pendiente"),
+            mensajes: f.mensajes
+          };
+        }
+
+        var descRaw = formatearCampoValor(f["Descripción del problema"] || f.mensaje || f.Mensaje || f.Incidencias || "");
+        var tituloDetectado = formatearCampoValor(f.titulo_incidencia || f.titulo || f.Asunto || "");
+        var urgDetectada = String(formatearCampoValor(f.urgencia || f.Prioridad || "NORMAL")).toUpperCase();
+
+        var matchFormato = descRaw.match(/^\[([A-Z]+)\]\s*(.+?)\s+[—-]\s+([\s\S]+)$/);
+        if (matchFormato) {
+          urgDetectada = matchFormato[1] || urgDetectada;
+          if (!tituloDetectado) tituloDetectado = matchFormato[2];
+          descRaw = matchFormato[3];
+        }
+
+        return {
+          id_hilo: formatearCampoValor(f["Ticket ID"] || f.id_hilo || ("INC-" + (idx + 1))),
+          propiedad: formatearCampoValor(f.PROPIEDAD || f.propiedad || ""),
+          titulo: tituloDetectado || formatearCampoValor(f["Ticket ID"] || "Parte de incidencia"),
+          urgencia: urgDetectada || "NORMAL",
+          estado: formatearCampoValor(f["Estado de la Incidencia"] || f.estado || "Pendiente"),
+          mensajes: [{
+            autor: formatearCampoValor(f.autor || f.INQUILINO || f.Inquilino || "Residente"),
+            fecha_hora: formatearFechaHoraBD(f["Fecha de reporte"] || f.fecha_hora || f.Fecha || ""),
+            ip: formatearCampoValor(f.ip_registro || f.ip || ""),
+            texto: descRaw,
+            foto_url: formatearCampoValor(f.foto_url || "")
+          }]
+        };
+      });
+    }
+  }
+  return [];
+}
+
 function renderizarHiloIncidenciasEnPantalla() {
   var caja = document.getElementById("val-incidencias");
   if (!caja) return;
 
-  var lista = window.INCIDENCIAS_LISTA || [];
+  var propActiva = String((window.EXPEDIENTE_ACTUAL && window.EXPEDIENTE_ACTUAL.propiedad) || "").trim().toUpperCase();
+  var lista = (window.INCIDENCIAS_LISTA || []).filter(function(h) {
+    if (!h.propiedad || !propActiva || propActiva === "---") return true;
+    return String(h.propiedad).trim().toUpperCase() === propActiva;
+  });
+
   if (lista.length === 0) {
     var textoBase = (window.EXPEDIENTE_ACTUAL && window.EXPEDIENTE_ACTUAL.incidencias) || "";
     if (!textoBase || textoBase === "---") {
@@ -6920,21 +6981,36 @@ function renderizarHiloIncidenciasEnPantalla() {
     }).join("");
 
     return '<div class="incidencia-thread-card">' +
-      '<div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:4px;">' +
+      '<div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:6px; flex-wrap:wrap;">' +
         '<strong style="color:#fff; font-size:13.5px;">' + escaparHTML(hilo.titulo || "Incidencia") + '</strong>' +
-        badgeUrg +
+        '<div style="display:flex; align-items:center; gap:6px;">' +
+          badgeUrg +
+          '<button type="button" class="btn-outline-sm" style="padding:3px 9px; font-size:11px; border-color:var(--amber); color:var(--amber);" onclick="abrirModalNuevaIncidencia(\'' + escaparHTML(hilo.titulo || "") + '\', \'' + escaparHTML(hilo.urgencia || "NORMAL") + '\')">↩️ Responder</button>' +
+        '</div>' +
       '</div>' +
       msgsHtml +
     '</div>';
   }).join("");
 }
 
-window.abrirModalNuevaIncidencia = function() {
-  document.getElementById("inc-titulo").value = "";
-  document.getElementById("inc-urgencia").value = "NORMAL";
-  document.getElementById("inc-mensaje").value = "";
-  document.getElementById("msg-inc-exito").style.display = "none";
+window.abrirModalNuevaIncidencia = function(asuntoPredefinido, urgenciaPredefinida) {
+  var inpTitulo = document.getElementById("inc-titulo");
+  var selUrg = document.getElementById("inc-urgencia");
+  var txtMsg = document.getElementById("inc-mensaje");
+  var inpFoto = document.getElementById("inc-foto-adjunta");
+  var msgExito = document.getElementById("msg-inc-exito");
+
+  if (inpTitulo) {
+    inpTitulo.value = asuntoPredefinido || "";
+    inpTitulo.readOnly = Boolean(asuntoPredefinido);
+  }
+  if (selUrg) selUrg.value = urgenciaPredefinida || "NORMAL";
+  if (txtMsg) txtMsg.value = "";
+  if (inpFoto) inpFoto.value = "";
+  if (msgExito) msgExito.style.display = "none";
+
   document.getElementById("modal-incidencia-chat").style.display = "flex";
+  if (asuntoPredefinido && txtMsg) txtMsg.focus();
 };
 
 window.enviarIncidenciaHistoricoMake = async function(e) {
@@ -8878,11 +8954,11 @@ function normalizarPayloadMakeSiVienePlano(rawPayload) {
   return {};
 }
 
-function hidratarPortalDesdePayloadMake(rawPayload, dniBuscado) {
-  rawPayload = normalizarPayloadMakeSiVienePlano(rawPayload);
+  rawPafunction hidratarPortalDesdePayloadMake(rawPayload, dniBuscado) {
+yload = normalizarPayloadMakeSiVienePlano(rawPayload);
   window.MODO_DEMO_ACTIVO = false;
-  var demoBanner = document.getElementById("demo-mode-banner");
-  if (demoBanner) demoBanner.style.display = "none";
+  var demoBademoBannernner = document.getElementById("demo-mode-banner");
+  if (demoBanner) .style.display = "none";
 
   var reg = extraerRegistroMake(rawPayload, dniBuscado);
 
