@@ -7137,38 +7137,6 @@ window.escalarTicketATripartito = async function(idHilo) {
     }).catch(function(){});
   }
 };
-  
-window.escalarTicketATripartito = async function(idHilo) {
-  var rolActual = (window.sesionActiva && window.sesionActiva.rol) || "";
-  if (rolActual !== "PROPIETARIO") return;
-
-  var hilo = (window.INCIDENCIAS_LISTA || []).find(function(h) {
-    return String(h.id_hilo) === String(idHilo);
-  });
-  if (!hilo) return;
-
-  var esTripartito = String(hilo.canal || "").toUpperCase() === "TRIPARTITO";
-  var nuevoCanal = esTripartito ? "PROPIETARIO_INQUILINO" : "TRIPARTITO";
-  hilo.canal = nuevoCanal;
-  renderizarHiloIncidenciasEnPantalla();
-
-  if (!window.MODO_DEMO_ACTIVO && typeof URL_WEBHOOK_PROPERTY_GESTION !== "undefined") {
-    var ipReg = await obtenerIpRealCliente();
-    fetch(URL_WEBHOOK_PROPERTY_GESTION, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        accion: "cambiar_canal_ticket",
-        id_hilo: hilo.id_hilo,
-        ticket_id: hilo.id_hilo,
-        canal: nuevoCanal,
-        PROPIEDAD: hilo.propiedad || (window.EXPEDIENTE_ACTUAL && window.EXPEDIENTE_ACTUAL.propiedad) || "",
-        "DNI-NIE-CIF": window.sesionActiva["DNI-NIE-CIF"] || "",
-        ip_registro: ipReg
-      })
-    }).catch(function(){});
-  }
-};
 
 function renderizarHiloIncidenciasEnPantalla() {
   var caja = document.getElementById("val-incidencias");
@@ -7242,6 +7210,7 @@ function renderizarHiloIncidenciasEnPantalla() {
       msgsHtml +
     '</div>';
   }).join("");
+renderizarCentroConversacionesPropietario();
 }
 
 window.abrirModalNuevaIncidencia = function(asuntoPredefinido, urgenciaPredefinida, idHiloExistente, canalOverride) {
@@ -8069,7 +8038,8 @@ function poblarSelectoresPropiedadesModales() {
 function renderizarCarteraYRecibosPropietario(textoFiltroOpcional) {
   enriquecerDatosCarteraYLimpiarRecibosVacios();
   renderizarMotorContableSuministrosPropietario();
-
+  renderizarCentroConversacionesPropietario();
+  
   var langActual = (window.sesionActiva && window.sesionActiva.idioma) || "es";
   var t = I18N_PANEL_INTERNO[langActual] || I18N_PANEL_INTERNO.es;
   var props = window.CARTERA_PROPIEDADES || [];
