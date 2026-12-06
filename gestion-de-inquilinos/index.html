@@ -6974,12 +6974,51 @@ function normalizarIncidenciasDesdeMake(rawPayload, reg) {
   return [];
 }
 
+window.escalarTicketATripartito = async function(idHilo) {
+  var rolActual = (window.sesionActiva && window.sesionActiva.rol) || "";
+  if (rolActual !== "PROPIETARIO") return;
+
+  var hilo = (window.INCIDENCIAS_LISTA || []).find(function(h) {
+    return String(h.id_hilo) === String(idHilo);
+  });
+  if (!hilo) return;
+
+  var esTripartito = String(hilo.canal || "").toUpperCase() === "TRIPARTITO";
+  var nuevoCanal = esTripartito ? "PROPIETARIO_INQUILINO" : "TRIPARTITO";
+  hilo.canal = nuevoCanal;
+  renderizarHiloIncidenciasEnPantalla();
+
+  if (!window.MODO_DEMO_ACTIVO && typeof URL_WEBHOOK_PROPERTY_GESTION !== "undefined") {
+    var ipReg = await obtenerIpRealCliente();
+    fetch(URL_WEBHOOK_PROPERTY_GESTION, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        accion: "cambiar_canal_ticket",
+        id_hilo: hilo.id_hilo,
+        ticket_id: hilo.id_hilo,
+        canal: nuevoCanal,
+        PROPIEDAD: hilo.propiedad || (window.EXPEDIENTE_ACTUAL && window.EXPEDIENTE_ACTUAL.propiedad) || "",
+        "DNI-NIE-CIF": window.sesionActiva["DNI-NIE-CIF"] || "",
+        ip_registro: ipReg
+      })
+    }).catch(function(){});
+  }
+};
+  
 function renderizarHiloIncidenciasEnPantalla() {
   var caja = document.getElementById("val-incidencias");
   if (!caja) return;
 
+  var rolActual = (window.sesionActiva && window.sesionActiva.rol) || "INQUILINO";
   var propActiva = String((window.EXPEDIENTE_ACTUAL && window.EXPEDIENTE_ACTUAL.propiedad) || "").trim().toUpperCase();
+
   var lista = (window.INCIDENCIAS_LISTA || []).filter(function(h) {
+    var canalHilo = String(h.canal || "PROPIETARIO_INQUILINO").toUpperCase();
+    // Privacidad: el inquilino nunca ve el canal privado Propietario <-> Abogado
+    if (rolActual === "INQUILINO" && (canalHilo === "PROPIETARIO_ABOGADO" || canalHilo === "PROP_ABG")) {
+      return false;
+    }
     if (!h.propiedad || !propActiva || propActiva === "---") return true;
     return String(h.propiedad).trim().toUpperCase() === propActiva;
   });
@@ -6987,7 +7026,7 @@ function renderizarHiloIncidenciasEnPantalla() {
   if (lista.length === 0) {
     var textoBase = (window.EXPEDIENTE_ACTUAL && window.EXPEDIENTE_ACTUAL.incidencias) || "";
     if (!textoBase || textoBase === "---") {
-      caja.innerHTML = "<div style='color:var(--text-muted);'>Sin incidencias abiertas. Pulsa «➕ Abrir Parte / Responder» para iniciar un hilo trazable.</div>";
+      caja.innerHTML = "<div style='color:var(--text-muted);'>Sin tickets ni asuntos abiertos. Pulsa «➕ Abrir Parte / Responder» para iniciar un hilo trazable.</div>";
       return;
     }
     caja.innerHTML = '<div class="incidencia-thread-card"><div style="font-size:12.5px; color:#e2e8f0;">' + escaparHTML(textoBase) + '</div></div>';
@@ -6995,9 +7034,23 @@ function renderizarHiloIncidenciasEnPantalla() {
   }
 
   caja.innerHTML = lista.map(function(hilo) {
+    var canalUp = String(hilo.canal || "PROPIETARIO_INQUILINO").toUpperCase();
+    var esTrip = (canalUp === "TRIPARTITO");
+    var esPrivAbg = (canalUp === "PROPIETARIO_ABOGADO" || canalUp === "PROP_ABG");
+
+    var badgeCanal = esTrip
+      ? '<span class="badge badge-warning">🤝 TRIPARTITO (Prop + Inq + Abg)</span>'
+      : (esPrivAbg
+          ? '<span class="badge badge-info">⚖️ PRIVADO (Prop + Abg)</span>'
+          : '<span class="badge badge-success">🏠 PROPIETARIO ↔ INQUILINO</span>');
+
     var badgeUrg = hilo.urgencia === "URGENTE"
       ? '<span class="badge badge-danger">URGENTE</span>'
       : (hilo.urgencia === "ALTA" ? '<span class="badge badge-warning">ALTA</span>' : '<span class="badge badge-info">NORMAL</span>');
+
+    var btnTripartito = (rolActual === "PROPIETARIO" && !esPrivAbg)
+      ? '<button type="button" class="btn-outline-sm" style="padding:3px 9px; font-size:11px; border-color:' + (esTrip ? 'var(--emerald)' : 'var(--blue)') + '; color:' + (esTrip ? 'var(--emerald)' : '#93c5fd') + ';" onclick="escalarTicketATripartito(\'' + escaparHTML(hilo.id_hilo || "") + '\')">' + (esTrip ? '✓ Abogado incluido' : '⚖️ + Abogado (Tripartito)') + '</button>'
+      : '';
 
     var msgsHtml = (hilo.mensajes || []).map(function(m) {
       return '<div class="incidencia-msg-bubble">' +
@@ -7012,10 +7065,14 @@ function renderizarHiloIncidenciasEnPantalla() {
 
     return '<div class="incidencia-thread-card">' +
       '<div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:6px; flex-wrap:wrap;">' +
-        '<strong style="color:#fff; font-size:13.5px;">' + escaparHTML(hilo.titulo || "Incidencia") + '</strong>' +
-        '<div style="display:flex; align-items:center; gap:6px;">' +
+        '<div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">' +
+          '<strong style="color:#fff; font-size:13.5px;">' + escaparHTML(hilo.titulo || "Asunto / Ticket") + '</strong>' +
+          badgeCanal +
+        '</div>' +
+        '<div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">' +
           badgeUrg +
-          '<button type="button" class="btn-outline-sm" style="padding:3px 9px; font-size:11px; border-color:var(--amber); color:var(--amber);" onclick="abrirModalNuevaIncidencia(\'' + escaparHTML(hilo.titulo || "") + '\', \'' + escaparHTML(hilo.urgencia || "NORMAL") + '\')">↩️ Responder</button>' +
+          btnTripartito +
+          '<button type="button" class="btn-outline-sm" style="padding:3px 9px; font-size:11px; border-color:var(--amber); color:var(--amber);" onclick="abrirModalNuevaIncidencia(\'' + escaparHTML(hilo.titulo || "") + '\', \'' + escaparHTML(hilo.urgencia || "NORMAL") + '\', \'' + escaparHTML(hilo.id_hilo || "") + '\', \'' + escaparHTML(hilo.canal || "PROPIETARIO_INQUILINO") + '\')">↩️ Responder</button>' +
         '</div>' +
       '</div>' +
       msgsHtml +
