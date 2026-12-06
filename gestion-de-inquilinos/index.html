@@ -7253,60 +7253,6 @@ window.enviarIncidenciaHistoricoMake = async function(e) {
   });
 };
 
-  if (hiloExistente) {
-    hiloExistente.urgencia = urgencia;
-    hiloExistente.mensajes.push(nuevoMensaje);
-  } else {
-    window.INCIDENCIAS_LISTA.unshift({
-      id_hilo: "INC-" + Date.now().toString().slice(-5),
-      titulo: titulo,
-      urgencia: urgencia,
-      mensajes: [nuevoMensaje]
-    });
-  }
-
-  renderizarHiloIncidenciasEnPantalla();
-
-  if (window.MODO_DEMO_ACTIVO) {
-    if (msgBox) {
-      msgBox.innerHTML = "🎭 <strong>Modo Demo:</strong> Parte registrado en el hilo histórico con fecha e IP (" + escaparHTML(ipReg) + ").";
-      msgBox.style.display = "block";
-    }
-    btn.disabled = false;
-    btn.innerText = "💬 Guardar en Histórico de Incidencias y Notificar por WhatsApp →";
-    return;
-  }
-
-  fetch(URL_WEBHOOK_PROPERTY_GESTION, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      accion: "registrar_incidencia_hilo",
-      PROPIEDAD: window.EXPEDIENTE_ACTUAL.propiedad || "",
-      "DNI-NIE-CIF": window.sesionActiva["DNI-NIE-CIF"] || "",
-      rol: window.sesionActiva.rol,
-      autor: autorStr,
-      titulo_incidencia: titulo,
-      urgencia: urgencia,
-      mensaje: mensaje,
-      foto_url: fotoUrlAdj,
-      nombre_archivo_foto: fotoNomAdj,
-      base64_foto_adjunto: fotoB64Adj,
-      fecha_hora: ahoraStr,
-      ip_registro: ipReg
-    })
-  })
-  .then(function() {
-    if (msgBox) {
-      msgBox.innerHTML = "✅ Parte registrado en el histórico con fecha, hora e IP (" + escaparHTML(ipReg) + ").";
-      msgBox.style.display = "block";
-    }
-  })
-  .finally(function() {
-    btn.disabled = false;
-    btn.innerText = "💬 Guardar en Histórico de Incidencias y Notificar por WhatsApp →";
-  });
-};
 // ============================================================================
 // RENDERIZADO DE RECIBOS / FACTURAS, PDF (AVISO ARRIBA + LÍNEAS 1..N) Y LARK
 // ============================================================================
