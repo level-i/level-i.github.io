@@ -2464,25 +2464,32 @@
 </div>
 
 <!-- ==========================================================================
-     MODAL 5: NUEVA INCIDENCIA O RESPUESTA EN EL HILO HISTÓRICO TIPO CHAT
+     MODAL 5: NUEVO ASUNTO (TICKET) O RESPUESTA EN HILO HISTÓRICO (3 CANALES)
      ========================================================================== -->
 <div id="modal-incidencia-chat" class="modal-backdrop" onclick="if(event.target === this) cerrarModal('modal-incidencia-chat')">
   <div class="modal-card">
     <button class="modal-close-x" onclick="cerrarModal('modal-incidencia-chat')" aria-label="Cerrar">&times;</button>
-    <h3 style="color:var(--emerald); margin-bottom:10px; padding-bottom:10px; border-bottom:1px solid var(--border);">
-      🛠️ Registro de Incidencia / Seguimiento con Histórico (Trazabilidad Total)
+    <h3 id="modal-inc-titulo-cabecera" style="color:var(--emerald); margin-bottom:10px; padding-bottom:10px; border-bottom:1px solid var(--border);">
+      🛠️ Nuevo Asunto / Parte con Histórico Trazable
     </h3>
-    <p style="font-size:12.5px; color:var(--text-muted); margin-bottom:14px;">
-      Todo mensaje queda registrado con fecha, hora, IP y autor en el expediente del inmueble y es notificado por <strong>Elena IA Advisor</strong>.
+    <p id="modal-inc-subtitulo" style="font-size:12.5px; color:var(--text-muted); margin-bottom:14px;">
+      Se creará un <strong>Ticket / Asunto</strong> con identificador único, fecha, hora e IP para el seguimiento trazable del expediente.
     </p>
     <div id="aviso-legal-modal-incidencias" style="background:rgba(245,158,11,0.08); border-left:3px solid var(--amber); border-radius:8px; padding:9px 12px; margin-bottom:14px; font-size:11.5px; color:#e2e8f0; line-height:1.45;">
-      ⚖️ <strong>Aviso de registro y convivencia:</strong> Este canal de partes e incidencias queda registrado con fecha, hora e IP para el seguimiento del arrendamiento. Mantén las comunicaciones en términos respetuosos y ceñidos a la incidencia del inmueble.
+      ⚖️ <strong>Canal técnico verificador:</strong> Cada envío queda registrado con fecha, hora, autor e IP. Level.immo acredita la trazabilidad técnica del canal sin asumir responsabilidad sobre la veracidad del contenido aportado por las partes. Mantén las comunicaciones en términos respetuosos y ceñidos al asunto del inmueble.
     </div>
     <form onsubmit="enviarIncidenciaHistoricoMake(event)">
+      <input type="hidden" id="inc-id-hilo" value="">
+      <input type="hidden" id="inc-canal" value="PROPIETARIO_INQUILINO">
+
+      <div id="inc-banner-respuesta" style="display:none; background:rgba(59,130,246,0.12); border:1px solid rgba(59,130,246,0.45); border-radius:8px; padding:9px 12px; margin-bottom:12px; font-size:12px; color:#bfdbfe;">
+        ↩️ Respondiendo al Ticket <strong id="inc-lbl-ticket-activo">---</strong>
+      </div>
+
       <div class="grid-2col" style="margin-bottom:14px;">
         <div class="form-group" style="margin-bottom:0;">
-          <label for="inc-titulo" class="form-label">Asunto / Referencia de la Incidencia *</label>
-          <input type="text" id="inc-titulo" class="form-input" placeholder="Asunto de la incidencia" required>
+          <label for="inc-titulo" class="form-label">Asunto / Referencia del Ticket *</label>
+          <input type="text" id="inc-titulo" class="form-input" placeholder="Ej: Fuga en grifo cocina / Consulta suministro" required>
         </div>
         <div class="form-group" style="margin-bottom:0;">
           <label for="inc-urgencia" class="form-label">Nivel de Prioridad</label>
@@ -2493,16 +2500,19 @@
           </select>
         </div>
       </div>
+
       <div class="form-group">
-        <label for="inc-mensaje" class="form-label">Mensaje para el Histórico de la Incidencia *</label>
-        <textarea id="inc-mensaje" rows="4" class="form-input" placeholder="Describe los detalles o responde a la incidencia activa..." required></textarea>
+        <label for="inc-mensaje" class="form-label">Mensaje para el Histórico del Asunto *</label>
+        <textarea id="inc-mensaje" rows="4" class="form-input" placeholder="Describe los detalles del nuevo asunto o escribe tu respuesta..." required></textarea>
       </div>
+
       <div class="form-group">
-        <label for="inc-foto-adjunta" class="form-label">Adjuntar Fotografía de la Incidencia (Opcional - FTP level.immo)</label>
+        <label for="inc-foto-adjunta" class="form-label">Adjuntar Fotografía o Evidencia (Opcional - FTP level.immo)</label>
         <input type="file" id="inc-foto-adjunta" accept="image/*" class="form-input" style="padding:8px;">
       </div>
+
       <button type="submit" id="btn-enviar-inc-chat" class="btn-primary">
-        💬 Guardar en Histórico de Incidencias y Notificar por WhatsApp →
+        💬 Registrar Ticket en Histórico Trazable →
       </button>
       <div id="msg-inc-exito" class="status-msg ok"></div>
     </form>
@@ -7013,28 +7023,76 @@ function renderizarHiloIncidenciasEnPantalla() {
   }).join("");
 }
 
-window.abrirModalNuevaIncidencia = function(asuntoPredefinido, urgenciaPredefinida) {
+window.abrirModalNuevaIncidencia = function(asuntoPredefinido, urgenciaPredefinida, idHiloExistente, canalOverride) {
+  var esRespuesta = Boolean(idHiloExistente || asuntoPredefinido);
+  var inpIdHilo = document.getElementById("inc-id-hilo");
+  var inpCanal = document.getElementById("inc-canal");
+  var bannerResp = document.getElementById("inc-banner-respuesta");
+  var lblTicket = document.getElementById("inc-lbl-ticket-activo");
+  var cabTitulo = document.getElementById("modal-inc-titulo-cabecera");
+  var subTitulo = document.getElementById("modal-inc-subtitulo");
   var inpTitulo = document.getElementById("inc-titulo");
   var selUrg = document.getElementById("inc-urgencia");
   var txtMsg = document.getElementById("inc-mensaje");
   var inpFoto = document.getElementById("inc-foto-adjunta");
   var msgExito = document.getElementById("msg-inc-exito");
 
-  if (inpTitulo) {
-    inpTitulo.value = asuntoPredefinido || "";
-    inpTitulo.readOnly = Boolean(asuntoPredefinido);
+  var hiloMatch = null;
+  if (idHiloExistente) {
+    hiloMatch = (window.INCIDENCIAS_LISTA || []).find(function(h) {
+      return String(h.id_hilo) === String(idHiloExistente);
+    });
+  } else if (asuntoPredefinido) {
+    hiloMatch = (window.INCIDENCIAS_LISTA || []).find(function(h) {
+      return String(h.titulo || "").toLowerCase() === String(asuntoPredefinido).toLowerCase();
+    });
   }
-  if (selUrg) selUrg.value = urgenciaPredefinida || "NORMAL";
+
+  var idTicketFinal = (hiloMatch && hiloMatch.id_hilo) || idHiloExistente || (esRespuesta ? ("INC-" + Date.now().toString().slice(-5)) : "");
+  var canalFinal = canalOverride || (hiloMatch && hiloMatch.canal) || "PROPIETARIO_INQUILINO";
+
+  if (inpIdHilo) inpIdHilo.value = idTicketFinal;
+  if (inpCanal) inpCanal.value = canalFinal;
+
+  if (cabTitulo) {
+    cabTitulo.innerText = esRespuesta
+      ? "↩️ Responder a Ticket / Asunto Existente"
+      : "🛠️ Abrir Nuevo Parte / Asunto con Histórico";
+  }
+  if (subTitulo) {
+    subTitulo.innerHTML = esRespuesta
+      ? "Añadirás una respuesta trazable al <strong>mismo Ticket</strong> con fecha, hora e IP."
+      : "Se abrirá un <strong>nuevo Ticket / Asunto</strong> independiente con identificador propio, fecha, hora e IP.";
+  }
+
+  if (bannerResp && lblTicket) {
+    if (esRespuesta && idTicketFinal) {
+      bannerResp.style.display = "block";
+      lblTicket.innerText = idTicketFinal + (asuntoPredefinido ? (" · " + asuntoPredefinido) : "");
+    } else {
+      bannerResp.style.display = "none";
+      lblTicket.innerText = "---";
+    }
+  }
+
+  if (inpTitulo) {
+    inpTitulo.value = esRespuesta ? (asuntoPredefinido || "") : "";
+    inpTitulo.readOnly = Boolean(esRespuesta && asuntoPredefinido);
+  }
+  if (selUrg) selUrg.value = urgenciaPredefinida || (hiloMatch && hiloMatch.urgencia) || "NORMAL";
   if (txtMsg) txtMsg.value = "";
   if (inpFoto) inpFoto.value = "";
   if (msgExito) msgExito.style.display = "none";
 
   document.getElementById("modal-incidencia-chat").style.display = "flex";
-  if (asuntoPredefinido && txtMsg) txtMsg.focus();
+  if (esRespuesta && txtMsg) txtMsg.focus();
+  else if (inpTitulo) inpTitulo.focus();
 };
 
 window.enviarIncidenciaHistoricoMake = async function(e) {
   e.preventDefault();
+  var idHiloInput = (document.getElementById("inc-id-hilo") && document.getElementById("inc-id-hilo").value.trim()) || "";
+  var canalInput = (document.getElementById("inc-canal") && document.getElementById("inc-canal").value.trim()) || "PROPIETARIO_INQUILINO";
   var titulo = document.getElementById("inc-titulo").value.trim();
   var urgencia = document.getElementById("inc-urgencia").value;
   var mensaje = document.getElementById("inc-mensaje").value.trim();
@@ -7061,6 +7119,82 @@ window.enviarIncidenciaHistoricoMake = async function(e) {
       fotoB64Adj = extraerBase64Puro(b64Inc);
     } catch (_) {}
   }
+
+  var nuevoMensaje = { autor: autorStr, fecha_hora: ahoraStr, ip: ipReg, texto: mensaje, foto_url: fotoUrlAdj };
+  var hiloExistente = null;
+  if (idHiloInput) {
+    hiloExistente = (window.INCIDENCIAS_LISTA || []).find(function(h) {
+      return String(h.id_hilo) === idHiloInput;
+    });
+  }
+  if (!hiloExistente && idHiloInput) {
+    hiloExistente = (window.INCIDENCIAS_LISTA || []).find(function(h) {
+      return String(h.titulo || "").toLowerCase() === titulo.toLowerCase();
+    });
+  }
+
+  var idTicketFinal = (hiloExistente && hiloExistente.id_hilo) || idHiloInput || ("INC-" + Date.now().toString().slice(-5));
+
+  if (hiloExistente) {
+    hiloExistente.urgencia = urgencia;
+    hiloExistente.canal = hiloExistente.canal || canalInput;
+    hiloExistente.mensajes.push(nuevoMensaje);
+  } else {
+    window.INCIDENCIAS_LISTA.unshift({
+      id_hilo: idTicketFinal,
+      propiedad: (window.EXPEDIENTE_ACTUAL && window.EXPEDIENTE_ACTUAL.propiedad) || "",
+      canal: canalInput,
+      titulo: titulo,
+      urgencia: urgencia,
+      mensajes: [nuevoMensaje]
+    });
+  }
+
+  renderizarHiloIncidenciasEnPantalla();
+
+  if (window.MODO_DEMO_ACTIVO) {
+    if (msgBox) {
+      msgBox.innerHTML = "🎭 <strong>Modo Demo:</strong> Ticket <strong>" + escaparHTML(idTicketFinal) + "</strong> actualizado en el hilo histórico con fecha e IP (" + escaparHTML(ipReg) + ").";
+      msgBox.style.display = "block";
+    }
+    btn.disabled = false;
+    btn.innerText = "💬 Registrar Ticket en Histórico Trazable →";
+    return;
+  }
+
+  fetch(URL_WEBHOOK_PROPERTY_GESTION, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      accion: "registrar_incidencia_hilo",
+      id_hilo: idTicketFinal,
+      ticket_id: idTicketFinal,
+      canal: canalInput,
+      PROPIEDAD: (window.EXPEDIENTE_ACTUAL && window.EXPEDIENTE_ACTUAL.propiedad) || "",
+      "DNI-NIE-CIF": window.sesionActiva["DNI-NIE-CIF"] || "",
+      rol: window.sesionActiva.rol,
+      autor: autorStr,
+      titulo_incidencia: titulo,
+      urgencia: urgencia,
+      mensaje: mensaje,
+      foto_url: fotoUrlAdj,
+      nombre_archivo_foto: fotoNomAdj,
+      base64_foto_adjunto: fotoB64Adj,
+      fecha_hora: ahoraStr,
+      ip_registro: ipReg
+    })
+  })
+  .then(function() {
+    if (msgBox) {
+      msgBox.innerHTML = "✅ Ticket <strong>" + escaparHTML(idTicketFinal) + "</strong> registrado con fecha, hora e IP (" + escaparHTML(ipReg) + ").";
+      msgBox.style.display = "block";
+    }
+  })
+  .finally(function() {
+    btn.disabled = false;
+    btn.innerText = "💬 Registrar Ticket en Histórico Trazable →";
+  });
+};
 
   var nuevoMensaje = { autor: autorStr, fecha_hora: ahoraStr, ip: ipReg, texto: mensaje, foto_url: fotoUrlAdj };
   var hiloExistente = (window.INCIDENCIAS_LISTA || []).find(function(h) {
