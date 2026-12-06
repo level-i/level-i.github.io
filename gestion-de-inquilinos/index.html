@@ -8982,6 +8982,33 @@ window.procesarEnvioComunicacionLegal = async function(e) {
     if (lista.innerText.includes("No hay comunicaciones")) lista.innerHTML = itemHtml;
     else lista.insertAdjacentHTML("afterbegin", itemHtml);
   }
+  var idHiloLegal = "LEG-" + String(prop || "GEN").replace(/[^A-Z0-9]/gi, "").toUpperCase();
+    var hiloLegal = (window.INCIDENCIAS_LISTA || []).find(function(h) {
+      return String(h.id_hilo) === idHiloLegal;
+    });
+    var msgObjLegal = {
+      autor: (window.sesionActiva.nombre || "Titular") + " (" + window.sesionActiva.rol + ")",
+      fecha_hora: ahora,
+      ip: ipReg,
+      texto: "[" + prio + "] " + asunto + " — " + mensaje
+    };
+    if (hiloLegal) {
+      hiloLegal.mensajes.push(msgObjLegal);
+    } else {
+      window.INCIDENCIAS_LISTA = window.INCIDENCIAS_LISTA || [];
+      window.INCIDENCIAS_LISTA.unshift({
+        id_hilo: idHiloLegal,
+        propiedad: prop,
+        canal: "PROPIETARIO_ABOGADO",
+        titulo: asunto,
+        urgencia: String(prio || "NORMAL").toUpperCase(),
+        estado: "ABIERTO",
+        mensajes: [msgObjLegal]
+      });
+    }
+    if (typeof renderizarCentroConversacionesPropietario === "function") {
+      renderizarCentroConversacionesPropietario();
+    }
   document.getElementById("comLegalAsunto").value = "";
   document.getElementById("comLegalMensaje").value = "";
 
