@@ -1727,6 +1727,25 @@
             <div id="contenedor-recibos-propietario"></div>
           </div>
 
+          <!-- 3.5 CENTRO DE CONVERSACIONES E HISTÓRICO DE ASUNTOS (PROPIETARIO) -->
+          <div class="panel-box" style="background:var(--bg-card); margin-top:16px; margin-bottom:20px; border-color:var(--emerald);">
+            <div class="panel-header" style="color:var(--emerald); margin-bottom:12px;">
+              <span>💬 CENTRO DE CONVERSACIONES Y TICKETS (PROPIETARIO ↔ INQUILINO / TRIPARTITO)</span>
+              <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+                <select id="select-propiedad-tickets-prop" class="form-input" style="width:auto; min-width:190px; padding:6px 10px; font-size:12px; cursor:pointer;" onchange="renderizarCentroConversacionesPropietario()">
+                  <option value="TODAS">🏢 Todas las propiedades</option>
+                </select>
+                <select id="select-estado-tickets-prop" class="form-input" style="width:auto; min-width:140px; padding:6px 10px; font-size:12px; cursor:pointer;" onchange="renderizarCentroConversacionesPropietario()">
+                  <option value="TODOS">Todos</option>
+                  <option value="ABIERTO" selected>🟢 Abiertos</option>
+                  <option value="CERRADO">🔒 Cerrados</option>
+                </select>
+                <button type="button" class="btn-outline-sm" style="border-color:var(--emerald); color:var(--emerald); font-weight:700;" onclick="abrirModalNuevaIncidencia()">➕ Nuevo Asunto</button>
+              </div>
+            </div>
+            <div id="contenedor-conversaciones-propietario" style="display:flex; flex-direction:column; gap:10px;"></div>
+          </div>
+          
           <!-- 4.º GEOLOCALIZACIÓN DINÁMICA DE CARTERA Y NAVEGACIÓN GPS EN AUTO -->
           <div class="panel-box" style="background:var(--bg-card); margin-top:16px; margin-bottom:20px;">
             <div class="panel-header" style="color:var(--neon-cyan); margin-bottom:12px;">
@@ -6974,6 +6993,119 @@ function normalizarIncidenciasDesdeMake(rawPayload, reg) {
   return [];
 }
 
+window.alternarEstadoTicket = async function(idHilo) {
+  var rolActual = (window.sesionActiva && window.sesionActiva.rol) || "";
+  if (rolActual !== "PROPIETARIO") return;
+
+  var hilo = (window.INCIDENCIAS_LISTA || []).find(function(h) {
+    return String(h.id_hilo) === String(idHilo);
+  });
+  if (!hilo) return;
+
+  var estaCerrado = String(hilo.estado || "ABIERTO").toUpperCase() === "CERRADO";
+  hilo.estado = estaCerrado ? "ABIERTO" : "CERRADO";
+
+  renderizarHiloIncidenciasEnPantalla();
+  renderizarCentroConversacionesPropietario();
+
+  if (!window.MODO_DEMO_ACTIVO && typeof URL_WEBHOOK_PROPERTY_GESTION !== "undefined") {
+    var ipReg = await obtenerIpRealCliente();
+    fetch(URL_WEBHOOK_PROPERTY_GESTION, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        accion: "cambiar_estado_ticket",
+        tabla_incidencias: "PROPERTY_INCIDENCIAS",
+        tabla_historico: "PROPERTY_APP_CONVERSATION_HISTORICO",
+        id_hilo: hilo.id_hilo,
+        ticket_id: hilo.id_hilo,
+        estado: hilo.estado,
+        canal: hilo.canal || "PROPIETARIO_INQUILINO",
+        PROPIEDAD: hilo.propiedad || "",
+        "DNI-NIE-CIF": window.sesionActiva["DNI-NIE-CIF"] || "",
+        ip_registro: ipReg
+      })
+    }).catch(function(){});
+  }
+};
+
+function renderizarCentroConversacionesPropietario() {
+  var caja = document.getElementById("contenedor-conversaciones-propietario");
+  if (!caja) return;
+
+  var selProp = document.getElementById("select-propiedad-tickets-prop");
+  var selEst = document.getElementById("select-estado-tickets-prop");
+  var props = window.CARTERA_PROPIEDADES || [];
+
+  if (selProp) {
+    var prev = selProp.value || "TODAS";
+    selProp.innerHTML =
+      '<option value="TODAS">🏢 Todas las propiedades</option>' +
+      props.map(function(p) {
+        return '<option value="' + escaparHTML(p.nombre_propiedad) + '">🏠 ' + escaparHTML(p.nombre_propiedad) + '</option>';
+      }).join("");
+    selProp.value = prev;
+  }
+
+  var filtroProp = selProp ? selProp.value : "TODAS";
+  var filtroEst = selEst ? selEst.value : "ABIERTO";
+
+  var lista = (window.INCIDENCIAS_LISTA || []).filter(function(h) {
+    var okProp = (filtroProp === "TODAS") || (String(h.propiedad || "").toUpperCase() === String(filtroProp).toUpperCase());
+    var estHilo = String(h.estado || "ABIERTO").toUpperCase();
+    var okEst = (filtroEst === "TODOS") || (filtroEst === "CERRADO" ? estHilo === "CERRADO" : estHilo !== "CERRADO");
+    return okProp && okEst;
+  });
+
+  if (lista.length === 0) {
+    caja.innerHTML = '<div style="padding:14px; background:var(--bg-input); border:1px dashed var(--border); border-radius:10px; color:var(--text-muted); font-size:13px;">No hay asuntos en este filtro. Pulsa «➕ Nuevo Asunto» para iniciar una conversación trazable.</div>';
+    return;
+  }
+
+  caja.innerHTML = lista.map(function(hilo) {
+    var canalUp = String(hilo.canal || "PROPIETARIO_INQUILINO").toUpperCase();
+    var esTrip = (canalUp === "TRIPARTITO");
+    var esPrivAbg = (canalUp === "PROPIETARIO_ABOGADO" || canalUp === "PROP_ABG");
+    var esCerrado = String(hilo.estado || "ABIERTO").toUpperCase() === "CERRADO";
+
+    var badgeCanal = esTrip
+      ? '<span class="badge badge-warning">🤝 TRIPARTITO</span>'
+      : (esPrivAbg
+          ? '<span class="badge badge-info">⚖️ PRIVADO (Prop + Abg)</span>'
+          : '<span class="badge badge-success">🏠 PROPIETARIO ↔ INQUILINO</span>');
+
+    var badgeEst = esCerrado
+      ? '<span class="badge badge-danger">🔒 CERRADO</span>'
+      : '<span class="badge badge-success">🟢 ABIERTO</span>';
+
+    var msgsHtml = (hilo.mensajes || []).map(function(m) {
+      return '<div class="incidencia-msg-bubble">' +
+        '<div style="display:flex; justify-content:space-between; font-size:11px; color:var(--text-muted); margin-bottom:3px;">' +
+          '<strong style="color:var(--emerald);">' + escaparHTML(m.autor || "Usuario") + '</strong>' +
+          '<span>' + escaparHTML(m.fecha_hora || "") + (m.ip ? ' · IP: ' + escaparHTML(m.ip) : '') + '</span>' +
+        '</div>' +
+        '<div>' + escaparHTML(m.texto || "") + '</div>' +
+      '</div>';
+    }).join("");
+
+    return '<div class="incidencia-thread-card">' +
+      '<div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:6px; flex-wrap:wrap;">' +
+        '<div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">' +
+          '<strong style="color:#fff; font-size:13.5px;">' + escaparHTML(hilo.titulo || "Asunto") + '</strong>' +
+          '<span style="font-size:11.5px; color:var(--emerald);">(' + escaparHTML(hilo.propiedad || "General") + ')</span>' +
+          badgeCanal + badgeEst +
+        '</div>' +
+        '<div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">' +
+          (!esPrivAbg ? '<button type="button" class="btn-outline-sm" style="padding:3px 9px; font-size:11px; border-color:' + (esTrip ? 'var(--emerald)' : 'var(--blue)') + '; color:' + (esTrip ? 'var(--emerald)' : '#93c5fd') + ';" onclick="escalarTicketATripartito(\'' + escaparHTML(hilo.id_hilo || "") + '\')">' + (esTrip ? '✓ Abogado incluido' : '⚖️ + Abogado') + '</button>' : '') +
+          '<button type="button" class="btn-outline-sm" style="padding:3px 9px; font-size:11px; border-color:var(--amber); color:var(--amber);" onclick="abrirModalNuevaIncidencia(\'' + escaparHTML(hilo.titulo || "") + '\', \'' + escaparHTML(hilo.urgencia || "NORMAL") + '\', \'' + escaparHTML(hilo.id_hilo || "") + '\', \'' + escaparHTML(hilo.canal || "PROPIETARIO_INQUILINO") + '\')">↩️ Responder</button>' +
+          '<button type="button" class="btn-outline-sm" style="padding:3px 9px; font-size:11px;" onclick="alternarEstadoTicket(\'' + escaparHTML(hilo.id_hilo || "") + '\')">' + (esCerrado ? '🔓 Reabrir' : '🔒 Cerrar') + '</button>' +
+        '</div>' +
+      '</div>' +
+      msgsHtml +
+    '</div>';
+  }).join("");
+}  
+  
 window.escalarTicketATripartito = async function(idHilo) {
   var rolActual = (window.sesionActiva && window.sesionActiva.rol) || "";
   if (rolActual !== "PROPIETARIO") return;
