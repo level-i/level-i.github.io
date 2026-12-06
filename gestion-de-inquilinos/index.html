@@ -1721,6 +1721,8 @@
                 <button type="button" class="prop-chip active" id="chip-recibos-pendientes" onclick="filtrarRecibosPropietario('PENDIENTE', this)">🔴 Pendientes (Debe)</button>
                 <button type="button" class="prop-chip" id="chip-recibos-abonados" onclick="filtrarRecibosPropietario('ABONADO', this)">🟢 Abonados (Haber / PDF)</button>
                 <button type="button" class="prop-chip" id="chip-recibos-todos" onclick="filtrarRecibosPropietario('TODOS', this)">Todos</button>
+               <button type="button" class="prop-chip" id="chip-recibos-todos" onclick="filtrarRecibosPropietario('TODOS', this)">Todos</button>
+                <button type="button" class="prop-chip" id="btn-orden-recibos-prop" onclick="alternarOrdenRecibos()" style="border-color:var(--neon-cyan); color:var(--neon-cyan);">⬇️ Más recientes primero</button> 
               </div>
             </div>
             <div id="contenedor-recibos-propietario"></div>
@@ -2522,7 +2524,7 @@
     <div style="background:rgba(15,23,42,0.65); border:1px solid var(--border); border-radius:8px; padding:13px 14px; font-size:12px; color:#e2e8f0; line-height:1.55; margin-bottom:14px; max-height:46vh; overflow-y:auto;">
       <p style="margin-bottom:8px;"><strong>1. Acceso autorizado por la propiedad:</strong> Esta consola privada ha sido habilitada y autorizada por la parte arrendadora del inmueble para centralizar de forma transparente tu expediente, saldo vivo, extractos de alquiler y suministros, descarga de recibos/facturas, avisos oficiales y seguimiento de asuntos/incidencias.</p>
       <p style="margin-bottom:8px;"><strong>2. Canal técnico verificador de trazabilidad:</strong> <strong>LEVEL PUNTO IMMO 24365 SLU</strong> (Level.immo · API 4173 · AICAT 14200) actúa exclusivamente como proveedor del soporte técnico y canal verificador de comunicaciones, registrando cada acceso, aceptación y envío con sello de <strong>fecha, hora, usuario autenticado, navegador e IP</strong>. Level.immo no emite dictámenes jurídicos ni asume responsabilidad sobre la veracidad de las manifestaciones o documentos aportados por las partes, que recae íntegramente sobre quien los emite.</p>
-      <p style="margin-bottom:8px;"><strong>3. Protección de datos (RGPD UE 2016/679 y LOPDGDD 3/2018):</strong> El tratamiento de datos responde a la ejecución y seguimiento del contrato de arrendamiento. El acceso está restringido a las partes autorizadas y, en su caso, al despacho jurídico habilitado por la propiedad. Puedes ejercer tus derechos de acceso, rectificación y supresión ante el responsable conforme a la Política de Privacidad del portal.</p>
+      <p style="margin-bottom:8px;"><strong>3. Protección de datos y tus derechos (RGPD UE 2016/679 y LOPDGDD 3/2018):</strong> El tratamiento de datos responde a la ejecución y seguimiento del contrato de arrendamiento y se conservará durante su vigencia y los plazos legales aplicables. El acceso está restringido a las partes autorizadas y, en su caso, al despacho jurídico habilitado por la propiedad. Puedes ejercer en cualquier momento tus derechos de <strong>acceso, rectificación, supresión, oposición, limitación del tratamiento y portabilidad</strong> ante <strong>LEVEL PUNTO IMMO 24365 SLU</strong> (NIF B-26745430 · Travessera de Gràcia, 56, 3º 1ª, 08006 Barcelona) conforme a la Política de Privacidad del portal, así como presentar una reclamación ante la <strong>Agencia Española de Protección de Datos (www.aepd.es)</strong>.</p>
       <p style="margin-bottom:0;"><strong>4. Respeto y convivencia:</strong> Quedan prohibidos los insultos, amenazas, coacciones, difamaciones o cualquier uso ajeno al inmueble y al contrato de arrendamiento.</p>
     </div>
 
@@ -3512,6 +3514,16 @@ window.COMUNICACIONES_LEGALES = [];
 window.EXPEDIENTE_ACTUAL = {};
 
 window.filtroRecibosActual = "PENDIENTE";
+ window.ordenRecibosDesc = true;
+window.alternarOrdenRecibos = function() {
+  window.ordenRecibosDesc = !window.ordenRecibosDesc;
+  var txt = window.ordenRecibosDesc ? "⬇️ Más recientes primero" : "⬆️ Más antiguos primero";
+  var btnProp = document.getElementById("btn-orden-recibos-prop");
+  if (btnProp) btnProp.innerText = txt;
+  renderizarCarteraYRecibosPropietario();
+  var args = window._ultimoRecibosInqArgs || { prop: window.sesionActiva.propiedad, dni: window.sesionActiva.rol === "PROPIETARIO" ? "" : window.sesionActiva["DNI-NIE-CIF"] };
+  renderizarRecibosInquilino(args.prop, args.dni);
+}; 
 window.filtroPropiedadRecibos = "TODAS";
 window.filtroPropiedadMotorContable = "TODAS";
 window.filtroAnioMotorContable = "2026";
@@ -7618,10 +7630,10 @@ function renderizarRecibosInquilino(nombrePropiedad, dniTitular) {
 
   var listaCompleta = (window.RECIBOS_CARTERA || []).filter(function(r) {
     return coincidenReciboYPropiedad(r, nombrePropiedad, dniRef);
-  }).sort(function(a, b) {
+ }).sort(function(a, b) {
     var diff = fechaValorATimestamp(a) - fechaValorATimestamp(b);
-    if (diff !== 0) return diff;
-    return String(a.id_recibo || "").localeCompare(String(b.id_recibo || ""));
+    var res = diff !== 0 ? diff : String(a.id_recibo || "").localeCompare(String(b.id_recibo || ""));
+    return window.ordenRecibosDesc ? -res : res;
   });
 
   if (listaCompleta.length === 0) {
@@ -7638,14 +7650,14 @@ function renderizarRecibosInquilino(nombrePropiedad, dniTitular) {
   var totalPend = listaCompleta.filter(esMovimientoPendiente).length;
   var totalAbon = listaCompleta.length - totalPend;
   var filtroActual = window.filtroRecibosInquilino || "PENDIENTE";
-
+  var txtOrdenInq = window.ordenRecibosDesc ? "⬇️ Más recientes primero" : "⬆️ Más antiguos primero";
   var barraFiltrosHtml =
     '<div class="prop-chips-bar" style="margin-top:0; margin-bottom:14px;">' +
       '<button type="button" class="prop-chip ' + (filtroActual === "PENDIENTE" ? "active" : "") + '" onclick="filtrarRecibosInquilino(\'PENDIENTE\')">' + escaparHTML(t.chip_pend) + ' (' + totalPend + ')</button>' +
       '<button type="button" class="prop-chip ' + (filtroActual === "ABONADO" ? "active" : "") + '" onclick="filtrarRecibosInquilino(\'ABONADO\')">' + escaparHTML(t.chip_paid) + ' (' + totalAbon + ')</button>' +
       '<button type="button" class="prop-chip ' + (filtroActual === "TODOS" ? "active" : "") + '" onclick="filtrarRecibosInquilino(\'TODOS\')">' + escaparHTML(t.chip_all) + ' (' + listaCompleta.length + ')</button>' +
+      '<button type="button" class="prop-chip" onclick="alternarOrdenRecibos()" style="border-color:var(--neon-cyan); color:var(--neon-cyan);">' + txtOrdenInq + '</button>' +
     '</div>';
-
   var lista = listaCompleta.filter(function(r) {
     if (filtroActual === "TODOS") return true;
     var esPend = esMovimientoPendiente(r);
@@ -7784,8 +7796,8 @@ function renderizarCarteraYRecibosPropietario(textoFiltroOpcional) {
       return okProp && okEst;
     }).sort(function(a, b) {
       var diff = fechaValorATimestamp(a) - fechaValorATimestamp(b);
-      if (diff !== 0) return diff;
-      return String(a.id_recibo || "").localeCompare(String(b.id_recibo || ""));
+      var res = diff !== 0 ? diff : String(a.id_recibo || "").localeCompare(String(b.id_recibo || ""));
+      return window.ordenRecibosDesc ? -res : res;
     });
 
     if (movsRec.length === 0) {
