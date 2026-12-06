@@ -1721,7 +1721,6 @@
                 <button type="button" class="prop-chip active" id="chip-recibos-pendientes" onclick="filtrarRecibosPropietario('PENDIENTE', this)">🔴 Pendientes (Debe)</button>
                 <button type="button" class="prop-chip" id="chip-recibos-abonados" onclick="filtrarRecibosPropietario('ABONADO', this)">🟢 Abonados (Haber / PDF)</button>
                 <button type="button" class="prop-chip" id="chip-recibos-todos" onclick="filtrarRecibosPropietario('TODOS', this)">Todos</button>
-               <button type="button" class="prop-chip" id="chip-recibos-todos" onclick="filtrarRecibosPropietario('TODOS', this)">Todos</button>
                 <button type="button" class="prop-chip" id="btn-orden-recibos-prop" onclick="alternarOrdenRecibos()" style="border-color:var(--neon-cyan); color:var(--neon-cyan);">⬇️ Más recientes primero</button> 
               </div>
             </div>
@@ -2870,23 +2869,29 @@
   </div>
 </div>
 
-<!-- MODAL PUERTA DE ACCESO DEMO (CAPTACIÓN DE LEADS + 5 PERFILES DE USUARIO) -->
+<!-- MODAL PUERTA DE ACCESO DEMO (CAPTACIÓN DE LEADS + VALIDACIÓN ESTRICTA + AVISO LEGAL) -->
 <div id="modal-lead-demo" class="modal-backdrop" onclick="if(event.target === this) cerrarModal('modal-lead-demo')">
-  <div class="modal-card" style="max-width:490px; border-color:var(--amber);">
+  <div class="modal-card" style="max-width:520px; border-color:var(--amber);">
     <button class="modal-close-x" onclick="cerrarModal('modal-lead-demo')" aria-label="Cerrar">&times;</button>
     <h3 style="color:var(--amber); margin-bottom:8px; padding-bottom:10px; border-bottom:1px solid var(--border);">
-      👁️ Acceso a la Demo Interactiva
+      👁️ Acceso Profesional a la Demo Interactiva
     </h3>
-    <p style="font-size:13px; color:var(--text-muted); margin-bottom:16px; line-height:1.5;">
-      Indícanos tus datos y perfil para abrir la consola de demostración con 7 propiedades de ejemplo y recibir el pack adecuado.
+    <p style="font-size:13px; color:var(--text-muted); margin-bottom:14px; line-height:1.5;">
+      Indícanos tus datos reales de contacto y perfil para abrir la consola de demostración con 7 propiedades de ejemplo.
     </p>
+
+    <div style="background:rgba(15,23,42,0.65); border:1px solid var(--border); border-left:3px solid var(--amber); border-radius:8px; padding:10px 12px; font-size:11.5px; color:#cbd5e1; line-height:1.5; margin-bottom:14px;">
+      <strong>⚖️ Aviso Legal y Normas de Uso (Level.immo · API 4173 · AICAT 14200):</strong>
+      Entorno de evaluación con datos ficticios titularidad de <strong>LEVEL PUNTO IMMO 24365 SLU</strong>. Queda prohibida la introducción de datos falsos, la suplantación de identidad, el uso comercial no autorizado o la extracción automatizada de contenidos. El acceso queda registrado con sello temporal e IP conforme al RGPD/LOPDGDD.
+    </div>
+
     <form id="form-lead-demo" onsubmit="enviarLeadYAbrirDemo(event)" autocomplete="off">
       <div class="form-group">
         <label for="demo-lead-nombre" class="form-label">Nombre de pila *</label>
-        <input type="text" id="demo-lead-nombre" class="form-input" placeholder="Ej: Carlos" required autocomplete="given-name">
+        <input type="text" id="demo-lead-nombre" class="form-input" placeholder="Ej: Carlos" minlength="2" required autocomplete="given-name">
       </div>
       <div class="form-group">
-        <label for="demo-lead-tel" class="form-label">Teléfono móvil *</label>
+        <label for="demo-lead-tel" class="form-label">Teléfono móvil real *</label>
         <div style="display:flex; gap:8px;">
           <select id="demo-lead-prefijo" class="form-input" style="width:115px; padding:12px 8px; cursor:pointer;" aria-label="Prefijo internacional">
             <option value="34" selected>🇪🇸 +34</option>
@@ -2897,12 +2902,12 @@
             <option value="39">🇮🇹 +39</option>
             <option value="351">🇵🇹 +351</option>
           </select>
-          <input type="tel" id="demo-lead-tel" class="form-input" style="flex:1;" placeholder="600 112 233" required autocomplete="tel-national">
+          <input type="tel" id="demo-lead-tel" class="form-input" style="flex:1;" inputmode="numeric" pattern="[0-9\s\-]{9,15}" title="Introduce un teléfono móvil válido (entre 9 y 15 dígitos)" placeholder="600 112 233" oninput="this.value=this.value.replace(/[^0-9\s\-]/g,'')" required autocomplete="tel-national">
         </div>
       </div>
       <div class="form-group">
-        <label for="demo-lead-email" class="form-label">Correo electrónico *</label>
-        <input type="email" id="demo-lead-email" class="form-input" placeholder="Ej: carlos@correo.com" required autocomplete="email">
+        <label for="demo-lead-email" class="form-label">Correo electrónico real *</label>
+        <input type="email" id="demo-lead-email" class="form-input" pattern="^[^\s@]+@[^\s@]+\.[^\s@]{2,}$" title="Introduce un correo electrónico válido (ej: nombre@empresa.com)" placeholder="Ej: carlos@empresa.com" required autocomplete="email">
       </div>
       <div class="form-group">
         <label for="demo-lead-perfil" class="form-label">¿Cuál es tu perfil principal? *</label>
@@ -2918,9 +2923,10 @@
       <div class="privacy-box">
         <input type="checkbox" id="chk-privacidad-demo" required>
         <label for="chk-privacidad-demo">
-          Acepto las <span class="privacy-link" onclick="event.preventDefault(); abrirModal('modal-privacidad');">Condiciones y la Política de Privacidad</span>. Autorizo el envío de novedades y acceso a la demo de Level.immo.
+          He leído y acepto el <span class="privacy-link" onclick="event.preventDefault(); abrirModal('modal-aviso-legal');">Aviso Legal</span> y la <span class="privacy-link" onclick="event.preventDefault(); abrirModal('modal-privacidad');">Política de Privacidad</span>. Confirmo que los datos son reales y autorizo el acceso a la demo de Level.immo.
         </label>
       </div>
+      <div id="msg-demo-lead-error" class="status-msg err" style="margin-bottom:12px;"></div>
       <button type="submit" id="btn-entrar-demo-lead" class="btn-primary" style="background:var(--amber); color:#042f2e;">
         🚀 Entrar en la Demo Interactiva →
       </button>
@@ -9331,9 +9337,30 @@ window.enviarLeadYAbrirDemo = function(e) {
   e.preventDefault();
   var nom = document.getElementById("demo-lead-nombre").value.trim();
   var pref = document.getElementById("demo-lead-prefijo").value;
-  var tel = document.getElementById("demo-lead-tel").value.trim().replace(/\s+/g, "");
+  var telLimpio = document.getElementById("demo-lead-tel").value.replace(/\D/g, "");
   var email = document.getElementById("demo-lead-email").value.trim();
   var perfil = document.getElementById("demo-lead-perfil").value;
+  var chkPriv = document.getElementById("chk-privacidad-demo").checked;
+  var msgErr = document.getElementById("msg-demo-lead-error");
+
+  if (msgErr) msgErr.style.display = "none";
+
+  if (nom.length < 2) {
+    if (msgErr) { msgErr.innerText = "⚠️ Introduce tu nombre real (mínimo 2 caracteres)."; msgErr.style.display = "block"; }
+    return;
+  }
+  if (!/^\d{9,15}$/.test(telLimpio)) {
+    if (msgErr) { msgErr.innerText = "⚠️ Introduce un número de teléfono móvil válido (entre 9 y 15 dígitos)."; msgErr.style.display = "block"; }
+    return;
+  }
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) {
+    if (msgErr) { msgErr.innerText = "⚠️ Introduce un correo electrónico válido (ej: nombre@empresa.com)."; msgErr.style.display = "block"; }
+    return;
+  }
+  if (!chkPriv) {
+    if (msgErr) { msgErr.innerText = "⚠️ Debes aceptar el Aviso Legal y la Política de Privacidad."; msgErr.style.display = "block"; }
+    return;
+  }
 
   fetch(URL_WEBHOOK_TOC_TOC, {
     method: "POST",
@@ -9341,15 +9368,17 @@ window.enviarLeadYAbrirDemo = function(e) {
     body: JSON.stringify({
       accion: "lead_demo_interactiva",
       nombre: nom,
-      telefono: pref + tel,
+      telefono: pref + telLimpio,
       email: email,
-      perfil: perfil
+      perfil: perfil,
+      privacidad_aceptada: true,
+      fecha_hora_iso: new Date().toISOString()
     })
   }).catch(function(){});
 
   cerrarModal("modal-lead-demo");
   window.iniciarModoDemo(nom);
-  window.sesionActiva.telefono = pref + tel;
+  window.sesionActiva.telefono = pref + telLimpio;
 };
 
 window.iniciarModoDemo = function(nombreVisitante) {
