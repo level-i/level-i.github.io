@@ -10422,28 +10422,24 @@ window.iniciarModoDemo = function(nombreVisitante) {
   mostrarVistaInterna("propietaria");
   actualizarVisibilidadSolvenciaPorRol();
 };
-window.comprobarEstadoLegalUsuario = function(reg, rolActual) {
-  var estadoLegal = String(
-    formatearCampoValor((reg && (reg["Aceptación Legal"] || reg.Aceptacion_Legal || reg.aceptacion_legal)) || "")
-  ).trim().toUpperCase();
-
-  var estadoAccesoAbg = String(
-    formatearCampoValor((reg && (reg.estado_acceso || reg.Estado_Acceso || reg.estado_abogado)) || "")
-  ).trim().toUpperCase();
-
-  if (estadoLegal === "SOLICITUD BAJA" || estadoLegal === "BAJA" || estadoAccesoAbg === "REVOCADO") {
-    alert("🚫 Acceso restringido: este expediente consta en estado de baja o acceso revocado. La contabilidad y el registro del contrato continúan su curso. Para solicitar una eventual reactivación deberás dirigirte por correo electrónico y aportar la documentación de verificación que se te requiera.");
-    cerrarSesion();
-    return false;
-  }
-
   var dniUser = (reg && obtenerDniUnificado(reg)) || (window.sesionActiva && window.sesionActiva["DNI-NIE-CIF"]) || "usuario";
   var storageKey = "LEVEL_AVISO_INICIAL_ACEPTADO_" + rolActual + "_" + String(dniUser).trim().toUpperCase();
 
   if (estadoLegal === "ACEPTA") {
-    try { localStorage.setItem(storageKey, "ACEPTA_LARK"); } catch (_) {}
+    try {
+      localStorage.setItem(storageKey, "ACEPTA_LARK");
+      sessionStorage.setItem(storageKey, "ACEPTA_LARK");
+    } catch (_) {}
     return true;
   }
+
+  var yaAceptadoEnSesion = false;
+  try {
+    yaAceptadoEnSesion = Boolean(
+      sessionStorage.getItem(storageKey) || localStorage.getItem(storageKey)
+    );
+  } catch (_) {}
+  if (yaAceptadoEnSesion) return true;
 
   window._claveAvisoPrimerAccesoPendiente = storageKey;
   var chk = document.getElementById("chk-aceptar-primer-acceso");
@@ -10479,13 +10475,49 @@ window.aceptarAvisoPrimerAccesoResidente = async function() {
     }
   } catch (_) {}
 
+ window.aceptarAvisoPrimerAccesoResidente = async function() {
+  var chk = document.getElementById("chk-aceptar-primer-acceso");
+  if (chk && !chk.checked) return;
+
+  var btn = document.getElementById("btn-aceptar-primer-acceso");
+  if (btn) {
+    btn.disabled = true;
+    btn.innerText = "Registrando aceptación y actualizando expediente...";
+  }
+
+  var fechaIso = new Date().toISOString();
+  var fechaLocal = new Date().toLocaleString("es-ES");
+  var dniActual = (window.sesionActiva && window.sesionActiva["DNI-NIE-CIF"]) || "";
+  var rolActual = (window.sesionActiva && window.sesionActiva.rol) || "INQUILINO";
+  var nombreActual = (window.sesionActiva && window.sesionActiva.nombre) || "";
+  var propActual = (window.EXPEDIENTE_ACTUAL && window.EXPEDIENTE_ACTUAL.propiedad) || (window.sesionActiva && window.sesionActiva.propiedad) || "";
+
+  try {
+    if (window._claveAvisoPrimerAccesoPendiente) {
+      localStorage.setItem(window._claveAvisoPrimerAccesoPendiente, fechaIso);
+      sessionStorage.setItem(window._claveAvisoPrimerAccesoPendiente, fechaIso);
+    }
+  } catch (_) {}
+
   var modal = document.getElementById("modal-aviso-primer-acceso");
   if (modal) modal.style.display = "none";
+
+  // Conserva la aceptación en el payload de sesión para evitar que reaparezca en rehidrataciones
+  var payloadBase = Object.assign({}, window.datosEnSecreto || {}, {
+    "Aceptación Legal": "ACEPTA",
+    Aceptacion_Legal: "ACEPTA",
+    aceptacion_legal: "ACEPTA"
+  });
+  window.datosEnSecreto = payloadBase;
+  try {
+    if (dniActual) sessionStorage.setItem("LEVEL_SESION_DNI", dniActual);
+    sessionStorage.setItem("LEVEL_SESION_PAYLOAD", JSON.stringify(payloadBase));
+  } catch (_) {}
 
   if (!window.MODO_DEMO_ACTIVO && typeof URL_WEBHOOK_PROPERTY_GESTION !== "undefined") {
     try {
       var ipReg = await obtenerIpRealCliente();
-      await fetch(URL_WEBHOOK_PROPERTY_GESTION, {
+      var resAceptacion = await fetch(URL_WEBHOOK_PROPERTY_GESTION, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -10503,7 +10535,7 @@ window.aceptarAvisoPrimerAccesoResidente = async function() {
         })
       });
 
-      if (dniActual && typeof URL_WEBHOOK_PORTAL_DATOS !== "undefined") {
+      if (resAceptacion && resAceptacion.ok && dniActual && typeof URL_WEBHOOK_PORTAL_DATOS !== "undefined") {
         var resRefresco = await fetch(URL_WEBHOOK_PORTAL_DATOS, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
@@ -10520,7 +10552,18 @@ window.aceptarAvisoPrimerAccesoResidente = async function() {
           var dataActualizada = parsearJsonBlindadoMake(rawTxt);
           if (dataActualizada && !dataActualizada.error) {
             if (!dataActualizada.rol && !dataActualizada.ROL) dataActualizada.rol = rolActual;
-            var payloadCombinado = Object.assign({}, window.datosEnSecreto || {}, dataActualizada);
+            var payloadCombinado = Object.assign({}, payloadBase, dataActualizada);
+            var estadoRefresco = String(
+              formatearCampoValor(
+                payloadCombinado["Aceptación Legal"] ||
+                payloadCombinado.Aceptacion_Legal ||
+                payloadCombinado.aceptacion_legal ||
+                ""
+              )
+            ).trim().toUpperCase();
+            if (!estadoRefresco) {
+              payloadCombinado["Aceptación Legal"] = "ACEPTA";
+            }
             window.datosEnSecreto = payloadCombinado;
             try {
               sessionStorage.setItem("LEVEL_SESION_DNI", dniActual);
@@ -10537,7 +10580,7 @@ window.aceptarAvisoPrimerAccesoResidente = async function() {
     btn.disabled = false;
     btn.innerText = "✓ Aceptar y entrar a mi consola";
   }
-};
+}; 
 
 window.solicitarBajaUsuario = function() {
   var rolActual = (window.sesionActiva && window.sesionActiva.rol) || "INQUILINO";
