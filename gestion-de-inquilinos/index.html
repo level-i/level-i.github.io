@@ -10556,42 +10556,6 @@ window.solicitarBajaUsuario = function() {
     }
   });
 };
-
-  var fechaIso = new Date().toISOString();
-  var fechaLocal = new Date().toLocaleString("es-ES");
-
-  try {
-    if (window._claveAvisoPrimerAccesoPendiente) {
-      localStorage.setItem(window._claveAvisoPrimerAccesoPendiente, fechaIso);
-    }
-  } catch (e) {
-    console.warn("No se pudo guardar la aceptación del aviso:", e);
-  }
-
-  var modal = document.getElementById("modal-aviso-primer-acceso");
-  if (modal) modal.style.display = "none";
-
-  if (!window.MODO_DEMO_ACTIVO && typeof URL_WEBHOOK_PROPERTY_GESTION !== "undefined") {
-    try {
-      var ipReg = await obtenerIpRealCliente();
-      fetch(URL_WEBHOOK_PROPERTY_GESTION, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          accion: "aceptacion_aviso_primer_acceso",
-          "DNI-NIE-CIF": (window.sesionActiva && window.sesionActiva["DNI-NIE-CIF"]) || "",
-          nombre: (window.sesionActiva && window.sesionActiva.nombre) || "",
-          rol: (window.sesionActiva && window.sesionActiva.rol) || "INQUILINO",
-          PROPIEDAD: (window.EXPEDIENTE_ACTUAL && window.EXPEDIENTE_ACTUAL.propiedad) || (window.sesionActiva && window.sesionActiva.propiedad) || "",
-          fecha_hora_iso: fechaIso,
-          fecha_hora_local: fechaLocal,
-          ip_registro: ipReg,
-          user_agent: navigator.userAgent || ""
-        })
-      }).catch(function(){});
-    } catch (_) {}
-  }
-};
       
 function actualizarRelojesLevel() {
   var ahora = new Date();
