@@ -10422,6 +10422,20 @@ window.iniciarModoDemo = function(nombreVisitante) {
   mostrarVistaInterna("propietaria");
   actualizarVisibilidadSolvenciaPorRol();
 };
+  window.comprobarEstadoLegalUsuario = function(reg, rolActual) {
+  var estadoLegal = String(
+    formatearCampoValor((reg && (reg["Aceptación Legal"] || reg.Aceptacion_Legal || reg.aceptacion_legal)) || "")
+  ).trim().toUpperCase();
+
+  var estadoAccesoAbg = String(
+    formatearCampoValor((reg && (reg.estado_acceso || reg.Estado_Acceso || reg.estado_abogado)) || "")
+  ).trim().toUpperCase();
+
+  if (estadoLegal === "SOLICITUD BAJA" || estadoLegal === "BAJA" || estadoAccesoAbg === "REVOCADO") {
+    alert("🚫 Acceso restringido: este expediente consta en estado de baja o acceso revocado. La contabilidad y el registro del contrato continúan su curso. Para solicitar una eventual reactivación deberás dirigirte por correo electrónico y aportar la documentación de verificación que se te requiera.");
+    cerrarSesion();
+    return false;
+  }
   var dniUser = (reg && obtenerDniUnificado(reg)) || (window.sesionActiva && window.sesionActiva["DNI-NIE-CIF"]) || "usuario";
   var storageKey = "LEVEL_AVISO_INICIAL_ACEPTADO_" + rolActual + "_" + String(dniUser).trim().toUpperCase();
 
