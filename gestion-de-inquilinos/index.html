@@ -10460,8 +10460,18 @@ window.aceptarAvisoPrimerAccesoResidente = async function() {
   var chk = document.getElementById("chk-aceptar-primer-acceso");
   if (chk && !chk.checked) return;
 
+  var btn = document.getElementById("btn-aceptar-primer-acceso");
+  if (btn) {
+    btn.disabled = true;
+    btn.innerText = "Registrando aceptación y actualizando expediente...";
+  }
+
   var fechaIso = new Date().toISOString();
   var fechaLocal = new Date().toLocaleString("es-ES");
+  var dniActual = (window.sesionActiva && window.sesionActiva["DNI-NIE-CIF"]) || "";
+  var rolActual = (window.sesionActiva && window.sesionActiva.rol) || "INQUILINO";
+  var nombreActual = (window.sesionActiva && window.sesionActiva.nombre) || "";
+  var propActual = (window.EXPEDIENTE_ACTUAL && window.EXPEDIENTE_ACTUAL.propiedad) || (window.sesionActiva && window.sesionActiva.propiedad) || "";
 
   try {
     if (window._claveAvisoPrimerAccesoPendiente) {
@@ -10475,23 +10485,57 @@ window.aceptarAvisoPrimerAccesoResidente = async function() {
   if (!window.MODO_DEMO_ACTIVO && typeof URL_WEBHOOK_PROPERTY_GESTION !== "undefined") {
     try {
       var ipReg = await obtenerIpRealCliente();
-      fetch(URL_WEBHOOK_PROPERTY_GESTION, {
+      await fetch(URL_WEBHOOK_PROPERTY_GESTION, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           accion: "aceptacion_aviso_primer_acceso",
-          "DNI-NIE-CIF": (window.sesionActiva && window.sesionActiva["DNI-NIE-CIF"]) || "",
-          nombre: (window.sesionActiva && window.sesionActiva.nombre) || "",
-          rol: (window.sesionActiva && window.sesionActiva.rol) || "INQUILINO",
-          PROPIEDAD: (window.EXPEDIENTE_ACTUAL && window.EXPEDIENTE_ACTUAL.propiedad) || (window.sesionActiva && window.sesionActiva.propiedad) || "",
+          "DNI-NIE-CIF": dniActual,
+          dni: dniActual,
+          nombre: nombreActual,
+          rol: rolActual,
+          PROPIEDAD: propActual,
           "Aceptación Legal": "ACEPTA",
           fecha_hora_iso: fechaIso,
           fecha_hora_local: fechaLocal,
           ip_registro: ipReg,
           user_agent: navigator.userAgent || ""
         })
-      }).catch(function(){});
+      });
+
+      if (dniActual && typeof URL_WEBHOOK_PORTAL_DATOS !== "undefined") {
+        var resRefresco = await fetch(URL_WEBHOOK_PORTAL_DATOS, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            accion: "refrescar_expediente_sin_pin",
+            rol: rolActual,
+            "DNI-NIE-CIF": dniActual,
+            dni: dniActual
+          })
+        });
+        var rawTxt = await resRefresco.text();
+        if (rawTxt && rawTxt.trim() && rawTxt.trim() !== "Accepted") {
+          window._ultimaRespuestaPropertyGestion = rawTxt;
+          var dataActualizada = parsearJsonBlindadoMake(rawTxt);
+          if (dataActualizada && !dataActualizada.error) {
+            if (!dataActualizada.rol && !dataActualizada.ROL) dataActualizada.rol = rolActual;
+            var payloadCombinado = Object.assign({}, window.datosEnSecreto || {}, dataActualizada);
+            window.datosEnSecreto = payloadCombinado;
+            try {
+              sessionStorage.setItem("LEVEL_SESION_DNI", dniActual);
+              sessionStorage.setItem("LEVEL_SESION_PAYLOAD", JSON.stringify(payloadCombinado));
+            } catch (_) {}
+            hidratarPortalDesdePayloadMake(payloadCombinado, dniActual);
+          }
+        }
+      }
     } catch (_) {}
+  }
+
+  if (btn) {
+    btn.disabled = false;
+    btn.innerText = "✓ Aceptar y entrar a mi consola";
   }
 };
 
