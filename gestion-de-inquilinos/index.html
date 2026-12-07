@@ -1608,6 +1608,12 @@
             <button type="button" class="btn-outline-sm" onclick="alternarPantallaCompleta()" data-i18n="btn_toggle_sidebars">
               ⛶ Mostrar/Ocultar Paneles Laterales
             </button>
+            <button type="button" class="btn-outline-sm" style="border-color:rgba(239,68,68,0.45); color:#fca5a5;" onclick="solicitarBajaUsuario()">
+  🚫 Solicitar Baja
+</button>
+            <button type="button" class="btn-outline-sm" style="border-color:rgba(239,68,68,0.45); color:#fca5a5;" onclick="solicitarBajaUsuario()">
+  🚫 Solicitar Baja
+</button>
             <button type="button" class="btn-logout" onclick="cerrarSesion()" data-i18n="btn_logout">
               ✕ Cerrar Sesión
             </button>
@@ -9544,7 +9550,7 @@ var elCodAutho = document.getElementById("val-codigo-autho");
       elCodAutho.innerText = window.sesionActiva.codigo_inquilino || "---";
     }
     mostrarVistaInterna("residente");
-    mostrarAvisoPrimerAccesoSiCorresponde(reg);
+    if (!comprobarEstadoLegalUsuario(reg, rolDetectado)) return;
   }
 
   actualizarVisibilidadSolvenciaPorRol();
@@ -10340,22 +10346,119 @@ window.iniciarModoDemo = function(nombreVisitante) {
   mostrarVistaInterna("propietaria");
   actualizarVisibilidadSolvenciaPorRol();
 };
-window.mostrarAvisoPrimerAccesoSiCorresponde = function(reg) {
-  try {
-    var rolActual = (window.sesionActiva && window.sesionActiva.rol) || "";
-    if (rolActual !== "INQUILINO") return;
+window.comprobarEstadoLegalUsuario = function(reg, rolActual) {
+  var estadoLegal = String(
+    formatearCampoValor((reg && (reg["Aceptación Legal"] || reg.Aceptacion_Legal || reg.aceptacion_legal)) || "")
+  ).trim().toUpperCase();
 
-    var claveUsuario = (reg && (reg["DNI-NIE-CIF"] || reg.dni || reg.expediente)) || (window.sesionActiva && window.sesionActiva["DNI-NIE-CIF"]) || "residente";
-    var storageKey = "LEVEL_AVISO_INICIAL_ACEPTADO_" + String(claveUsuario).trim().toUpperCase();
+  var estadoAccesoAbg = String(
+    formatearCampoValor((reg && (reg.estado_acceso || reg.Estado_Acceso || reg.estado_abogado)) || "")
+  ).trim().toUpperCase();
 
-    if (!localStorage.getItem(storageKey)) {
-      window._claveAvisoPrimerAccesoPendiente = storageKey;
-      var modal = document.getElementById("modal-aviso-primer-acceso");
-      if (modal) modal.style.display = "flex";
-    }
-  } catch (e) {
-    console.warn("No se pudo comprobar el aviso de primer acceso:", e);
+  if (estadoLegal === "SOLICITUD BAJA" || estadoLegal === "BAJA" || estadoAccesoAbg === "REVOCADO") {
+    alert("🚫 Acceso restringido: este expediente consta en estado de baja o acceso revocado. La contabilidad y el registro del contrato continúan su curso. Para solicitar una eventual reactivación deberás dirigirte por correo electrónico y aportar la documentación de verificación que se te requiera.");
+    cerrarSesion();
+    return false;
   }
+
+  var dniUser = (reg && obtenerDniUnificado(reg)) || (window.sesionActiva && window.sesionActiva["DNI-NIE-CIF"]) || "usuario";
+  var storageKey = "LEVEL_AVISO_INICIAL_ACEPTADO_" + rolActual + "_" + String(dniUser).trim().toUpperCase();
+
+  if (estadoLegal === "ACEPTA") {
+    try { localStorage.setItem(storageKey, "ACEPTA_LARK"); } catch (_) {}
+    return true;
+  }
+
+  window._claveAvisoPrimerAccesoPendiente = storageKey;
+  var chk = document.getElementById("chk-aceptar-primer-acceso");
+  var btn = document.getElementById("btn-aceptar-primer-acceso");
+  if (chk) chk.checked = false;
+  if (btn) btn.disabled = true;
+
+  var modal = document.getElementById("modal-aviso-primer-acceso");
+  if (modal) modal.style.display = "flex";
+  return true;
+};
+
+window.aceptarAvisoPrimerAccesoResidente = async function() {
+  var chk = document.getElementById("chk-aceptar-primer-acceso");
+  if (chk && !chk.checked) return;
+
+  var fechaIso = new Date().toISOString();
+  var fechaLocal = new Date().toLocaleString("es-ES");
+
+  try {
+    if (window._claveAvisoPrimerAccesoPendiente) {
+      localStorage.setItem(window._claveAvisoPrimerAccesoPendiente, fechaIso);
+    }
+  } catch (_) {}
+
+  var modal = document.getElementById("modal-aviso-primer-acceso");
+  if (modal) modal.style.display = "none";
+
+  if (!window.MODO_DEMO_ACTIVO && typeof URL_WEBHOOK_PROPERTY_GESTION !== "undefined") {
+    try {
+      var ipReg = await obtenerIpRealCliente();
+      fetch(URL_WEBHOOK_PROPERTY_GESTION, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          accion: "aceptacion_aviso_primer_acceso",
+          "DNI-NIE-CIF": (window.sesionActiva && window.sesionActiva["DNI-NIE-CIF"]) || "",
+          nombre: (window.sesionActiva && window.sesionActiva.nombre) || "",
+          rol: (window.sesionActiva && window.sesionActiva.rol) || "INQUILINO",
+          PROPIEDAD: (window.EXPEDIENTE_ACTUAL && window.EXPEDIENTE_ACTUAL.propiedad) || (window.sesionActiva && window.sesionActiva.propiedad) || "",
+          "Aceptación Legal": "ACEPTA",
+          fecha_hora_iso: fechaIso,
+          fecha_hora_local: fechaLocal,
+          ip_registro: ipReg,
+          user_agent: navigator.userAgent || ""
+        })
+      }).catch(function(){});
+    } catch (_) {}
+  }
+};
+
+window.solicitarBajaUsuario = function() {
+  var rolActual = (window.sesionActiva && window.sesionActiva.rol) || "INQUILINO";
+  var dniActual = (window.sesionActiva && window.sesionActiva["DNI-NIE-CIF"]) || "";
+  var nombreActual = (window.sesionActiva && window.sesionActiva.nombre) || "---";
+
+  mostrarModalConfirmacionCTA({
+    titulo: "🚫 Solicitar Baja y Bloqueo de Acceso",
+    peligro: true,
+    descripcionHTML: "Al confirmar, se bloqueará tu acceso a la consola (<code>Aceptación Legal = SOLICITUD BAJA</code>). La contabilidad, movimientos y obligaciones del expediente siguen su curso con normalidad. Si en el futuro necesitas volver a acceder, deberás solicitarlo por correo electrónico y aportar la documentación de verificación que se te requiera.",
+    resumenHTML:
+      "<div><strong>Titular:</strong> " + escaparHTML(nombreActual) + "</div>" +
+      "<div><strong>Identificador:</strong> " + escaparHTML(dniActual) + " · <strong>Rol:</strong> " + escaparHTML(rolActual) + "</div>",
+    textoCheckbox: "Confirmo que deseo cursar la baja del acceso al portal y entiendo que la contabilidad del expediente continúa su curso.",
+    textoBoton: "🚫 Confirmar Baja de Acceso",
+    onConfirm: async function() {
+      var fechaIso = new Date().toISOString();
+      var fechaLocal = new Date().toLocaleString("es-ES");
+      if (!window.MODO_DEMO_ACTIVO && typeof URL_WEBHOOK_PROPERTY_GESTION !== "undefined") {
+        var ipReg = await obtenerIpRealCliente();
+        await fetch(URL_WEBHOOK_PROPERTY_GESTION, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            accion: "solicitar_baja_usuario",
+            "DNI-NIE-CIF": dniActual,
+            nombre: nombreActual,
+            rol: rolActual,
+            PROPIEDAD: (window.EXPEDIENTE_ACTUAL && window.EXPEDIENTE_ACTUAL.propiedad) || (window.sesionActiva && window.sesionActiva.propiedad) || "",
+            "Aceptación Legal": "SOLICITUD BAJA",
+            fecha_hora_iso: fechaIso,
+            fecha_hora_local: fechaLocal,
+            ip_registro: ipReg,
+            user_agent: navigator.userAgent || ""
+          })
+        }).catch(function(){});
+      }
+      alert("✅ Baja registrada. Se ha cerrado tu sesión y el acceso queda bloqueado salvo solicitud por correo con verificación documental.");
+      cerrarSesion();
+    }
+  });
 };
 
 window.aceptarAvisoPrimerAccesoResidente = async function() {
