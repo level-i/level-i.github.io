@@ -1683,8 +1683,11 @@
               <span class="badge badge-info" id="badge-resumen-cartera">CARTERA ACTIVA</span>
             </div>
           </div>
-          <p style="font-size:14px; color:var(--text-muted); margin-bottom:16px;">
-            <span data-i18n="owner_hello">Hola,</span> <strong style="color:#fff;" id="owner-greeting-name">---</strong>. Gestiona tus propiedades, inquilinos, contabilidad anual, pagos a cuenta, cobros y asesoría jurídica desde un único panel:
+          <p style="font-size:14px; color:var(--text-muted); margin-bottom:16px; display:flex; align-items:center; flex-wrap:wrap; gap:8px;">
+            <span><span data-i18n="owner_hello">Hola,</span> <strong style="color:#fff;" id="owner-greeting-name">---</strong>. Gestiona tus propiedades, inquilinos, contabilidad anual, pagos a cuenta, cobros y asesoría jurídica desde un único panel:</span>
+            <button type="button" id="badge-alerta-tickets-propietario" onclick="irDirectoConversacionesPropietario()" style="display:none; background:rgba(245,158,11,0.2); border:1px solid #f59e0b; color:#fde68a; padding:5px 13px; border-radius:999px; font-weight:800; font-size:12px; cursor:pointer; align-items:center; gap:6px;">
+              🔔 <span id="texto-alerta-tickets-propietario">1 Ticket del inquilino pendiente de respuesta</span>
+            </button>
           </p>
 
           <!-- BLOQUE SUPERIOR DE 3 ACCIONES PRINCIPALES DE ALTA -->
@@ -3985,7 +3988,7 @@ window.accionRapidaLegalOMovil = function() {
   } else if (rol === "ABOGADO") {
     window.imprimirInformeEjecutivoAbogadoPDF();
   } else {
-    abrirChatElena();
+    window.abrirFichaContratoActual();
   }
 };
 
@@ -4480,10 +4483,20 @@ function normalizarPropiedadDesdeMake(itemProp) {
   var incProp = formatearCampoValor(f.Incidencias || f.incidencias || f.PROPERTY_INCIDENCIAS || "");
   var contratoUrl = formatearCampoValor(f.Contrato_PDF_URL || f.contrato_pdf_url || f.Contrato || f["Contrato PDF"] || "");
   var maxProps = parsearNumeroContable(formatearCampoValor(f.Max !== undefined ? f.Max : f.max));
-  var lat = parseFloat(formatearCampoValor(f.LAT || f.LAN || ""));
-  var lon = parseFloat(formatearCampoValor(f.LON || ""));
-  if (isNaN(lat)) lat = "";
-  if (isNaN(lon)) lon = "";
+  var latRaw = formatearCampoValor(f.LAT || f.LAN || f.lat || f.Latitud || "").replace(",", ".");
+  var lonRaw = formatearCampoValor(f.LON || f.lon || f.LNG || f.Longitud || "").replace(",", ".");
+  var latLonComb = formatearCampoValor(f.latlon || f.LatLon || f.Coordenadas || f.GPS || "");
+  if ((!latRaw || !lonRaw) && latLonComb.indexOf(",") !== -1) {
+    var partesGeo = latLonComb.split(",");
+    if (partesGeo.length >= 2) {
+      latRaw = partesGeo[0].trim();
+      lonRaw = partesGeo[1].trim();
+    }
+  }
+  var lat = parseFloat(latRaw);
+  var lon = parseFloat(lonRaw);
+  if (isNaN(lat) || lat === 0) lat = "";
+  if (isNaN(lon) || lon === 0) lon = "";
 
   var ibiVal = parsearNumeroContable(formatearCampoValor(f.IBI || f.ibi || 0));
   var comVal = parsearNumeroContable(formatearCampoValor(f["Gastos de Comunidad"] || f.Gastos_Comunidad || f.comunidad || 0));
@@ -7017,13 +7030,65 @@ window.guardarAvisoManualPropietario = async function(e) {
 // ============================================================================
 // HILO HISTÓRICO DE INCIDENCIAS TIPO CHAT
 // ============================================================================
+window.actualizarAlertaTicketsPropietario = function() {
+  var badge = document.getElementById("badge-alerta-tickets-propietario");
+  var texto = document.getElementById("texto-alerta-tickets-propietario");
+  if (!badge || !texto) return;
+
+  var pendientes = (window.INCIDENCIAS_LISTA || []).filter(function(h) {
+    var est = String(h.estado || "ABIERTO").toUpperCase();
+    var ult = String(h.ultimo_remitente || "").toUpperCase();
+    return est !== "CERRADO" && ult === "INQUILINO";
+  });
+
+  if (pendientes.length > 0) {
+    texto.innerText = pendientes.length === 1
+      ? "1 Ticket del inquilino pendiente de respuesta"
+      : pendientes.length + " Tickets del inquilino pendientes de respuesta";
+    badge.style.display = "inline-flex";
+  } else {
+    badge.style.display = "none";
+  }
+};
+
+function parsearHistorialHilo(historialStr, fallbackAutor, fallbackFecha, fallbackTexto) {
+  var txt = String(historialStr || "").trim();
+  if (!txt) {
+    return fallbackTexto ? [{
+      autor: fallbackAutor || "Usuario",
+      fecha_hora: fallbackFecha || "",
+      ip: "",
+      texto: fallbackTexto,
+      foto_url: ""
+    }] : [];
+  }
+
+  var lineas = txt.split(/\n+/).map(function(l) { return l.trim(); }).filter(Boolean);
+  var parsed = lineas.map(function(linea) {
+    var m = linea.match(/^\[(.+?)\s*·\s*(.+?)\]:\s*([\s\S]+)$/);
+    if (m) {
+      return { autor: m[2].trim(), fecha_hora: m[1].trim(), ip: "", texto: m[3].trim(), foto_url: "" };
+    }
+    return { autor: fallbackAutor || "Usuario", fecha_hora: fallbackFecha || "", ip: "", texto: linea, foto_url: "" };
+  });
+  return parsed.length > 0 ? parsed : [{
+    autor: fallbackAutor || "Usuario",
+    fecha_hora: fallbackFecha || "",
+    ip: "",
+    texto: txt,
+    foto_url: ""
+  }];
+}
+
 function normalizarIncidenciasDesdeMake(rawPayload, reg) {
   var candidatos = [
+    rawPayload && rawPayload.tickets,
+    rawPayload && rawPayload.data && rawPayload.data.tickets,
     rawPayload && rawPayload.incidencias,
     rawPayload && rawPayload.partes,
     rawPayload && rawPayload.hilos_incidencias,
-    reg && reg.incidencias_lista,
-    reg && reg.partes_lista
+    reg && reg.tickets,
+    reg && reg.incidencias_lista
   ];
 
   for (var i = 0; i < candidatos.length; i++) {
@@ -7033,39 +7098,32 @@ function normalizarIncidenciasDesdeMake(rawPayload, reg) {
         var f = item && item.fields ? item.fields : (item || {});
         if (Array.isArray(f.mensajes) && f.mensajes.length > 0) {
           return {
-            id_hilo: formatearCampoValor(f.id_hilo || f["Ticket ID"] || ("INC-" + (idx + 1))),
-            propiedad: formatearCampoValor(f.PROPIEDAD || f.propiedad || ""),
-            titulo: formatearCampoValor(f.titulo || f.titulo_incidencia || f.Asunto || "Incidencia"),
+            id_hilo: formatearCampoValor(f.id_hilo || f.Ticket_Portal_ID || f["Ticket ID"] || ("INC-" + (idx + 1))),
+            propiedad: formatearCampoValor(f.Propiedad || f.PROPIEDAD || f.propiedad || ""),
+            titulo: formatearCampoValor(f.titulo || f.Asunto || "Asunto"),
             urgencia: String(formatearCampoValor(f.urgencia || f.Prioridad || "NORMAL")).toUpperCase(),
-            estado: formatearCampoValor(f["Estado de la Incidencia"] || f.estado || "Pendiente"),
+            estado: formatearCampoValor(f.Estado || f["Estado de la Incidencia"] || f.estado || "Pendiente"),
+            ultimo_remitente: String(formatearCampoValor(f.Ultimo_Remitente || "")).toUpperCase(),
             mensajes: f.mensajes
           };
         }
 
-        var descRaw = formatearCampoValor(f["Descripción del problema"] || f.mensaje || f.Mensaje || f.Incidencias || "");
-        var tituloDetectado = formatearCampoValor(f.titulo_incidencia || f.titulo || f.Asunto || "");
-        var urgDetectada = String(formatearCampoValor(f.urgencia || f.Prioridad || "NORMAL")).toUpperCase();
-
-        var matchFormato = descRaw.match(/^\[([A-Z]+)\]\s*(.+?)\s+[—-]\s+([\s\S]+)$/);
-        if (matchFormato) {
-          urgDetectada = matchFormato[1] || urgDetectada;
-          if (!tituloDetectado) tituloDetectado = matchFormato[2];
-          descRaw = matchFormato[3];
-        }
+        var motivoRaw = formatearCampoValor(f.Motivo || f["Descripción del problema"] || f.mensaje || "");
+        var partesMotivo = motivoRaw.split(/\s+[—-]\s+/);
+        var asuntoFinal = formatearCampoValor(f.titulo_incidencia || f.Asunto || "") || (partesMotivo.length > 1 ? partesMotivo[0].trim() : ("Ticket " + formatearCampoValor(f.Ticket_Portal_ID || f.ID_TICKET || (idx + 1))));
+        var cuerpoFinal = partesMotivo.length > 1 ? partesMotivo.slice(1).join(" — ").trim() : motivoRaw;
+        var autorBase = (formatearCampoValor(f.Usuario || f.INQUILINO || "Residente") + (f.Rol ? " (" + formatearCampoValor(f.Rol) + ")" : "")).trim();
+        var fechaBase = formatearFechaHoraBD(f.Fecha_Creacion || f["Fecha de reporte"] || f.fecha_hora || "");
+        var historialStr = formatearCampoValor(f.Historial_Hilo || "");
 
         return {
-          id_hilo: formatearCampoValor(f["Ticket ID"] || f.id_hilo || ("INC-" + (idx + 1))),
-          propiedad: formatearCampoValor(f.PROPIEDAD || f.propiedad || ""),
-          titulo: tituloDetectado || formatearCampoValor(f["Ticket ID"] || "Parte de incidencia"),
-          urgencia: urgDetectada || "NORMAL",
-          estado: formatearCampoValor(f["Estado de la Incidencia"] || f.estado || "Pendiente"),
-          mensajes: [{
-            autor: formatearCampoValor(f.autor || f.INQUILINO || f.Inquilino || "Residente"),
-            fecha_hora: formatearFechaHoraBD(f["Fecha de reporte"] || f.fecha_hora || f.Fecha || ""),
-            ip: formatearCampoValor(f.ip_registro || f.ip || ""),
-            texto: descRaw,
-            foto_url: formatearCampoValor(f.foto_url || "")
-          }]
+          id_hilo: formatearCampoValor(f.Ticket_Portal_ID || f["Ticket ID"] || f.ID_TICKET || ("INC-" + (idx + 1))),
+          propiedad: formatearCampoValor(f.Propiedad || f.PROPIEDAD || f.propiedad || ""),
+          titulo: asuntoFinal,
+          urgencia: String(formatearCampoValor(f.urgencia || f.Prioridad || "NORMAL")).toUpperCase(),
+          estado: formatearCampoValor(f.Estado || f["Estado de la Incidencia"] || f.estado || "Pendiente"),
+          ultimo_remitente: String(formatearCampoValor(f.Ultimo_Remitente || f.Rol || "")).toUpperCase(),
+          mensajes: parsearHistorialHilo(historialStr, autorBase, fechaBase, cuerpoFinal)
         };
       });
     }
@@ -7083,26 +7141,31 @@ window.alternarEstadoTicket = async function(idHilo) {
   if (!hilo) return;
 
   var estaCerrado = String(hilo.estado || "ABIERTO").toUpperCase() === "CERRADO";
-  hilo.estado = estaCerrado ? "ABIERTO" : "CERRADO";
+  hilo.estado = estaCerrado ? "Pendiente" : "Cerrado";
+  hilo.ultimo_remitente = rolActual;
+
+  var historialCompleto = (hilo.mensajes || []).map(function(m) {
+    return "[" + (m.fecha_hora || "") + " · " + (m.autor || "") + "]: " + (m.texto || "");
+  }).join("\n");
 
   renderizarHiloIncidenciasEnPantalla();
   renderizarCentroConversacionesPropietario();
+  actualizarAlertaTicketsPropietario();
 
-  if (!window.MODO_DEMO_ACTIVO && typeof URL_WEBHOOK_PROPERTY_GESTION !== "undefined") {
+  if (!window.MODO_DEMO_ACTIVO && typeof URL_WEBHOOK_ATENCION_CLIENTE !== "undefined") {
     var ipReg = await obtenerIpRealCliente();
-    fetch(URL_WEBHOOK_PROPERTY_GESTION, {
+    fetch(URL_WEBHOOK_ATENCION_CLIENTE, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        accion: "cambiar_estado_ticket",
-        tabla_incidencias: "PROPERTY_INCIDENCIAS",
-        tabla_historico: "PROPERTY_APP_CONVERSATION_HISTORICO",
-        id_hilo: hilo.id_hilo,
+        origen_portal: "gestion-de-alquileres",
+        accion: "responder_ticket_incidencia",
         ticket_id: hilo.id_hilo,
-        estado: hilo.estado,
-        canal: hilo.canal || "PROPIETARIO_INQUILINO",
-        PROPIEDAD: hilo.propiedad || "",
+        rol: rolActual,
         "DNI-NIE-CIF": window.sesionActiva["DNI-NIE-CIF"] || "",
+        estado: hilo.estado,
+        historial_completo: historialCompleto,
+        fecha_hora_local: new Date().toLocaleString("es-ES"),
         ip_registro: ipReg
       })
     }).catch(function(){});
@@ -7432,31 +7495,44 @@ window.enviarIncidenciaHistoricoMake = async function(e) {
     return;
   }
 
-  fetch(URL_WEBHOOK_PROPERTY_GESTION, {
+var historialCompleto = (hiloExistente ? hiloExistente.mensajes : [nuevoMensaje]).map(function(m) {
+    return "[" + (m.fecha_hora || "") + " · " + (m.autor || "") + "]: " + (m.texto || "");
+  }).join("\n");
+
+  if (hiloExistente) {
+    hiloExistente.ultimo_remitente = window.sesionActiva.rol;
+    hiloExistente.estado = window.sesionActiva.rol === "PROPIETARIO" ? "Respondido" : "Pendiente";
+  } else if (window.INCIDENCIAS_LISTA[0]) {
+    window.INCIDENCIAS_LISTA[0].ultimo_remitente = window.sesionActiva.rol;
+    window.INCIDENCIAS_LISTA[0].estado = "Pendiente";
+  }
+  actualizarAlertaTicketsPropietario();
+
+  fetch(URL_WEBHOOK_ATENCION_CLIENTE, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
-      accion: "registrar_incidencia_hilo",
-      id_hilo: idTicketFinal,
+      origen_portal: "gestion-de-alquileres",
+      accion: hiloExistente ? "responder_ticket_incidencia" : "crear_ticket_incidencia",
       ticket_id: idTicketFinal,
-      canal: canalInput,
-      PROPIEDAD: (window.EXPEDIENTE_ACTUAL && window.EXPEDIENTE_ACTUAL.propiedad) || "",
-      "DNI-NIE-CIF": window.sesionActiva["DNI-NIE-CIF"] || "",
       rol: window.sesionActiva.rol,
-      autor: autorStr,
-      titulo_incidencia: titulo,
+      nombre: window.sesionActiva.nombre || "",
+      "DNI-NIE-CIF": window.sesionActiva["DNI-NIE-CIF"] || "",
+      telefono: window.sesionActiva.telefono || "",
+      propiedad: (window.EXPEDIENTE_ACTUAL && window.EXPEDIENTE_ACTUAL.propiedad) || "",
+      asunto: titulo,
       urgencia: urgencia,
       mensaje: mensaje,
+      estado: hiloExistente ? (window.sesionActiva.rol === "PROPIETARIO" ? "Respondido" : "Pendiente") : "Pendiente",
+      historial_completo: historialCompleto,
       foto_url: fotoUrlAdj,
-      nombre_archivo_foto: fotoNomAdj,
-      base64_foto_adjunto: fotoB64Adj,
-      fecha_hora: ahoraStr,
+      fecha_hora_local: ahoraStr,
       ip_registro: ipReg
     })
   })
   .then(function() {
     if (msgBox) {
-      msgBox.innerHTML = "✅ Ticket <strong>" + escaparHTML(idTicketFinal) + "</strong> registrado con fecha, hora e IP (" + escaparHTML(ipReg) + ").";
+      msgBox.innerHTML = "✅ Ticket <strong>" + escaparHTML(idTicketFinal) + "</strong> registrado y sincronizado con fecha, hora e IP (" + escaparHTML(ipReg) + ").";
       msgBox.style.display = "block";
     }
   })
@@ -8311,6 +8387,7 @@ window.cargarExpedientePropiedadEnVistaResidente = function(nombrePropiedad) {
     dni: titulares.dnis || p["DNI-NIE-CIF"] || "---",
     iban: p.iban || window.sesionActiva.iban_propietario || "---",
     renta_mensual: p.renta_mensual || p.cuota || "---",
+    fecha_contrato: p.fecha_contrato || "",
     tipo_uso: p.tipo_uso || "Vivienda",
     ocupacion_max: p.ocupacion_max || 0,
     contrato_pdf_url: p.contrato_pdf_url || "",
@@ -9226,6 +9303,7 @@ window.abrirFichaContratoActual = function() {
     '<div class="info-row"><span class="info-label">Dirección:</span><span class="info-value">' + escaparHTML(exp.direccion || "---") + '</span></div>' +
     '<div class="info-row"><span class="info-label">Titular / Arrendatario:</span><span class="info-value">' + escaparHTML(exp.nombre || "---") + '</span></div>' +
     '<div class="info-row"><span class="info-label">DNI / NIE / CIF:</span><span class="info-value">' + escaparHTML(exp.dni || "---") + '</span></div>' +
+    '<div class="info-row"><span class="info-label">Fecha del Contrato:</span><span class="info-value" style="color:var(--amber);">' + escaparHTML(exp.fecha_contrato || "No especificada") + '</span></div>' +
     '<div class="info-row"><span class="info-label">IBAN Contractual:</span><span class="info-value" style="color:var(--neon-cyan);">' + escaparHTML(exp.iban || "---") + '</span></div>' +
     '<div class="info-row"><span class="info-label">Renta / Régimen:</span><span class="info-value">' + escaparHTML(exp.renta_mensual || "---") + '</span></div>' +
     (exp.contrato_pdf_url
@@ -9442,6 +9520,7 @@ function normalizarPayloadMakeSiVienePlano(rawPayload) {
   if (incDesdeMake.length > 0) {
     window.INCIDENCIAS_LISTA = incDesdeMake;
   }
+  actualizarAlertaTicketsPropietario();
   document.getElementById("login-section").style.display = "none";
   document.getElementById("portal-dashboard").style.display = "block";
   document.getElementById("main-layout").classList.add("fullscreen-mode");
@@ -10457,10 +10536,6 @@ window.solicitarBajaUsuario = function() {
     }
   });
 };
-
-window.aceptarAvisoPrimerAccesoResidente = async function() {
-  var chk = document.getElementById("chk-aceptar-primer-acceso");
-  if (chk && !chk.checked) return;
 
   var fechaIso = new Date().toISOString();
   var fechaLocal = new Date().toLocaleString("es-ES");
