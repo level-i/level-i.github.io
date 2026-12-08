@@ -1652,7 +1652,27 @@
               <div style="font-size:38px; opacity:0.35;">⚖️</div>
             </div>
           </div>
-
+          
+<!-- RELACIÓN DE CASOS AUTORIZADOS DEL ABOGADO (1 CLIC) -->
+<div id="lawyer-cases-panel" class="panel-box" style="display:none; border-color:var(--blue); margin-bottom:20px;">
+  <div class="panel-header" style="color:#93c5fd; margin-bottom:12px;">
+    <span>📂 RELACIÓN DE CASOS AUTORIZADOS (<span id="lawyer-cases-count">0</span>)</span>
+    <input type="text" id="input-buscar-casos-abogado" class="form-input" style="padding:6px 12px; font-size:12px; width:260px;" placeholder="🔍 Buscar finca, dueño o inquilino..." oninput="renderizarTablaCasosAbogado(this.value)">
+  </div>
+  <div style="overflow-x:auto;">
+    <table style="width:100%; border-collapse:collapse; font-size:13px;">
+      <thead>
+        <tr style="border-bottom:1px solid var(--border); color:var(--text-muted); text-align:left; font-size:11.5px; text-transform:uppercase;">
+          <th style="padding:9px 10px;">Propiedad / Inmueble</th>
+          <th style="padding:9px 10px;">Propietario</th>
+          <th style="padding:9px 10px;">Dirección / Inquilino</th>
+          <th style="padding:9px 10px; text-align:right;">Acción</th>
+        </tr>
+      </thead>
+      <tbody id="tbody-casos-abogado"></tbody>
+    </table>
+  </div>
+</div>
           <div style="padding:18px 22px; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:16px;">
             <div>
               <div style="font-size:15px; font-weight:800; color:#fff; display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
@@ -6077,7 +6097,9 @@ function enriquecerDatosCarteraYLimpiarRecibosVacios() {
         }
         return false;
       });
-      if (!matchProp && listaProps.length === 1) matchProp = listaProps[0];
+      if (!matchProp && listaProps.length === 1 && (!window.sesionActiva || window.sesionActiva.rol !== "ABOGADO")) {
+  matchProp = listaProps[0];
+}
       if (matchProp) r.propiedad = matchProp.nombre_propiedad;
     }
 
@@ -9583,16 +9605,107 @@ function normalizarPayloadMakeSiVienePlano(rawPayload) {
     if (btnPdfRes) btnPdfRes.style.display = "none";
     document.getElementById("owner-greeting-name").innerText = nombrePila;
     var badgeIbanH = document.getElementById("badge-iban-propietario-header");
+    var lp = document.getElementById("lawyer-cases-panel");
+if (lp) lp.style.display = "none";
     if (badgeIbanH) badgeIbanH.innerHTML = "🏦 IBAN: " + escaparHTML(ibanProp || "Sin configurar");
     renderizarCarteraYRecibosPropietario();
     if (window.CARTERA_PROPIEDADES[0]) {
       cargarExpedientePropiedadEnVistaResidente(window.CARTERA_PROPIEDADES[0].nombre_propiedad);
     }
+
+    window.renderizarTablaCasosAbogado = function(filtroTexto) {
+  var panel = document.getElementById("lawyer-cases-panel");
+  var tbody = document.getElementById("tbody-casos-abogado");
+  var countEl = document.getElementById("lawyer-cases-count");
+  if (!panel || !tbody) return;
+
+  if (!window.sesionActiva || window.sesionActiva.rol !== "ABOGADO") {
+    panel.style.display = "none";
+    return;
+  }
+
+  panel.style.display = "block";
+  var q = String(filtroTexto || "").trim().toUpperCase();
+  var lista = (window.CARTERA_PROPIEDADES || []).filter(function(p) {
+    if (!q) return true;
+    var txt = [p.nombre_propiedad, p.direccion, p.inquilino, p.propietario].join(" ").toUpperCase();
+    return txt.includes(q);
+  });
+
+  if (countEl) countEl.innerText = lista.length;
+
+  if (lista.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="4" style="padding:14px; color:var(--text-muted); text-align:center;">Sin casos autorizados que coincidan.</td></tr>';
+    return;
+  }
+
+  tbody.innerHTML = lista.map(function(p) {
+    var esActiva = String(window.PROPIEDAD_ABOGADO_ACTIVA || "").toUpperCase() === String(p.nombre_propiedad || "").toUpperCase();
+    return '<tr style="border-bottom:1px solid rgba(30,41,59,0.6); background:' + (esActiva ? 'rgba(59,130,246,0.12)' : 'transparent') + ';">' +
+      '<td style="padding:10px;"><strong style="color:#fff;">🏠 ' + escaparHTML(p.nombre_propiedad) + '</strong></td>' +
+      '<td style="padding:10px; color:var(--amber);">' + escaparHTML(p.propietario || "Propietario autorizado") + '</td>' +
+      '<td style="padding:10px; color:var(--text-muted);">' + escaparHTML(p.direccion || "---") + (p.inquilino && p.inquilino !== "---" ? ' · <strong style="color:#e2e8f0;">' + escaparHTML(p.inquilino) + '</strong>' : '') + '</td>' +
+      '<td style="padding:10px; text-align:right; white-space:nowrap;">' +
+        '<button type="button" class="btn-outline-sm" style="border-color:' + (esActiva ? 'var(--emerald)' : 'var(--blue)') + '; color:' + (esActiva ? 'var(--emerald)' : '#93c5fd') + '; font-weight:800;" onclick="abrirCasoAbogadoBajoDemanda(\'' + escaparHTML(p.nombre_propiedad) + '\')">' +
+          (esActiva ? '✓ Consultando' : '👁️ Consultar Caso →') +
+        '</button>' +
+      '</td>' +
+    '</tr>';
+  }).join("");
+};
+
+window.abrirCasoAbogadoBajoDemanda = async function(nombrePropiedad) {
+  var p = (window.CARTERA_PROPIEDADES || []).find(function(item) {
+    return String(item.nombre_propiedad || "").toUpperCase() === String(nombrePropiedad || "").toUpperCase();
+  });
+  if (!p) return;
+
+  window.PROPIEDAD_ABOGADO_ACTIVA = p.nombre_propiedad;
+  renderizarTablaCasosAbogado(document.getElementById("input-buscar-casos-abogado") ? document.getElementById("input-buscar-casos-abogado").value : "");
+  cargarExpedientePropiedadEnVistaResidente(p.nombre_propiedad);
+
+  var cajaRec = document.getElementById("val-recibos");
+  if (cajaRec) cajaRec.innerHTML = '<div style="padding:14px; color:var(--neon-cyan);">⏳ Cargando extracto contable y justificantes de ' + escaparHTML(p.nombre_propiedad) + '...</div>';
+
+  try {
+    var res = await fetch(URL_WEBHOOK_PORTAL_DATOS, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        accion: "cargar_historico_caso",
+        rol: "ABOGADO",
+        "DNI-NIE-CIF": window.sesionActiva["DNI-NIE-CIF"] || "",
+        propiedad: p.nombre_propiedad,
+        id_propiedad: p.codigo_propiedad || p.record_id || "",
+        record_id_propiedad: p.record_id || "",
+        direccion: p.direccion || ""
+      })
+    });
+    var rawTxt = await res.text();
+    if (rawTxt && rawTxt.trim() && rawTxt.trim() !== "Accepted") {
+      var data = parsearJsonBlindadoMake(rawTxt);
+      var rawRecs = asegurarArrayDesdeMake(data.recibos || []);
+      window.RECIBOS_CARTERA = rawRecs.map(normalizarReciboDesdeMake);
+    } else {
+      window.RECIBOS_CARTERA = [];
+    }
+  } catch (_) {
+    window.RECIBOS_CARTERA = [];
+  }
+
+  actualizarTarjetaSaldoVivoEnPantalla();
+  renderizarRecibosInquilino(p.nombre_propiedad, "");
+};
+    
     mostrarVistaInterna("propietaria");
   } else if (rolDetectado === "ABOGADO") {
     if (tabProp) tabProp.style.display = "none";
     if (lawyerBanner) lawyerBanner.style.display = "flex";
     if (btnPdfRes) btnPdfRes.style.display = "inline-flex";
+    renderizarTablaCasosAbogado("");
+if (primeraPropAbg) {
+  abrirCasoAbogadoBajoDemanda(primeraPropAbg);
+}
 
     var itemsAbg = asegurarArrayDesdeMake(rawPayload.abogado_items || rawPayload.inquilino_items || []);
     var casosActivos = itemsAbg.filter(function(it) {
