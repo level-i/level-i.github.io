@@ -8562,6 +8562,10 @@ window.enviarAutorizacionAbogado = async function(e) {
   var enviarMail = document.getElementById("chk-enviar-mail-abogado").checked;
   var btn = document.getElementById("btn-enviar-abogado");
   var msgOk = document.getElementById("msg-legal-exito");
+  var msgErr = document.getElementById("msg-legal-error");
+
+  if (msgOk) msgOk.style.display = "none";
+  if (msgErr) msgErr.style.display = "none";
 
   var nombresArr = propsStr.split(",").map(function(s) { return s.trim(); }).filter(Boolean);
   var idsArr = nombresArr.map(function(nom) {
@@ -8570,6 +8574,60 @@ window.enviarAutorizacionAbogado = async function(e) {
     });
     return (f && (f.record_id || f.id_propiedad)) || nom;
   });
+
+  btn.disabled = true;
+  btn.innerText = "Registrando credencial jurídica...";
+
+  if (window.MODO_DEMO_ACTIVO) {
+    if (msgOk) {
+      msgOk.innerHTML = "🎭 <strong>Modo Demo:</strong> Credencial jurídica para <strong>" + escaparHTML(nomAbg) + "</strong> (" + escaparHTML(dniAbg) + ") registrada con propiedades: <strong>" + escaparHTML(nombresArr.join(", ")) + "</strong>.";
+      msgOk.style.display = "block";
+    }
+    btn.disabled = false;
+    btn.innerText = "⚖️ Solicitar / Asignar Abogado y Enviar Bienvenida →";
+    return;
+  }
+
+  var ipReg = await obtenerIpRealCliente();
+  fetch(URL_WEBHOOK_PROPERTY_GESTION, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      accion: "autorizar_abogado",
+      nombre_abogado: nomAbg,
+      "DNI-NIE-CIF": dniAbg,
+      dni_abogado: dniAbg,
+      email_abogado: emailAbg,
+      telefono_abogado: telAbg,
+      Lista_Propiedades_Autorizadas: nombresArr.join(", "),
+      IDs_Propiedades_Autorizadas: idsArr.join(", "),
+      record_id_propiedad: idsArr[0] || "",
+      ids_propiedades_array: idsArr,
+      estado_abogado: estadoAbg,
+      enviar_email_bienvenida: enviarMail,
+      dni_propietario: window.sesionActiva["DNI-NIE-CIF"] || "",
+      nombre_propietario: window.sesionActiva.nombre || "",
+      ip_registro: ipReg
+    })
+  })
+  .then(function(res) {
+    if (!res.ok) throw new Error("HTTP " + res.status);
+    if (msgOk) {
+      msgOk.innerHTML = "✅ Autorización registrada correctamente para <strong>" + escaparHTML(nomAbg) + "</strong> (" + escaparHTML(nombresArr.join(", ")) + ").";
+      msgOk.style.display = "block";
+    }
+  })
+  .catch(function() {
+    if (msgErr) {
+      msgErr.innerText = "❌ No se pudo registrar la autorización en el servidor. Inténtalo de nuevo.";
+      msgErr.style.display = "block";
+    }
+  })
+  .finally(function() {
+    btn.disabled = false;
+    btn.innerText = "⚖️ Solicitar / Asignar Abogado y Enviar Bienvenida →";
+  });
+};
 
   btn.disabled = true;
   btn.innerText = "Registrando credencial jurídica...";
