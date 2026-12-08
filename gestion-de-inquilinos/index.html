@@ -6782,7 +6782,7 @@ window.calcularTotalConImpuestosModal = function() {
 window.guardarMovimientoSuministroManual = async function(e) {
   e.preventDefault();
   var editId = document.getElementById("sum-edit-id").value.trim();
-  var prop = document.getElementById("sum-propiedad").value;
+  var prop = (document.getElementById("sum-propiedad").value || "").trim();
   var tipoApunte = document.getElementById("sum-tipo-apunte").value;
   var categoria = document.getElementById("sum-categoria").value;
   var fechaIso = document.getElementById("sum-fecha").value;
@@ -6794,11 +6794,29 @@ window.guardarMovimientoSuministroManual = async function(e) {
   var btn = document.getElementById("btn-guardar-sum-manual");
   var msg = document.getElementById("msg-sum-exito");
 
+  if (!prop) {
+    alert("⚠️ Debes seleccionar una propiedad para imputar el apunte.");
+    return;
+  }
   if (!base || base <= 0) return;
+
   btn.disabled = true;
   btn.innerText = "Guardando en SUMINISTROS Y GASTOS...";
 
-  var propObj = window.CARTERA_PROPIEDADES.find(function(p) { return p.nombre_propiedad === prop; }) || {};
+  var propObj = (window.CARTERA_PROPIEDADES || []).find(function(p) {
+    return String(p.nombre_propiedad || "").trim().toUpperCase() === prop.toUpperCase();
+  }) || {};
+
+  var titularesProp = obtenerTitularesRealesPropiedad(propObj);
+  var nombreInqFinal = (titularesProp.completo && titularesProp.completo !== "---")
+    ? titularesProp.completo
+    : (propObj.inquilino && propObj.inquilino !== "---" ? propObj.inquilino : "");
+  var dniInqFinal = (titularesProp.dnis && titularesProp.dnis !== "---")
+    ? titularesProp.dnis
+    : (propObj["DNI-NIE-CIF"] || "");
+  var idPropFinal = propObj.codigo_propiedad || propObj.record_id || prop;
+  var recIdPropFinal = propObj.record_id || "";
+
   var esACuentaFlag = esPagoACuenta(categoria + " " + concepto);
   var esAlquilerExcepcional = esACuentaFlag && /alquiler|renta/i.test(categoria + " " + concepto);
   var esAlquilerFlag = esACuentaFlag ? esAlquilerExcepcional : esConceptoAlquiler(categoria);
@@ -6832,8 +6850,8 @@ window.guardarMovimientoSuministroManual = async function(e) {
     id_recibo: idFinal,
     propiedad: prop,
     direccion: propObj.direccion || "",
-    inquilino: propObj.inquilino || "---",
-    "DNI-NIE-CIF": propObj["DNI-NIE-CIF"] || "",
+    inquilino: nombreInqFinal || "---",
+    "DNI-NIE-CIF": dniInqFinal,
     propietario: window.sesionActiva.nombre || "",
     dni_propietario: window.sesionActiva["DNI-NIE-CIF"] || "",
     iban: propObj.iban || window.sesionActiva.iban_propietario || "",
@@ -6874,12 +6892,12 @@ window.guardarMovimientoSuministroManual = async function(e) {
     window.RECIBOS_CARTERA.unshift(recObj);
   }
 
-  var resPctActual = calcularResumenPorcentajeACuenta(prop, propObj["DNI-NIE-CIF"] || "");
+  var resPctActual = calcularResumenPorcentajeACuenta(prop, dniInqFinal);
 
   if (window.MODO_DEMO_ACTIVO) {
     renderizarCarteraYRecibosPropietario();
     if (msg) {
-      msg.innerHTML = "🎭 <strong>Modo Demo:</strong> Apunte <strong>" + escaparHTML(concepto) + "</strong> (" + formatearEuros(base) + ") registrado. Cobertura en inmueble: <strong>" + resPctActual.pctCubierto + "%</strong>.";
+      msg.innerHTML = "🎭 <strong>Modo Demo:</strong> Apunte <strong>" + escaparHTML(concepto) + "</strong> (" + formatearEuros(base) + ") registrado en <strong>" + escaparHTML(prop) + "</strong>. Cobertura actual: <strong>" + resPctActual.pctCubierto + "%</strong>.";
       msg.style.display = "block";
     }
     btn.disabled = false;
@@ -6897,8 +6915,17 @@ window.guardarMovimientoSuministroManual = async function(e) {
       id_recibo: idFinal,
       PROPIEDAD: prop,
       propiedad: prop,
-      INQUILINO: propObj.inquilino || "",
-      "DNI-NIE-CIF": propObj["DNI-NIE-CIF"] || "",
+      id_propiedad: idPropFinal,
+      record_id_propiedad: recIdPropFinal,
+      "Dirección Propiedad Arrendada": propObj.direccion || "",
+      INQUILINO: nombreInqFinal,
+      "Nombre Inquilinos": nombreInqFinal,
+      "DNI/NIE Inquilinos": dniInqFinal,
+      "DNI-NIE-CIF": dniInqFinal,
+      "Nombre Propietario": window.sesionActiva.nombre || "",
+      "IBAN Bancario Propietario": propObj.iban || window.sesionActiva.iban_propietario || "",
+      "Fecha del Contrato": propObj.fecha_contrato || "",
+      Ocupacion_Max: propObj.ocupacion_max || 0,
       dni_propietario: window.sesionActiva["DNI-NIE-CIF"] || "",
       tipo_apunte: tipoApunte,
       categoria: categoria,
@@ -6926,7 +6953,7 @@ window.guardarMovimientoSuministroManual = async function(e) {
   .then(function() {
     renderizarCarteraYRecibosPropietario();
     if (msg) {
-      msg.innerHTML = "✅ Apunte <strong>" + escaparHTML(concepto) + "</strong> (" + formatearEuros(base) + ") registrado. Cobertura actual: <strong>" + resPctActual.pctCubierto + "%</strong>.";
+      msg.innerHTML = "✅ Apunte <strong>" + escaparHTML(concepto) + "</strong> (" + formatearEuros(base) + ") registrado en <strong>" + escaparHTML(prop) + "</strong>. Cobertura actual: <strong>" + resPctActual.pctCubierto + "%</strong>.";
       msg.style.display = "block";
     }
     programarAutoRefrescoSilencioso();
@@ -9468,7 +9495,7 @@ function normalizarPayloadMakeSiVienePlano(rawPayload) {
   return {};
 }
 
-  function hidratarPortalDesdePayloadMake(rawPayload, dniBuscado) {
+ function hidratarPortalDesdePayloadMake(rawPayload, dniBuscado) {
   rawPayload = normalizarPayloadMakeSiVienePlano(rawPayload);
   window.MODO_DEMO_ACTIVO = false;
   var demoBanner = document.getElementById("demo-mode-banner");
@@ -9485,9 +9512,9 @@ function normalizarPayloadMakeSiVienePlano(rawPayload) {
     rolDetectado = "ABOGADO";
   } else if (rolRaw.includes("PROPIETAR")) {
     rolDetectado = "PROPIETARIO";
-  } else if (reg.cartera_propiedades || reg.propiedades_propietario) {
+  } else if (reg.cartera_propiedades || reg.propiedades_propietario || rawPayload.cartera_propiedades) {
     rolDetectado = "PROPIETARIO";
-  } else if (reg.Lista_Propiedades_Autorizadas || reg.IDs_Propiedades_Autorizadas) {
+  } else if (reg.Lista_Propiedades_Autorizadas || reg.IDs_Propiedades_Autorizadas || rawPayload.abogado_items) {
     rolDetectado = "ABOGADO";
   }
 
@@ -9502,7 +9529,7 @@ function normalizarPayloadMakeSiVienePlano(rawPayload) {
     codigo_inquilino: formatearCampoValor(
       reg["Autho-code-inquilino"] || reg["Auto-code-inquilino"] ||
       reg["Autho-code-propietario"] || reg["Auto-code-propietario"] ||
-      reg["Autho-code-abogado"] || ""
+      reg["Autho-code-abogado"] || reg.ID_AUTORIZ_LEGAL || reg.record_id || ""
     ),
     rol: rolDetectado,
     tabla_filtro: rolDetectado === "PROPIETARIO" ? "PROPERTY_PROPIETARIOS" : (rolDetectado === "ABOGADO" ? "PROPERTY_PROPIETARIOS_LEGAL_SERVICES" : "PROPERTY_INQUILINOS"),
@@ -9517,7 +9544,7 @@ function normalizarPayloadMakeSiVienePlano(rawPayload) {
     idioma: window.sesionActiva.idioma || "es"
   };
 
- var rawProps = asegurarArrayDesdeMake(
+  var rawProps = asegurarArrayDesdeMake(
     rawPayload.cartera_inmuebles || rawPayload.cartera_propiedades || rawPayload.propiedades_propietario || rawPayload.propiedades ||
     reg.cartera_inmuebles || reg.cartera_propiedades || reg.propiedades_propietario || reg.propiedades || []
   );
@@ -9529,15 +9556,22 @@ function normalizarPayloadMakeSiVienePlano(rawPayload) {
   );
   window.RECIBOS_CARTERA = rawRecs.map(normalizarReciboDesdeMake);
   enriquecerDatosCarteraYLimpiarRecibosVacios();
+
   var incDesdeMake = normalizarIncidenciasDesdeMake(rawPayload, reg);
   if (incDesdeMake.length > 0) {
     window.INCIDENCIAS_LISTA = incDesdeMake;
   }
   actualizarAlertaTicketsPropietario();
+
   document.getElementById("login-section").style.display = "none";
   document.getElementById("portal-dashboard").style.display = "block";
   document.getElementById("main-layout").classList.add("fullscreen-mode");
   document.getElementById("badge-titular-activo").innerText = "✓ " + nombreTitular + " (" + rolDetectado + ")";
+
+  var elCodAutho = document.getElementById("val-codigo-autho");
+  if (elCodAutho) {
+    elCodAutho.innerText = window.sesionActiva.codigo_inquilino || "---";
+  }
 
   var tabProp = document.getElementById("btn-tab-propietaria");
   var lawyerBanner = document.getElementById("lawyer-executive-banner");
@@ -9560,15 +9594,59 @@ function normalizarPayloadMakeSiVienePlano(rawPayload) {
     if (lawyerBanner) lawyerBanner.style.display = "flex";
     if (btnPdfRes) btnPdfRes.style.display = "inline-flex";
 
-    window.PROPIEDADES_ABOGADO_IDS = parsearIdsPropiedadesAbogado(reg);
-    window.PROPIEDADES_ABOGADO_LISTA = parsearListaPropiedadesAbogado(reg);
+    var itemsAbg = asegurarArrayDesdeMake(rawPayload.abogado_items || rawPayload.inquilino_items || []);
+    var casosActivos = itemsAbg.filter(function(it) {
+      var f = it && it.fields ? it.fields : (it || {});
+      var est = String(formatearCampoValor(f.estado_acceso || f.Estado_Acceso || f.estado || "ACTIVO")).trim().toUpperCase();
+      return est !== "REVOCADO" && est !== "INACTIVO" && est !== "BAJA";
+    });
+    var fuenteCasos = casosActivos.length > 0 ? casosActivos : itemsAbg;
 
-    var primeraPropAbg = window.PROPIEDADES_ABOGADO_LISTA[0] || (window.CARTERA_PROPIEDADES[0] && window.CARTERA_PROPIEDADES[0].nombre_propiedad) || "";
+    var idsAcumulados = [];
+    var nombresAcumulados = [];
+    fuenteCasos.forEach(function(it) {
+      var f = it && it.fields ? it.fields : (it || {});
+      parsearIdsPropiedadesAbogado(f).forEach(function(idV) {
+        if (idsAcumulados.indexOf(idV) === -1) idsAcumulados.push(idV);
+      });
+      parsearListaPropiedadesAbogado(f).forEach(function(nomV) {
+        if (!nombresAcumulados.some(function(x) { return x.toUpperCase() === nomV.toUpperCase(); })) {
+          nombresAcumulados.push(nomV);
+        }
+      });
+    });
+
+    if (nombresAcumulados.length === 0) {
+      nombresAcumulados = parsearListaPropiedadesAbogado(reg);
+    }
+    if (idsAcumulados.length === 0) {
+      idsAcumulados = parsearIdsPropiedadesAbogado(reg);
+    }
+
+    window.PROPIEDADES_ABOGADO_IDS = idsAcumulados;
+    window.PROPIEDADES_ABOGADO_LISTA = nombresAcumulados;
+
+    // Si hay cartera cargada, acotar a las propiedades autorizadas activas
+    if (nombresAcumulados.length > 0 && window.CARTERA_PROPIEDADES.length > 0) {
+      var filtradasAbg = window.CARTERA_PROPIEDADES.filter(function(p) {
+        return nombresAcumulados.some(function(nom) {
+          return String(p.nombre_propiedad || "").trim().toUpperCase() === String(nom).trim().toUpperCase() ||
+                 (p.record_id && idsAcumulados.indexOf(String(p.record_id).trim()) !== -1);
+        });
+      });
+      if (filtradasAbg.length > 0) {
+        window.CARTERA_PROPIEDADES = filtradasAbg;
+      }
+    }
+
+    var primeraPropAbg = nombresAcumulados[0] || (window.CARTERA_PROPIEDADES[0] && window.CARTERA_PROPIEDADES[0].nombre_propiedad) || "";
     window.PROPIEDAD_ABOGADO_ACTIVA = primeraPropAbg;
+    window.sesionActiva.propiedad = nombresAcumulados.join(", ") || primeraPropAbg;
 
     if (primeraPropAbg) {
       if (!window.CARTERA_PROPIEDADES.some(function(p) { return p.nombre_propiedad.toUpperCase() === primeraPropAbg.toUpperCase(); })) {
         window.CARTERA_PROPIEDADES.push(normalizarPropiedadDesdeMake({
+          record_id: idsAcumulados[0] || "",
           PROPIEDAD: primeraPropAbg,
           INQUILINO: formatearCampoValor(reg.INQUILINO || "---"),
           "Dirección del Inmueble": formatearCampoValor(reg["Dirección del Inmueble"] || "---")
@@ -9579,8 +9657,10 @@ function normalizarPayloadMakeSiVienePlano(rawPayload) {
       document.getElementById("val-nombre").innerText = nombreTitular;
       document.getElementById("val-dni").innerText = dniBuscado;
       document.getElementById("val-propiedad").innerText = "Sin propiedades autorizadas vinculadas";
+      actualizarTarjetaSaldoVivoEnPantalla();
+      renderizarRecibosInquilino("", "");
     }
-      mostrarVistaInterna("residente");
+    mostrarVistaInterna("residente");
   } else {
     if (tabProp) tabProp.style.display = "none";
     if (lawyerBanner) lawyerBanner.style.display = "none";
@@ -9634,16 +9714,12 @@ function normalizarPayloadMakeSiVienePlano(rawPayload) {
       }
     }
 
-var elCodAutho = document.getElementById("val-codigo-autho");
-    if (elCodAutho) {
-      elCodAutho.innerText = window.sesionActiva.codigo_inquilino || "---";
-    }
     mostrarVistaInterna("residente");
   }
 
   if (!comprobarEstadoLegalUsuario(reg, rolDetectado)) return;
   actualizarVisibilidadSolvenciaPorRol();
-}
+} 
 
 function extraerPinEsperado(payload, reg) {
   var candidatos = [
