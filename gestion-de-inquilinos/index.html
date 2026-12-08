@@ -8629,51 +8629,6 @@ window.enviarAutorizacionAbogado = async function(e) {
   });
 };
 
-  btn.disabled = true;
-  btn.innerText = "Registrando credencial jurídica...";
-
-  if (window.MODO_DEMO_ACTIVO) {
-    if (msgOk) {
-      msgOk.innerHTML = "🎭 <strong>Modo Demo:</strong> Credencial jurídica para <strong>" + escaparHTML(nomAbg) + "</strong> (" + escaparHTML(dniAbg) + ") registrada con propiedades: <strong>" + escaparHTML(nombresArr.join(", ")) + "</strong> (IDs: <code>" + escaparHTML(idsArr.join(", ")) + "</code>).";
-      msgOk.style.display = "block";
-    }
-    btn.disabled = false;
-    btn.innerText = "⚖️ Solicitar / Asignar Abogado y Enviar Bienvenida →";
-    return;
-  }
-
-  var ipReg = await obtenerIpRealCliente();
-  fetch(URL_WEBHOOK_LEGAL_SERVICES, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      accion: "autorizar_abogado",
-      nombre_abogado: nomAbg,
-      "DNI-NIE-CIF": dniAbg,
-      dni_abogado: dniAbg,
-      email_abogado: emailAbg,
-      telefono_abogado: telAbg,
-      Lista_Propiedades_Autorizadas: nombresArr.join(", "),
-      IDs_Propiedades_Autorizadas: idsArr.join(", "),
-      estado_abogado: estadoAbg,
-      enviar_email_bienvenida: enviarMail,
-      dni_propietario: window.sesionActiva["DNI-NIE-CIF"] || "",
-      nombre_propietario: window.sesionActiva.nombre || "",
-      ip_registro: ipReg
-    })
-  })
-  .then(function() {
-    if (msgOk) {
-      msgOk.innerHTML = "✅ Autorización registrada en <code>PROPERTY_PROPIETARIOS_LEGAL_SERVICES</code> para <strong>" + escaparHTML(nomAbg) + "</strong> (IDs: <code>" + escaparHTML(idsArr.join(", ")) + "</code>).";
-      msgOk.style.display = "block";
-    }
-  })
-  .finally(function() {
-    btn.disabled = false;
-    btn.innerText = "⚖️ Solicitar / Asignar Abogado y Enviar Bienvenida →";
-  });
-};
-
 window.imprimirInformeEjecutivoAbogadoPDF = function() {
   var propFiltradaPanel = (window.filtroPropiedadMotorContable && window.filtroPropiedadMotorContable !== "TODAS")
     ? window.filtroPropiedadMotorContable
