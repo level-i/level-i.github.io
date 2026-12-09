@@ -863,6 +863,57 @@
     document.getElementById("com-id").value = generarIdComunidad();
     document.getElementById("com-fecha-corte").value = new Date().toISOString().split("T")[0];
     generarFilasEntidades();
+
+   // Auto-guardado de seguridad en el navegador para evitar pérdidas accidentales
+function guardarBorradorLocal() {
+  const borrador = {
+    modalidad: modalidadActual,
+    gestor: {
+      nombre: document.getElementById("gestor-nombre").value,
+      dni: document.getElementById("gestor-dni").value,
+      colegiado: document.getElementById("gestor-colegiado").value,
+      wa: document.getElementById("gestor-wa").value,
+      email: document.getElementById("gestor-email").value,
+      rol: document.getElementById("gestor-rol").value
+    },
+    comunidad: construirObjetoComunidadActual(),
+    lote: loteComunidades
+  };
+  localStorage.setItem("LEVEL_BORRADOR_ALTA_COMUNIDAD", JSON.stringify(borrador));
+}
+
+function restaurarBorradorLocal() {
+  const raw = localStorage.getItem("LEVEL_BORRADOR_ALTA_COMUNIDAD");
+  if (!raw) return;
+  try {
+    const b = JSON.parse(raw);
+    if (b.gestor) {
+      document.getElementById("gestor-nombre").value = b.gestor.nombre || "";
+      document.getElementById("gestor-dni").value = b.gestor.dni || "";
+      document.getElementById("gestor-colegiado").value = b.gestor.colegiado || "";
+      document.getElementById("gestor-wa").value = b.gestor.wa || "";
+      document.getElementById("gestor-email").value = b.gestor.email || "";
+    }
+    if (b.comunidad && Array.isArray(b.comunidad.entidades) && b.comunidad.entidades.length > 0) {
+      document.getElementById("com-id").value = b.comunidad.id_comunidad || generarIdComunidad();
+      document.getElementById("com-nombre").value = b.comunidad.nombre_edificio || "";
+      document.getElementById("com-cif").value = b.comunidad.cif_comunidad || "";
+      document.getElementById("com-direccion").value = b.comunidad.direccion || "";
+      document.getElementById("com-cp").value = b.comunidad.cp || "";
+      document.getElementById("com-poblacion").value = b.comunidad.poblacion || "";
+      document.getElementById("com-saldo-banco").value = b.comunidad.saldo_bancario_inicial || 0;
+      document.getElementById("com-iban").value = b.comunidad.iban_comunidad || "";
+      document.getElementById("com-presidente").value = b.comunidad.presidente || "";
+      entidadesActuales = b.comunidad.entidades;
+      renderizarTablaEntidades();
+    }
+    if (Array.isArray(b.lote)) loteComunidades = b.lote;
+  } catch (e) {}
+}
+
+document.addEventListener("input", guardarBorradorLocal);
+document.addEventListener("change", guardarBorradorLocal);
+restaurarBorradorLocal(); 
   </script>
 </body>
 </html>
