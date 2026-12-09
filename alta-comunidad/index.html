@@ -33,7 +33,7 @@
       -webkit-font-smoothing: antialiased;
     }
 
-    .container { max-width: 1440px; margin: 0 auto; padding: 0 24px; }
+    .container { max-width: 1480px; margin: 0 auto; padding: 0 24px; }
 
     /* Header Oficial Level.immo */
     header {
@@ -180,7 +180,7 @@
 
     /* Tabla de Puesta al Día / División Horizontal */
     .table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 10px; }
-    table.ledger-table { width: 100%; border-collapse: collapse; font-size: 0.82rem; min-width: 1680px; }
+    table.ledger-table { width: 100%; border-collapse: collapse; font-size: 0.82rem; min-width: 1780px; }
     table.ledger-table th {
       background: var(--surface-elevated); color: var(--text-muted); text-align: left;
       padding: 10px 8px; font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.04em;
@@ -189,16 +189,36 @@
     table.ledger-table td {
       padding: 7px 6px; border-bottom: 1px solid var(--border); background: var(--bg); vertical-align: middle;
     }
+    table.ledger-table tfoot td {
+      padding: 10px 8px; background: var(--surface-elevated); border-top: 2px solid var(--gold);
+      font-weight: 800; font-size: 0.82rem; color: var(--text); white-space: nowrap;
+    }
     table.ledger-table input, table.ledger-table select {
       background: var(--surface); border: 1px solid var(--border); color: var(--text);
       padding: 7px 8px; border-radius: 6px; font-size: 0.8rem; width: 100%;
     }
     table.ledger-table input:focus, table.ledger-table select:focus { border-color: var(--emerald); outline: none; }
     .num-in { text-align: right; font-variant-numeric: tabular-nums; }
+    .tot-col { text-align: right; font-variant-numeric: tabular-nums; color: var(--gold); }
     .saldo-pill { display: inline-block; padding: 4px 8px; border-radius: 6px; font-weight: 700; font-size: 0.78rem; white-space: nowrap; }
     .saldo-deudor { background: var(--danger-soft); color: var(--danger); }
     .saldo-ok { background: var(--emerald-soft); color: var(--emerald); }
     .saldo-favor { background: var(--blue-soft); color: var(--blue); }
+
+    /* Listado General Estado de Cuentas del Edificio */
+    .edificio-list-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 10px; margin-bottom: 20px; }
+    table.edificio-table { width: 100%; border-collapse: collapse; font-size: 0.82rem; min-width: 1120px; }
+    table.edificio-table th {
+      background: var(--surface-elevated); color: var(--text-muted); text-align: left;
+      padding: 9px 10px; font-size: 0.72rem; text-transform: uppercase; border-bottom: 1px solid var(--border);
+    }
+    table.edificio-table td {
+      padding: 8px 10px; border-bottom: 1px solid var(--border); background: var(--bg);
+    }
+    table.edificio-table tfoot td {
+      padding: 10px; background: var(--surface-elevated); border-top: 2px solid var(--emerald);
+      font-weight: 800; color: var(--emerald);
+    }
 
     /* Cartera Multi-Finca en Cola */
     .queue-box {
@@ -269,7 +289,7 @@
       <span class="eyebrow" data-i18n="eyebrow">Entorno Privado de Pruebas · Comunidad Piloto Interna</span>
       <h1 data-i18n="title">Consola de Alta y Puesta al Día</h1>
       <p data-i18n="subtitle">
-        Espacio interno de trabajo para dar de alta comunidades (autogestión o multi-finca), cuadrar cuentas a cierre del ejercicio (<strong>31/12/2026</strong>) y emitir justificantes individuales por propietario antes de la votación para elegir presidente.
+        Espacio interno de trabajo para dar de alta comunidades (autogestión o multi-finca), cuadrar cuentas a cierre del ejercicio (<strong>31/12/2026</strong>), consultar el estado de cuentas propiedad por propiedad con sumatorios por columna y emitir justificantes individuales antes de elegir presidente.
       </p>
     </div>
 
@@ -303,7 +323,7 @@
       </div>
       <div class="step-pill" id="pill-4" onclick="irAPaso(4)">
         <span class="step-num">4</span>
-        <span>Justificantes y Activación</span>
+        <span>Estado Edificio y Justificantes</span>
       </div>
     </div>
 
@@ -471,14 +491,14 @@
       </div>
     </div>
 
-    <!-- PASO 3: TABLA INICIAL COMPLETA -->
+    <!-- PASO 3: TABLA INICIAL COMPLETA CON FILA DE SUMATORIOS POR COLUMNA -->
     <div class="panel" id="step-3" style="display:none;">
       <div class="panel-title">
         <span>Paso 3 · Tabla Inicial de Cuadre por Entidad y Propietario</span>
         <span style="font-size:0.78rem; color:var(--emerald);">Deuda = (Cuotas + Derrama 1 + Derrama 2) − (Aport. Previas + Cuotas Pagadas + Abonos D1 y D2)</span>
       </div>
       <p class="panel-sub">
-        La cuota de escalera de cada fila es <strong>editable o puede dejarse a 0,00 €</strong> (los locales no pagan cuota de escalera). Indica si cada propiedad es de <strong>Alquiler</strong> o <strong>Uso propio</strong>, su <strong>domicilio social / notificaciones</strong> (especialmente si no es residencia habitual) y las <strong>observaciones</strong> de cada propiedad.
+        La cuota de escalera de cada fila es <strong>editable o puede dejarse a 0,00 €</strong> (los locales no pagan cuota de escalera). Al final de la tabla tienes la fila de <strong>TOTALES POR COLUMNA</strong> abierta a cada columna económica.
       </p>
 
       <div style="display:flex; flex-wrap:wrap; gap:10px; align-items:flex-end; background:var(--surface-elevated); padding:14px 16px; border-radius:10px; border:1px solid var(--border); margin-bottom:12px;">
@@ -506,7 +526,7 @@
 
       <div class="summary-strip">
         <div class="sum-cell">
-          <div class="lbl">Suma Coeficiente Edificio</div>
+          <div class="lbl">Suma Coef. Edificio</div>
           <div class="val" id="lbl-suma-coef" style="color:var(--gold);">0,000%</div>
         </div>
         <div class="sum-cell">
@@ -534,46 +554,92 @@
               <th style="width:56px;">Ent.</th>
               <th style="width:88px;">Tipo</th>
               <th style="width:86px;">Puerta</th>
-              <th style="width:78px;">Coef. %</th>
+              <th style="width:82px;">Coef. Edif %</th>
+              <th style="width:82px;">Coef. Esc %</th>
               <th style="width:140px;">Propietario</th>
               <th style="width:105px;">DNI / CIF</th>
               <th style="width:100px;">WhatsApp</th>
               <th style="width:96px;">Régimen</th>
               <th style="width:155px;">Domicilio Social / Notif.</th>
-              <th style="width:92px;">Cuota Esc. (€)</th>
-              <th style="width:92px;">Cuotas Pag. (€)</th>
-              <th style="width:86px;">D1 Debe (€)</th>
-              <th style="width:86px;">D1 Abon. (€)</th>
-              <th style="width:86px;">D2 Debe (€)</th>
-              <th style="width:86px;">D2 Abon. (€)</th>
-              <th style="width:92px;">Aport. Prev. (€)</th>
+              <th style="width:94px;">Cuota Esc. (€)</th>
+              <th style="width:94px;">Cuotas Pag. (€)</th>
+              <th style="width:88px;">D1 Debe (€)</th>
+              <th style="width:88px;">D1 Abon. (€)</th>
+              <th style="width:88px;">D2 Debe (€)</th>
+              <th style="width:88px;">D2 Abon. (€)</th>
+              <th style="width:94px;">Aport. Prev. (€)</th>
               <th style="width:165px;">Observaciones Propiedad</th>
-              <th style="width:112px;">Saldo Cierre</th>
+              <th style="width:116px;">Saldo Cierre</th>
               <th style="width:100px;">Justificante</th>
               <th style="width:40px;"></th>
             </tr>
           </thead>
           <tbody id="tbody-ledger"></tbody>
+          <tfoot>
+            <tr>
+              <td colspan="3" style="color:var(--gold);">TOTALES EDIFICIO</td>
+              <td class="tot-col" id="foot-coef-edif">0,000%</td>
+              <td class="tot-col" id="foot-coef-esc">0,000%</td>
+              <td colspan="5" style="color:var(--text-muted); font-weight:600;">Sumatorio por columna económica:</td>
+              <td class="tot-col" id="foot-esc-debe">0,00 €</td>
+              <td class="tot-col" id="foot-esc-abon">0,00 €</td>
+              <td class="tot-col" id="foot-d1-debe">0,00 €</td>
+              <td class="tot-col" id="foot-d1-abon">0,00 €</td>
+              <td class="tot-col" id="foot-d2-debe">0,00 €</td>
+              <td class="tot-col" id="foot-d2-abon">0,00 €</td>
+              <td class="tot-col" id="foot-aport-prev">0,00 €</td>
+              <td style="color:var(--text-muted); font-weight:600;">Neto edificio:</td>
+              <td class="tot-col" id="foot-saldo-cierre" style="color:var(--emerald);">0,00 €</td>
+              <td colspan="2"></td>
+            </tr>
+          </tfoot>
         </table>
       </div>
 
       <div class="wizard-footer">
         <button type="button" class="btn btn-outline" onclick="irAPaso(2)">← Anterior</button>
-        <button type="button" class="btn btn-primary" onclick="irAPaso(4)">Siguiente: Justificantes y Activación →</button>
+        <button type="button" class="btn btn-primary" onclick="irAPaso(4)">Siguiente: Estado Edificio y Justificantes →</button>
       </div>
     </div>
 
-    <!-- PASO 4: JUSTIFICANTES UNO A UNO Y ACTIVACIÓN -->
+    <!-- PASO 4: LISTADO GENERAL DEL EDIFICIO + JUSTIFICANTES UNO A UNO + ACTIVACIÓN -->
     <div class="panel" id="step-4" style="display:none;">
       <div class="panel-title">
-        <span>Paso 4 · Verificación Final y Activación de la Comunidad</span>
+        <span>Paso 4 · Listado General del Edificio, Justificantes y Activación</span>
         <span class="mode-badge" id="badge-modo-final">MODO PILOTO INTERNO</span>
       </div>
       <p class="panel-sub">
-        Revisa el resumen del alta, emite el justificante individual de cada propietario antes de la reunión para elegir presidente y guarda o sincroniza los datos.
+        Revisa el resumen de la comunidad, el <strong>estado de cuentas propiedad por propiedad con su sumatorio total</strong> y emite los justificantes individuales antes de elegir presidente.
       </p>
 
       <div id="resumen-finca-actual" style="background:var(--bg); border:1px solid var(--border); border-radius:10px; padding:18px; margin-bottom:20px;"></div>
+
+      <!-- Listado General de Todo el Edificio (Propiedad por Propiedad + Total) -->
+      <div class="panel-title" style="font-size:1rem; margin-bottom:10px;">
+        <span>📋 Estado de Cuentas General del Edificio · Propiedad por Propiedad</span>
+        <button type="button" class="btn btn-outline btn-sm" onclick="imprimirEstadoEdificioA4()">🖨️ Imprimir Listado Edificio A4</button>
+      </div>
+      <div class="edificio-list-wrap">
+        <table class="edificio-table">
+          <thead>
+            <tr>
+              <th>Ent.</th>
+              <th>Tipo / Puerta</th>
+              <th>Propietario</th>
+              <th>Régimen</th>
+              <th style="text-align:right;">Cuota Esc.</th>
+              <th style="text-align:right;">Cuotas Pag.</th>
+              <th style="text-align:right;">Derrama 1 (D/H)</th>
+              <th style="text-align:right;">Derrama 2 (D/H)</th>
+              <th style="text-align:right;">Aport. Prev.</th>
+              <th style="text-align:right;">Saldo Cierre</th>
+              <th>Justificante</th>
+            </tr>
+          </thead>
+          <tbody id="tbody-estado-edificio"></tbody>
+          <tfoot id="tfoot-estado-edificio"></tfoot>
+        </table>
+      </div>
 
       <div id="lista-notificaciones-individuales" class="grid-2" style="margin-bottom:20px;"></div>
 
@@ -766,6 +832,7 @@
         tipo: tipo,
         plantaPuerta: tipo === "Local" ? "Local" : (index === 0 ? "Bajos 1ª" : `${Math.ceil(index / 2)}º ${index % 2 === 1 ? "1ª" : "2ª"}`),
         coefEdif: 0,
+        coefEsc: 0,
         propietario: "",
         dni: "",
         whatsapp: "",
@@ -818,6 +885,7 @@
           e.coefEdif = base;
           acumulado = +(acumulado + base).toFixed(3);
         }
+        e.coefEsc = e.tipo === "Local" ? 0 : e.coefEdif;
       });
       renderizarTablaEntidades();
       guardarBorradorLocal();
@@ -832,6 +900,7 @@
         if (valor === "Local") {
           e.escDebe = 0;
           e.escAbonado = 0;
+          e.coefEsc = 0;
           e.regimen = "Alquiler";
         } else {
           e.escDebe = cuotasViviendasIguales ? obtenerCuotaViviendaReferencia() : getCuotaEscaleraPorDefectoVivienda();
@@ -850,7 +919,7 @@
           recalcularTotalesEntidades();
           actualizarCeldaSaldoFila(idx);
         }
-      } else if (["coefEdif", "escAbonado", "d1Debe", "d1Abonado", "d2Debe", "d2Abonado", "aportPrevia"].includes(campo)) {
+      } else if (["coefEdif", "coefEsc", "escAbonado", "d1Debe", "d1Abonado", "d2Debe", "d2Abonado", "aportPrevia"].includes(campo)) {
         e[campo] = parseFloat(valor) || 0;
         recalcularTotalesEntidades();
         actualizarCeldaSaldoFila(idx);
@@ -875,27 +944,51 @@
     }
 
     function recalcularTotalesEntidades() {
-      const sumaCoef = entidadesActuales.reduce((acc, e) => acc + (parseFloat(e.coefEdif) || 0), 0);
-      let tDebe = 0, tHaber = 0, tPend = 0, deudores = 0;
+      let sumaCoefEdif = 0, sumaCoefEsc = 0;
+      let tEscDebe = 0, tEscAbon = 0;
+      let tD1Debe = 0, tD1Abon = 0;
+      let tD2Debe = 0, tD2Abon = 0;
+      let tAportPrev = 0, tDebe = 0, tHaber = 0, tPend = 0, deudores = 0;
 
       entidadesActuales.forEach(e => {
         const c = calcularEntidad(e);
+        sumaCoefEdif = +(sumaCoefEdif + (parseFloat(e.coefEdif) || 0)).toFixed(3);
+        sumaCoefEsc = +(sumaCoefEsc + (parseFloat(e.coefEsc) || 0)).toFixed(3);
+
+        tEscDebe = +(tEscDebe + c.escDebe).toFixed(2);
+        tEscAbon = +(tEscAbon + (parseFloat(e.escAbonado) || 0)).toFixed(2);
+        tD1Debe = +(tD1Debe + (parseFloat(e.d1Debe) || 0)).toFixed(2);
+        tD1Abon = +(tD1Abon + (parseFloat(e.d1Abonado) || 0)).toFixed(2);
+        tD2Debe = +(tD2Debe + (parseFloat(e.d2Debe) || 0)).toFixed(2);
+        tD2Abon = +(tD2Abon + (parseFloat(e.d2Abonado) || 0)).toFixed(2);
+        tAportPrev = +(tAportPrev + (parseFloat(e.aportPrevia) || 0)).toFixed(2);
+
         tDebe = +(tDebe + c.totalDebe).toFixed(2);
         tHaber = +(tHaber + c.totalRestado).toFixed(2);
-        if (c.saldoCierre > 0.005) {
-          tPend = +(tPend + c.saldoCierre).toFixed(2);
-          deudores++;
-        }
+        tPend = +(tPend + c.saldoCierre).toFixed(2);
+        if (c.saldoCierre > 0.005) deudores++;
       });
 
       const lblCoef = document.getElementById("lbl-suma-coef");
-      lblCoef.textContent = sumaCoef.toFixed(3) + "%";
-      lblCoef.style.color = Math.abs(sumaCoef - 100) < 0.005 ? "var(--emerald)" : (sumaCoef > 100 ? "var(--danger)" : "var(--gold)");
+      lblCoef.textContent = sumaCoefEdif.toFixed(3) + "%";
+      lblCoef.style.color = Math.abs(sumaCoefEdif - 100) < 0.005 ? "var(--emerald)" : (sumaCoefEdif > 100 ? "var(--danger)" : "var(--gold)");
 
       document.getElementById("sum-total-debe").textContent = fmtEur(tDebe);
       document.getElementById("sum-total-haber").textContent = fmtEur(tHaber);
       document.getElementById("sum-total-pendiente").textContent = fmtEur(tPend);
       document.getElementById("sum-deudores-count").textContent = String(deudores);
+
+      // Fila abierta de sumatorio total por cada columna económica en <tfoot>
+      document.getElementById("foot-coef-edif").textContent = sumaCoefEdif.toFixed(3) + "%";
+      document.getElementById("foot-coef-esc").textContent = sumaCoefEsc.toFixed(3) + "%";
+      document.getElementById("foot-esc-debe").textContent = fmtEur(tEscDebe);
+      document.getElementById("foot-esc-abon").textContent = fmtEur(tEscAbon);
+      document.getElementById("foot-d1-debe").textContent = fmtEur(tD1Debe);
+      document.getElementById("foot-d1-abon").textContent = fmtEur(tD1Abon);
+      document.getElementById("foot-d2-debe").textContent = fmtEur(tD2Debe);
+      document.getElementById("foot-d2-abon").textContent = fmtEur(tD2Abon);
+      document.getElementById("foot-aport-prev").textContent = fmtEur(tAportPrev);
+      document.getElementById("foot-saldo-cierre").textContent = fmtEur(tPend);
     }
 
     function renderizarTablaEntidades() {
@@ -918,6 +1011,7 @@
             </td>
             <td><input type="text" value="${e.plantaPuerta}" placeholder="1º 1ª" onchange="actualizarCampoEntidad(${idx}, 'plantaPuerta', this.value)" /></td>
             <td><input type="number" step="0.001" class="num-in" value="${e.coefEdif}" oninput="actualizarCampoEntidad(${idx}, 'coefEdif', this.value)" /></td>
+            <td><input type="number" step="0.001" class="num-in" value="${e.coefEsc ?? 0}" oninput="actualizarCampoEntidad(${idx}, 'coefEsc', this.value)" /></td>
             <td><input type="text" value="${e.propietario}" placeholder="Nombre propietario" onchange="actualizarCampoEntidad(${idx}, 'propietario', this.value)" /></td>
             <td><input type="text" value="${e.dni}" placeholder="DNI / CIF" onchange="actualizarCampoEntidad(${idx}, 'dni', this.value)" /></td>
             <td><input type="tel" value="${e.whatsapp}" placeholder="34600..." onchange="actualizarCampoEntidad(${idx}, 'whatsapp', this.value)" /></td>
@@ -948,10 +1042,10 @@
     function cargarCasoEjemploMancomunado() {
       const escBase = getCuotaEscaleraPorDefectoVivienda();
       entidadesActuales = [
-        { entidad: "001", tipo: "Vivienda", plantaPuerta: "1º 1ª", coefEdif: 28.000, propietario: "Dueño Pagador Íntegro", dni: "40111222A", whatsapp: "34600100001", regimen: "Uso propio", domicilioSocial: "", escDebe: escBase, escAbonado: escBase, d1Debe: 400, d1Abonado: 400, d2Debe: 300, d2Abonado: 300, aportPrevia: 0, observaciones: "Pagado íntegramente" },
-        { entidad: "002", tipo: "Vivienda", plantaPuerta: "1º 2ª", coefEdif: 24.000, propietario: "Dueño con Aporte Previo 1", dni: "40222333B", whatsapp: "34600100002", regimen: "Alquiler", domicilioSocial: "C/ Mayor 12, 12580 Vinaròs", escDebe: escBase, escAbonado: 0, d1Debe: 400, d1Abonado: 200, d2Debe: 300, d2Abonado: 0, aportPrevia: 600, observaciones: "Aportó 600 € antes de constitución" },
-        { entidad: "003", tipo: "Vivienda", plantaPuerta: "2º 1ª", coefEdif: 23.000, propietario: "Dueño con Aporte Previo 2", dni: "40333444C", whatsapp: "34600100003", regimen: "Uso propio", domicilioSocial: "Av. del País Valencià 45, 12580 Vinaròs", escDebe: escBase, escAbonado: 0, d1Debe: 400, d1Abonado: 0, d2Debe: 300, d2Abonado: 0, aportPrevia: 500, observaciones: "Aportó 500 € antes de constitución" },
-        { entidad: "004", tipo: "Local", plantaPuerta: "Local", coefEdif: 25.000, propietario: "Titular Local Comercial", dni: "B12345678", whatsapp: "34600100004", regimen: "Alquiler", domicilioSocial: "Pol. Industrial Sud 8, 43500 Tortosa", escDebe: 0, escAbonado: 0, d1Debe: 500, d1Abonado: 500, d2Debe: 400, d2Abonado: 200, aportPrevia: 0, observaciones: "Sin cuota escalera · Revisar parte luz/RC" }
+        { entidad: "001", tipo: "Vivienda", plantaPuerta: "1º 1ª", coefEdif: 28.000, coefEsc: 35.000, propietario: "Dueño Pagador Íntegro", dni: "40111222A", whatsapp: "34600100001", regimen: "Uso propio", domicilioSocial: "", escDebe: escBase, escAbonado: escBase, d1Debe: 400, d1Abonado: 400, d2Debe: 300, d2Abonado: 300, aportPrevia: 0, observaciones: "Pagado íntegramente" },
+        { entidad: "002", tipo: "Vivienda", plantaPuerta: "1º 2ª", coefEdif: 24.000, coefEsc: 33.000, propietario: "Dueño con Aporte Previo 1", dni: "40222333B", whatsapp: "34600100002", regimen: "Alquiler", domicilioSocial: "C/ Mayor 12, 12580 Vinaròs", escDebe: escBase, escAbonado: 0, d1Debe: 400, d1Abonado: 200, d2Debe: 300, d2Abonado: 0, aportPrevia: 600, observaciones: "Aportó 600 € antes de constitución" },
+        { entidad: "003", tipo: "Vivienda", plantaPuerta: "2º 1ª", coefEdif: 23.000, coefEsc: 32.000, propietario: "Dueño con Aporte Previo 2", dni: "40333444C", whatsapp: "34600100003", regimen: "Uso propio", domicilioSocial: "Av. del País Valencià 45, 12580 Vinaròs", escDebe: escBase, escAbonado: 0, d1Debe: 400, d1Abonado: 0, d2Debe: 300, d2Abonado: 0, aportPrevia: 500, observaciones: "Aportó 500 € antes de constitución" },
+        { entidad: "004", tipo: "Local", plantaPuerta: "Local", coefEdif: 25.000, coefEsc: 0.000, propietario: "Titular Local Comercial", dni: "B12345678", whatsapp: "34600100004", regimen: "Alquiler", domicilioSocial: "Pol. Industrial Sud 8, 43500 Tortosa", escDebe: 0, escAbonado: 0, d1Debe: 500, d1Abonado: 500, d2Debe: 400, d2Abonado: 200, aportPrevia: 0, observaciones: "Sin cuota escalera · Revisar parte luz/RC" }
       ];
       renderizarTablaEntidades();
       guardarBorradorLocal();
@@ -975,6 +1069,7 @@
         `Fecha de cierre: ${fechaCierre}`,
         `Propietario/a: ${e.propietario || "Propietario/a"} (${e.dni || "—"})`,
         `Entidad: ${e.entidad} (${e.tipo} · ${e.plantaPuerta}) · Régimen: ${e.regimen}`,
+        `Coeficiente Edificio: ${Number(e.coefEdif || 0).toFixed(3)}% · Coeficiente Escalera: ${Number(e.coefEsc || 0).toFixed(3)}%`,
         e.domicilioSocial ? `Domicilio social / notificaciones: ${e.domicilioSocial}` : null,
         e.observaciones ? `Observaciones: ${e.observaciones}` : null,
         ``,
@@ -1082,6 +1177,55 @@
         </div>
       `;
 
+      // Listado general de todo el edificio propiedad por propiedad + total
+      let tEsc = 0, tEscPag = 0, tD1D = 0, tD1H = 0, tD2D = 0, tD2H = 0, tPrev = 0, tSal = 0;
+      document.getElementById("tbody-estado-edificio").innerHTML = entidadesActuales.map((e, idx) => {
+        const c = calcularEntidad(e);
+        tEsc = +(tEsc + c.escDebe).toFixed(2);
+        tEscPag = +(tEscPag + (parseFloat(e.escAbonado) || 0)).toFixed(2);
+        tD1D = +(tD1D + (parseFloat(e.d1Debe) || 0)).toFixed(2);
+        tD1H = +(tD1H + (parseFloat(e.d1Abonado) || 0)).toFixed(2);
+        tD2D = +(tD2D + (parseFloat(e.d2Debe) || 0)).toFixed(2);
+        tD2H = +(tD2H + (parseFloat(e.d2Abonado) || 0)).toFixed(2);
+        tPrev = +(tPrev + (parseFloat(e.aportPrevia) || 0)).toFixed(2);
+        tSal = +(tSal + c.saldoCierre).toFixed(2);
+
+        const saldoTxt = c.saldoCierre > 0.005
+          ? `<span class="saldo-pill saldo-deudor">Debe ${fmtEur(c.saldoCierre)}</span>`
+          : (c.saldoCierre < -0.005
+              ? `<span class="saldo-pill saldo-favor">A favor ${fmtEur(Math.abs(c.saldoCierre))}</span>`
+              : `<span class="saldo-pill saldo-ok">0,00 €</span>`);
+
+        return `
+          <tr>
+            <td><strong>${e.entidad}</strong></td>
+            <td>${e.tipo} · ${e.plantaPuerta}</td>
+            <td>${e.propietario || "—"}</td>
+            <td>${e.regimen}</td>
+            <td class="num-in">${fmtEur(c.escDebe)}</td>
+            <td class="num-in">${fmtEur(e.escAbonado)}</td>
+            <td class="num-in">${fmtEur(e.d1Debe)} / ${fmtEur(e.d1Abonado)}</td>
+            <td class="num-in">${fmtEur(e.d2Debe)} / ${fmtEur(e.d2Abonado)}</td>
+            <td class="num-in">${fmtEur(e.aportPrevia)}</td>
+            <td class="num-in">${saldoTxt}</td>
+            <td><button type="button" class="btn btn-outline btn-sm" onclick="abrirModalNotificar(${idx})">✉️ Justif.</button></td>
+          </tr>
+        `;
+      }).join("");
+
+      document.getElementById("tfoot-estado-edificio").innerHTML = `
+        <tr>
+          <td colspan="4">TOTAL EDIFICIO (${entidadesActuales.length} entidades)</td>
+          <td class="num-in">${fmtEur(tEsc)}</td>
+          <td class="num-in">${fmtEur(tEscPag)}</td>
+          <td class="num-in">${fmtEur(tD1D)} / ${fmtEur(tD1H)}</td>
+          <td class="num-in">${fmtEur(tD2D)} / ${fmtEur(tD2H)}</td>
+          <td class="num-in">${fmtEur(tPrev)}</td>
+          <td class="num-in">${fmtEur(tSal)}</td>
+          <td></td>
+        </tr>
+      `;
+
       document.getElementById("lista-notificaciones-individuales").innerHTML = entidadesActuales.map((e, idx) => {
         const c = calcularEntidad(e);
         const badge = c.saldoCierre > 0.005
@@ -1104,6 +1248,44 @@
       }).join("");
 
       renderizarColaFincas();
+    }
+
+    function imprimirEstadoEdificioA4() {
+      const actual = construirObjetoComunidadActual();
+      const filasHtml = actual.entidades.map(e => `
+        <tr>
+          <td>${e.entidad}</td>
+          <td>${e.tipo} · ${e.plantaPuerta}</td>
+          <td>${e.propietario || "—"}</td>
+          <td>${e.regimen}</td>
+          <td style="text-align:right;">${fmtEur(e.escDebe)}</td>
+          <td style="text-align:right;">${fmtEur(e.escAbonado)}</td>
+          <td style="text-align:right;">${fmtEur(e.d1Debe)} / ${fmtEur(e.d1Abonado)}</td>
+          <td style="text-align:right;">${fmtEur(e.d2Debe)} / ${fmtEur(e.d2Abonado)}</td>
+          <td style="text-align:right;">${fmtEur(e.aportPrevia)}</td>
+          <td style="text-align:right;"><strong>${fmtEur(e.saldoCierre)}</strong></td>
+        </tr>
+      `).join("");
+
+      const totSaldo = actual.entidades.reduce((a, b) => a + (Number(b.saldoCierre) || 0), 0);
+      const w = window.open("", "_blank", "width=980,height=800");
+      if (!w) return;
+      w.document.open();
+      w.document.write(`
+        <!DOCTYPE html><html lang="es"><head><meta charset="UTF-8"><title>Estado de Cuentas · ${actual.nombre_edificio}</title>
+        <style>body{font-family:Helvetica,Arial,sans-serif;padding:24px;color:#0f172a;font-size:12px;} table{width:100%;border-collapse:collapse;margin-top:14px;} th,td{border:1px solid #cbd5e1;padding:6px 8px;} th{background:#f1f5f9;text-align:left;} tfoot td{background:#f8fafc;font-weight:bold;}</style></head>
+        <body>
+          <h2>Estado de Cuentas General · ${actual.nombre_edificio} (${actual.id_comunidad})</h2>
+          <div>Fecha de Corte: ${actual.fecha_corte} · Saldo bancario ${Number(actual.saldo_bancario_inicial || 0).toFixed(2)}€</div>
+          <table>
+            <thead><tr><th>Ent.</th><th>Tipo / Puerta</th><th>Propietario</th><th>Régimen</th><th>Cuota Esc.</th><th>Cuotas Pag.</th><th>D1 (D/H)</th><th>D2 (D/H)</th><th>Aport. Prev.</th><th>Saldo Cierre</th></tr></thead>
+            <tbody>${filasHtml}</tbody>
+            <tfoot><tr><td colspan="9">TOTAL SALDO CIERRE EDIFICIO</td><td style="text-align:right;">${fmtEur(totSaldo)}</td></tr></tfoot>
+          </table>
+          <script>window.print();<\/script>
+        </body></html>
+      `);
+      w.document.close();
     }
 
     function guardarYPrepararOtraFinca() {
@@ -1143,8 +1325,8 @@
       const todas = obtenerTodasLasComunidadesAActivar();
       const headers = [
         "ID_COMUNIDAD", "NOMBRE_EDIFICIO", "NORMATIVA", "FECHA_CORTE", "SALDO_BANCO",
-        "ENTIDAD", "TIPO", "PLANTA_PUERTA", "COEF_EDIFICIO", "PROPIETARIO", "DNI_NIF",
-        "WHATSAPP", "REGIMEN", "DOMICILIO_SOCIAL_NOTIF",
+        "ENTIDAD", "TIPO", "PLANTA_PUERTA", "COEF_EDIFICIO", "COEF_ESCALERA",
+        "PROPIETARIO", "DNI_NIF", "WHATSAPP", "REGIMEN", "DOMICILIO_SOCIAL_NOTIF",
         "CUOTA_ESCALERA_DEBE", "CUOTAS_PAGADAS", "DERRAMA1_DEBE", "DERRAMA1_ABONADO",
         "DERRAMA2_DEBE", "DERRAMA2_ABONADO", "APORTACION_PREVIA_CONSTITUCION",
         "TOTAL_DEBE", "TOTAL_RESTADO", "DEUDA_SALDO_CIERRE", "OBSERVACIONES"
@@ -1154,8 +1336,8 @@
         c.entidades.forEach(e => {
           rows.push([
             c.id_comunidad, c.nombre_edificio, c.normativa, c.fecha_corte, c.saldo_bancario_inicial,
-            e.entidad, e.tipo, e.plantaPuerta, e.coefEdif, e.propietario, e.dni,
-            e.whatsapp, e.regimen, e.domicilioSocial || "",
+            e.entidad, e.tipo, e.plantaPuerta, e.coefEdif, e.coefEsc ?? 0,
+            e.propietario, e.dni, e.whatsapp, e.regimen, e.domicilioSocial || "",
             e.escDebe, e.escAbonado, e.d1Debe, e.d1Abonado, e.d2Debe, e.d2Abonado, e.aportPrevia,
             e.totalDebe, e.totalRestado, e.saldoCierre, e.observaciones || ""
           ].map(v => String(v ?? "").replace(/;/g, ",")).join(";"));
