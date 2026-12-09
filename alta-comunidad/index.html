@@ -1,1 +1,868 @@
+<!DOCTYPE html>
+<html lang="es" id="html-root">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Level.immo · Consola de Alta de Comunidades (Autogestión y Multi-Finca)</title>
+  <style>
+    :root {
+      --bg: #080b10;
+      --surface: #0f141d;
+      --surface-elevated: #161d2a;
+      --border: #222c3d;
+      --border-hover: #384863;
+      --text: #f3f4f6;
+      --text-muted: #94a3b8;
+      --gold: #d4af37;
+      --gold-soft: rgba(212, 175, 55, 0.12);
+      --emerald: #10b981;
+      --emerald-soft: rgba(16, 185, 129, 0.14);
+      --blue: #38bdf8;
+      --blue-soft: rgba(56, 189, 248, 0.12);
+      --danger: #f87171;
+      --danger-soft: rgba(248, 113, 113, 0.14);
+      --radius: 12px;
+    }
 
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .container { max-width: 1180px; margin: 0 auto; padding: 0 24px; }
+
+    /* Header Oficial Level.immo */
+    header {
+      position: sticky; top: 0; z-index: 50;
+      background: rgba(8, 11, 16, 0.92);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+    }
+    .nav-inner {
+      display: flex; align-items: center; justify-content: space-between;
+      min-height: 74px; gap: 14px; flex-wrap: wrap; padding: 10px 0;
+    }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .brand-logo {
+      display: inline-flex; align-items: baseline; color: #ffffff; text-decoration: none;
+    }
+    .l-letter { font-size: 32px; font-weight: 900; line-height: 1; }
+    .brand-dot {
+      display: inline-block; width: 9px; height: 9px;
+      background-color: var(--emerald); border-radius: 50%;
+      margin: 0 6px 0 2px; box-shadow: 0 0 10px rgba(16, 185, 129, 0.6);
+    }
+    .logo-text { font-size: 22px; font-weight: 700; letter-spacing: 0.5px; }
+    .brand span.tag {
+      font-size: 0.72rem; font-weight: 700; color: var(--gold);
+      background: var(--gold-soft); border: 1px solid rgba(212, 175, 55, 0.35);
+      padding: 4px 10px; border-radius: 999px; letter-spacing: 0.05em;
+    }
+    .nav-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .lang-select {
+      background: var(--surface); color: var(--text); border: 1px solid var(--border);
+      padding: 8px 12px; border-radius: 8px; font-size: 0.85rem; font-weight: 600; cursor: pointer;
+    }
+
+    /* Botones */
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      padding: 11px 20px; border-radius: 8px; font-weight: 600; font-size: 0.92rem;
+      text-decoration: none; cursor: pointer; transition: all 0.2s ease; border: 1px solid transparent;
+    }
+    .btn-sm { padding: 8px 14px; font-size: 0.84rem; }
+    .btn-primary { background: var(--gold); color: #090c10; }
+    .btn-primary:hover { background: #e2be46; }
+    .btn-emerald { background: var(--emerald); color: #042f2e; font-weight: 700; }
+    .btn-emerald:hover { background: #059669; color: #fff; }
+    .btn-outline { background: transparent; color: var(--text); border-color: var(--border); }
+    .btn-outline:hover { border-color: var(--text-muted); background: var(--surface); }
+    .btn-danger-outline { background: var(--danger-soft); color: var(--danger); border-color: rgba(248, 113, 113, 0.35); }
+
+    /* Hero de Consola */
+    .wizard-header {
+      padding: 36px 0 28px;
+      border-bottom: 1px solid var(--border);
+    }
+    .eyebrow {
+      display: inline-block; font-size: 0.76rem; font-weight: 700; letter-spacing: 0.08em;
+      text-transform: uppercase; color: var(--gold); margin-bottom: 8px;
+    }
+    h1 { font-size: clamp(1.7rem, 3.2vw, 2.35rem); font-weight: 800; letter-spacing: -0.02em; margin-bottom: 8px; }
+    .wizard-header p { color: var(--text-muted); max-width: 780px; font-size: 0.98rem; }
+
+    /* Selector de Modalidad (1 Finca vs Multi-Finca) */
+    .mode-grid {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin: 28px 0;
+    }
+    @media (max-width: 760px) { .mode-grid { grid-template-columns: 1fr; } }
+    .mode-card {
+      background: var(--surface); border: 2px solid var(--border);
+      border-radius: var(--radius); padding: 22px; cursor: pointer;
+      transition: all 0.2s ease; display: flex; flex-direction: column; gap: 8px;
+    }
+    .mode-card:hover { border-color: var(--border-hover); }
+    .mode-card.active {
+      border-color: var(--gold);
+      background: linear-gradient(180deg, rgba(212, 175, 55, 0.08) 0%, var(--surface) 100%);
+    }
+    .mode-badge {
+      width: fit-content; font-size: 0.74rem; font-weight: 700; text-transform: uppercase;
+      padding: 3px 10px; border-radius: 999px; background: var(--surface-elevated); color: var(--text-muted);
+    }
+    .mode-card.active .mode-badge { background: var(--gold); color: #080b10; }
+    .mode-card h3 { font-size: 1.15rem; }
+    .mode-card p { font-size: 0.88rem; color: var(--text-muted); }
+
+    /* Barra de Pasos */
+    .stepper {
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 26px;
+    }
+    @media (max-width: 760px) { .stepper { grid-template-columns: 1fr 1fr; } }
+    .step-pill {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 10px;
+      padding: 12px 14px; font-size: 0.84rem; color: var(--text-muted);
+      display: flex; align-items: center; gap: 10px; cursor: pointer;
+    }
+    .step-pill.active { border-color: var(--emerald); color: var(--text); background: var(--surface-elevated); }
+    .step-pill.done { border-color: rgba(16, 185, 129, 0.4); color: var(--emerald); }
+    .step-num {
+      width: 24px; height: 24px; border-radius: 50%; background: var(--bg);
+      border: 1px solid var(--border); display: inline-flex; align-items: center;
+      justify-content: center; font-weight: 800; font-size: 0.78rem; flex-shrink: 0;
+    }
+    .step-pill.active .step-num { background: var(--emerald); color: #042f2e; border-color: var(--emerald); }
+
+    /* Paneles de Formulario */
+    .panel {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 28px; margin-bottom: 24px;
+    }
+    .panel-title {
+      font-size: 1.2rem; font-weight: 750; margin-bottom: 6px;
+      display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px;
+    }
+    .panel-sub { font-size: 0.9rem; color: var(--text-muted); margin-bottom: 22px; }
+
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+    @media (max-width: 820px) { .grid-3, .grid-4 { grid-template-columns: 1fr 1fr; } }
+    @media (max-width: 580px) { .grid-2, .grid-3, .grid-4 { grid-template-columns: 1fr; } }
+
+    .field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 16px; }
+    .field label { font-size: 0.84rem; font-weight: 600; color: var(--text); }
+    .field input, .field select {
+      background: var(--bg); border: 1px solid var(--border); color: var(--text);
+      padding: 11px 13px; border-radius: 8px; font-size: 0.92rem; outline: none; width: 100%;
+    }
+    .field input:focus, .field select:focus { border-color: var(--gold); }
+    .field small { font-size: 0.76rem; color: var(--text-muted); }
+
+    /* Tabla Dinámica División Horizontal */
+    .coef-bar {
+      background: var(--bg); border: 1px solid var(--border); border-radius: 10px;
+      padding: 14px 18px; display: flex; justify-content: space-between; align-items: center;
+      flex-wrap: wrap; gap: 12px; margin-bottom: 16px;
+    }
+    .coef-meter { font-size: 0.95rem; font-weight: 700; }
+    .coef-ok { color: var(--emerald); }
+    .coef-warn { color: var(--gold); }
+    .coef-err { color: var(--danger); }
+
+    .table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 10px; }
+    table.div-table { width: 100%; border-collapse: collapse; font-size: 0.86rem; min-width: 880px; }
+    table.div-table th {
+      background: var(--surface-elevated); color: var(--text-muted); text-align: left;
+      padding: 10px 10px; font-size: 0.74rem; text-transform: uppercase; letter-spacing: 0.04em;
+      border-bottom: 1px solid var(--border);
+    }
+    table.div-table td {
+      padding: 8px 8px; border-bottom: 1px solid var(--border); background: var(--bg);
+    }
+    table.div-table input, table.div-table select {
+      background: var(--surface); border: 1px solid var(--border); color: var(--text);
+      padding: 7px 9px; border-radius: 6px; font-size: 0.84rem; width: 100%;
+    }
+    table.div-table input:focus { border-color: var(--emerald); outline: none; }
+
+    /* Cartera Multi-Finca en Cola */
+    .queue-box {
+      background: var(--surface-elevated); border: 1px solid var(--border);
+      border-radius: 10px; padding: 18px; margin-bottom: 20px;
+    }
+    .queue-item {
+      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;
+      padding: 10px 12px; background: var(--bg); border: 1px solid var(--border);
+      border-radius: 8px; margin-top: 8px; font-size: 0.88rem;
+    }
+
+    .wizard-footer {
+      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;
+      margin-top: 22px; padding-top: 18px; border-top: 1px solid var(--border);
+    }
+
+    .status-banner {
+      display: none; padding: 18px 20px; border-radius: 10px; margin-top: 18px; font-size: 0.92rem;
+    }
+    .status-banner.ok { background: var(--emerald-soft); border: 1px solid var(--emerald); color: var(--text); }
+    .status-banner.err { background: var(--danger-soft); border: 1px solid var(--danger); color: var(--danger); }
+
+    footer { padding: 36px 0; text-align: center; font-size: 0.82rem; color: var(--text-muted); border-top: 1px solid var(--border); margin-top: 40px; }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="container nav-inner">
+      <div class="brand">
+        <a href="https://app.level-i.com/comunidades-de-propietarios" class="brand-logo" translate="no">
+          <span class="l-letter">L</span><span class="brand-dot"></span><span class="logo-text">Level.immo</span>
+        </a>
+        <span class="tag">ALTA DE COMUNIDADES</span>
+      </div>
+      <div class="nav-actions">
+        <select id="lang-selector" class="lang-select" onchange="cambiarIdioma(this.value)" translate="no">
+          <option value="es">🇪🇸 Español</option>
+          <option value="ca">🟨 Català</option>
+          <option value="en">🇬🇧 English</option>
+          <option value="fr">🇫🇷 Français</option>
+          <option value="de">🇩🇪 Deutsch</option>
+        </select>
+        <a href="https://app.level-i.com/gestion-de-comunidades" class="btn btn-outline btn-sm">
+          🏛️ Ir a Consola de Gestión
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <div class="wizard-header">
+      <span class="eyebrow" data-i18n="eyebrow">Aprovisionamiento Multi-Tenant · Cierre Cero Contable</span>
+      <h1 data-i18n="title">Alta y Activación de Comunidades de Propietarios</h1>
+      <p data-i18n="subtitle">
+        Configura en minutos tanto una comunidad individual en régimen de autogestión como múltiples fincas vinculadas a un Administrador Profesional o Despacho.
+      </p>
+    </div>
+
+    <!-- SELECTOR DE MODALIDAD -->
+    <div class="mode-grid">
+      <div class="mode-card active" id="mode-auto" onclick="seleccionarModalidad('AUTOGESTION')">
+        <span class="mode-badge">Modalidad 1 · Finca Única</span>
+        <h3>🏠 Comunidad Autogestionada (Presidente / Vecinos)</h3>
+        <p>Ideal para comunidades sin administrador externo que desean llevar sus cuentas, cuotas, incidencias y juntas virtuales con orden y respaldo legal.</p>
+      </div>
+      <div class="mode-card" id="mode-pro" onclick="seleccionarModalidad('PROFESIONAL')">
+        <span class="mode-badge">Modalidad 2 · Multi-Finca Ilimitada</span>
+        <h3>🏢 Administrador de Fincas / Despacho (1 a 100+ fincas)</h3>
+        <p>Vincula tu perfil profesional una sola vez y da de alta tantas comunidades como necesites en lote o una a una bajo tu mismo Cockpit.</p>
+      </div>
+    </div>
+
+    <!-- INDICADOR DE PASOS -->
+    <div class="stepper">
+      <div class="step-pill active" id="pill-1" onclick="irAPaso(1)">
+        <span class="step-num">1</span>
+        <span>Gestor / Responsable</span>
+      </div>
+      <div class="step-pill" id="pill-2" onclick="irAPaso(2)">
+        <span class="step-num">2</span>
+        <span>Datos de la Finca y Banco</span>
+      </div>
+      <div class="step-pill" id="pill-3" onclick="irAPaso(3)">
+        <span class="step-num">3</span>
+        <span>División Horizontal y Saldos</span>
+      </div>
+      <div class="step-pill" id="pill-4" onclick="irAPaso(4)">
+        <span class="step-num">4</span>
+        <span>Revisión y Activación</span>
+      </div>
+    </div>
+
+    <!-- ======================================================================
+         PASO 1: GESTOR / ADMINISTRADOR / RESPONSABLE DEL ALTA
+         ====================================================================== -->
+    <div class="panel" id="step-1">
+      <div class="panel-title">
+        <span id="step1-heading">Paso 1 · Datos del Responsable de Autogestión</span>
+        <span style="font-size:0.78rem; color:var(--emerald);">Tabla: <code>i-Comunidades_GESTORES</code></span>
+      </div>
+      <p class="panel-sub" id="step1-desc">
+        Este usuario recibirá el acceso principal mediante su DNI/NIE/CIF y PIN temporal de WhatsApp para administrar la finca.
+      </p>
+
+      <div class="grid-3">
+        <div class="field">
+          <label for="gestor-nombre">Nombre y Apellidos o Razón Social *</label>
+          <input type="text" id="gestor-nombre" placeholder="Ej. Joan · LEVEL PUNTO IMMO 24365 SLU" required />
+        </div>
+        <div class="field">
+          <label for="gestor-dni">DNI / NIE / CIF (Clave de Acceso) *</label>
+          <input type="text" id="gestor-dni" placeholder="Ej. B26745430" required />
+        </div>
+        <div class="field">
+          <label for="gestor-colegiado" id="lbl-colegiado">Cargo en la Comunidad</label>
+          <input type="text" id="gestor-colegiado" placeholder="Ej. Presidente / Secretario" />
+        </div>
+      </div>
+
+      <div class="grid-3">
+        <div class="field">
+          <label for="gestor-wa">Móvil con WhatsApp (para PIN 4 cifras) *</label>
+          <input type="tel" id="gestor-wa" placeholder="Ej. 34600123456" required />
+        </div>
+        <div class="field">
+          <label for="gestor-email">Correo Electrónico *</label>
+          <input type="email" id="gestor-email" placeholder="administracion@dominio.com" required />
+        </div>
+        <div class="field">
+          <label for="gestor-rol">Rol Asignado en Plataforma</label>
+          <select id="gestor-rol">
+            <option value="ADMIN_AUTOGESTION">Presidente / Administrador Autogestión</option>
+            <option value="ADMIN_COLEGIADO">Administrador de Fincas Colegiado</option>
+            <option value="DESPACHO_MULTI">Despacho / Gestoría Multi-Usuario</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="wizard-footer">
+        <span style="font-size:0.82rem; color:var(--text-muted);">Los datos del gestor se mantienen si das de alta varias comunidades seguidas.</span>
+        <button type="button" class="btn btn-primary" onclick="irAPaso(2)">Siguiente: Datos de la Comunidad →</button>
+      </div>
+    </div>
+
+    <!-- ======================================================================
+         PASO 2: DATOS DE LA COMUNIDAD Y FECHA DE CORTE CONTABLE
+         ====================================================================== -->
+    <div class="panel" id="step-2" style="display:none;">
+      <div class="panel-title">
+        <span>Paso 2 · Identificación de la Comunidad y Parámetros Económicos</span>
+        <span style="font-size:0.78rem; color:var(--emerald);">Tabla: <code>i-Comunidades_COMUNIDADES</code></span>
+      </div>
+      <p class="panel-sub">
+        Define la normativa aplicable, el IBAN exclusivo de la comunidad y la <strong>Fecha de Corte</strong> con su saldo bancario real para arrancar sin descuadres.
+      </p>
+
+      <div class="grid-3">
+        <div class="field">
+          <label for="com-id">ID Único de Comunidad (Automático)</label>
+          <input type="text" id="com-id" readonly style="color:var(--gold); font-weight:700;" />
+        </div>
+        <div class="field">
+          <label for="com-nombre">Nombre Oficial del Edificio / Comunidad *</label>
+          <input type="text" id="com-nombre" placeholder="Ej. C.P. Passeig de Gràcia 84" required />
+        </div>
+        <div class="field">
+          <label for="com-cif">CIF de la Comunidad (Opcional ahora)</label>
+          <input type="text" id="com-cif" placeholder="Ej. H65123456" />
+        </div>
+      </div>
+
+      <div class="grid-4">
+        <div class="field" style="grid-column: span 2;">
+          <label for="com-direccion">Dirección Completa *</label>
+          <input type="text" id="com-direccion" placeholder="Ej. Passeig de Gràcia, 84" required />
+        </div>
+        <div class="field">
+          <label for="com-cp">Código Postal *</label>
+          <input type="text" id="com-cp" placeholder="08008" required />
+        </div>
+        <div class="field">
+          <label for="com-poblacion">Población / Provincia *</label>
+          <input type="text" id="com-poblacion" placeholder="Barcelona (Barcelona)" required />
+        </div>
+      </div>
+
+      <div class="grid-4">
+        <div class="field">
+          <label for="com-normativa">Normativa Legal *</label>
+          <select id="com-normativa">
+            <option value="CCCat">CCCat (Libro V · Cataluña)</option>
+            <option value="LPH">LPH (Ley Propiedad Horizontal)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="com-fecha-corte">Fecha de Corte Contable *</label>
+          <input type="date" id="com-fecha-corte" />
+        </div>
+        <div class="field">
+          <label for="com-saldo-banco">Saldo Bancario Inicial (€) *</label>
+          <input type="number" step="0.01" id="com-saldo-banco" value="0.00" />
+        </div>
+        <div class="field">
+          <label for="com-dia-remesa">Día Remesa Cuota / Vencimiento</label>
+          <select id="com-dia-remesa">
+            <option value="1_5">Día 1 remesa · 5 días vencimiento</option>
+            <option value="1_10">Día 1 remesa · 10 días vencimiento</option>
+            <option value="5_10">Día 5 remesa · 10 días vencimiento</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="grid-3">
+        <div class="field">
+          <label for="com-iban">IBAN Bancario de la Comunidad *</label>
+          <input type="text" id="com-iban" placeholder="ES00 0000 0000 0000 0000 0000" />
+        </div>
+        <div class="field">
+          <label for="com-presidente">Nombre del Presidente/a Actual</label>
+          <input type="text" id="com-presidente" placeholder="Ej. Anna Torres Prat" />
+        </div>
+        <div class="field">
+          <label for="com-fin-cargo">Fin Mandato Presidencia</label>
+          <input type="date" id="com-fin-cargo" />
+        </div>
+      </div>
+
+      <div class="wizard-footer">
+        <button type="button" class="btn btn-outline" onclick="irAPaso(1)">← Anterior</button>
+        <button type="button" class="btn btn-primary" onclick="irAPaso(3)">Siguiente: División Horizontal y Vecinos →</button>
+      </div>
+    </div>
+
+    <!-- ======================================================================
+         PASO 3: DIVISIÓN HORIZONTAL, COEFICIENTES Y SALDOS INICIALES
+         ====================================================================== -->
+    <div class="panel" id="step-3" style="display:none;">
+      <div class="panel-title">
+        <span>Paso 3 · División Horizontal, Coeficientes y Saldos por Entidad</span>
+        <span style="font-size:0.78rem; color:var(--emerald);">Tablas: <code>DIV HOR</code> + <code>PROPIETARIOS</code> + <code>BALANCE PROPIEDAD</code></span>
+      </div>
+      <p class="panel-sub">
+        Genera automáticamente las entidades (<code>001</code>, <code>002</code>...) o añade filas. El sistema verifica que el coeficiente total del edificio sume <strong>100,000%</strong>.
+      </p>
+
+      <!-- Generador rápido de entidades -->
+      <div style="display:flex; flex-wrap:wrap; gap:10px; align-items:flex-end; background:var(--surface-elevated); padding:16px; border-radius:10px; border:1px solid var(--border); margin-bottom:16px;">
+        <div class="field" style="margin-bottom:0; width:170px;">
+          <label for="gen-num-entidades">Nº total de entidades</label>
+          <input type="number" id="gen-num-entidades" min="1" max="250" value="6" />
+        </div>
+        <button type="button" class="btn btn-outline btn-sm" onclick="generarFilasEntidades()">
+          ⚡ Generar Filas Automáticas
+        </button>
+        <button type="button" class="btn btn-outline btn-sm" onclick="repartirCoeficientesIguales()">
+          ⚖️ Repartir Coeficientes a Partes Iguales
+        </button>
+        <button type="button" class="btn btn-emerald btn-sm" onclick="agregarFilaEntidad()">
+          + Añadir 1 Entidad
+        </button>
+      </div>
+
+      <!-- Barra de verificación de cuadre -->
+      <div class="coef-bar">
+        <div class="coef-meter">
+          Suma Coeficiente Edificio: <span id="lbl-suma-coef" class="coef-warn">0,000%</span>
+          <span id="lbl-estado-coef" style="font-size:0.8rem; margin-left:8px; color:var(--text-muted);">(Debe sumar 100,000%)</span>
+        </div>
+        <div style="font-size:0.86rem; color:var(--text-muted);">
+          Deuda Inicial Total Cargada: <strong id="lbl-suma-deuda" style="color:var(--danger);">0,00 €</strong>
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table class="div-table">
+          <thead>
+            <tr>
+              <th style="width:72px;">Entidad</th>
+              <th style="width:110px;">Tipo</th>
+              <th style="width:115px;">Planta-Puerta</th>
+              <th style="width:105px;">Coef. Edif %</th>
+              <th style="width:105px;">Coef. Esc %</th>
+              <th style="width:190px;">Propietario (Nombre)</th>
+              <th style="width:120px;">DNI / CIF</th>
+              <th style="width:125px;">WhatsApp PIN</th>
+              <th style="width:110px;">Saldo Ini (€)</th>
+              <th style="width:46px;"></th>
+            </tr>
+          </thead>
+          <tbody id="tbody-entidades"></tbody>
+        </table>
+      </div>
+
+      <div class="wizard-footer">
+        <button type="button" class="btn btn-outline" onclick="irAPaso(2)">← Anterior</button>
+        <button type="button" class="btn btn-primary" onclick="irAPaso(4)">Siguiente: Revisar y Activar →</button>
+      </div>
+    </div>
+
+    <!-- ======================================================================
+         PASO 4: REVISIÓN, COLA MULTI-FINCA Y ACTIVACIÓN EN LARK / MAKE
+         ====================================================================== -->
+    <div class="panel" id="step-4" style="display:none;">
+      <div class="panel-title">
+        <span>Paso 4 · Verificación Final y Activación de la Comunidad</span>
+        <span class="tag" id="badge-modo-final" style="background:var(--gold-soft); color:var(--gold); padding:4px 10px; border-radius:999px; font-size:0.75rem;">MODO AUTOGESTIÓN</span>
+      </div>
+      <p class="panel-sub">
+        Revisa el resumen del alta. Si eres Administrador Profesional, puedes añadir esta comunidad a tu lote de activación y cargar la siguiente finca sin volver a escribir tus datos de despacho.
+      </p>
+
+      <div id="resumen-finca-actual" style="background:var(--bg); border:1px solid var(--border); border-radius:10px; padding:18px; margin-bottom:20px;"></div>
+
+      <!-- Cola Multi-Finca (visible especialmente en Modo Profesional) -->
+      <div class="queue-box" id="box-cola-multifinca">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+          <div>
+            <strong style="color:var(--gold);">🏢 Lote de Comunidades Preparadas para Activar (<span id="count-cola">0</span>)</strong>
+            <div style="font-size:0.82rem; color:var(--text-muted);">Permite dar de alta decenas o cientos de comunidades bajo el mismo Administrador Profesional.</div>
+          </div>
+          <button type="button" class="btn btn-outline btn-sm" onclick="guardarYPrepararOtraFinca()">
+            ➕ Guardar esta finca en el lote y añadir otra comunidad
+          </button>
+        </div>
+        <div id="lista-cola-fincas"></div>
+      </div>
+
+      <div style="display:flex; flex-wrap:wrap; gap:12px; justify-content:flex-end;">
+        <button type="button" class="btn btn-outline" onclick="descargarPaqueteCSV()">
+          📥 Descargar Tablas en CSV (Importación Directa Lark)
+        </button>
+        <button type="button" id="btn-activar-todo" class="btn btn-emerald" onclick="activarComunidadesEnPlataforma()">
+          🚀 Activar Comunidad(es) y Sincronizar con Lark / Make →
+        </button>
+      </div>
+
+      <div id="status-activacion" class="status-banner"></div>
+
+      <div class="wizard-footer">
+        <button type="button" class="btn btn-outline" onclick="irAPaso(3)">← Volver a División Horizontal</button>
+        <a href="https://app.level-i.com/gestion-de-comunidades" class="btn btn-outline btn-sm">Ir a Consola de Gestión →</a>
+      </div>
+    </div>
+  </main>
+
+  <footer>
+    <div class="container">
+      <strong>app.level-i.com</strong> · © 2026 Level.immo · LEVEL PUNTO IMMO 24365 SLU · API 4173 · AICAT 14200
+    </div>
+  </footer>
+
+  <script>
+    // URL del Webhook de Make que recibirá el JSON completo para crear registros en Lark Base
+    const WEBHOOK_ALTA_COMUNIDAD = "PEGA_AQUI_TU_WEBHOOK_ALTA_COMUNIDAD";
+
+    let modalidadActual = "AUTOGESTION";
+    let pasoActual = 1;
+    let entidadesActuales = [];
+    let loteComunidades = [];
+
+    function generarIdComunidad() {
+      const rand = Math.floor(1000 + Math.random() * 9000);
+      return `COM-${new Date().getFullYear()}-${rand}`;
+    }
+
+    function seleccionarModalidad(modo) {
+      modalidadActual = modo;
+      document.getElementById("mode-auto").classList.toggle("active", modo === "AUTOGESTION");
+      document.getElementById("mode-pro").classList.toggle("active", modo === "PROFESIONAL");
+
+      const heading = document.getElementById("step1-heading");
+      const desc = document.getElementById("step1-desc");
+      const lblCol = document.getElementById("lbl-colegiado");
+      const selRol = document.getElementById("gestor-rol");
+      const badgeFinal = document.getElementById("badge-modo-final");
+
+      if (modo === "PROFESIONAL") {
+        heading.textContent = "Paso 1 · Datos del Administrador de Fincas / Despacho Profesional";
+        desc.textContent = "Registra tus datos profesionales una única vez. Podrás dar de alta múltiples comunidades en lote vinculadas a tu DNI/CIF.";
+        lblCol.textContent = "Nº Colegiado / Despacho";
+        selRol.value = "ADMIN_COLEGIADO";
+        badgeFinal.textContent = "MODO ADMINISTRADOR MULTI-FINCA";
+      } else {
+        heading.textContent = "Paso 1 · Datos del Responsable de Autogestión";
+        desc.textContent = "Este usuario recibirá el acceso principal mediante su DNI/NIE/CIF y PIN temporal de WhatsApp para administrar su finca.";
+        lblCol.textContent = "Cargo en la Comunidad";
+        selRol.value = "ADMIN_AUTOGESTION";
+        badgeFinal.textContent = "MODO AUTOGESTIÓN (1 FINCA)";
+      }
+    }
+
+    function irAPaso(num) {
+      pasoActual = num;
+      [1, 2, 3, 4].forEach(n => {
+        document.getElementById(`step-${n}`).style.display = n === num ? "block" : "none";
+        const pill = document.getElementById(`pill-${n}`);
+        pill.classList.toggle("active", n === num);
+        pill.classList.toggle("done", n < num);
+      });
+      if (num === 4) renderizarResumenPaso4();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    // Gestión de División Horizontal (Paso 3)
+    function crearObjetoEntidad(index) {
+      const numStr = String(index + 1).padStart(3, "0");
+      return {
+        entidad: numStr,
+        tipo: "Vivienda",
+        plantaPuerta: index === 0 ? "Bajos 1ª" : `${Math.ceil(index / 2)}º ${index % 2 === 1 ? "1ª" : "2ª"}`,
+        coefEdif: 0,
+        coefEsc: 0,
+        propietario: "",
+        dni: "",
+        whatsapp: "",
+        saldoInicial: 0
+      };
+    }
+
+    function generarFilasEntidades() {
+      const total = Math.max(1, Math.min(250, parseInt(document.getElementById("gen-num-entidades").value, 10) || 6));
+      entidadesActuales = [];
+      for (let i = 0; i < total; i++) {
+        entidadesActuales.push(crearObjetoEntidad(i));
+      }
+      renderizarTablaEntidades();
+    }
+
+    function agregarFilaEntidad() {
+      entidadesActuales.push(crearObjetoEntidad(entidadesActuales.length));
+      renderizarTablaEntidades();
+    }
+
+    function eliminarFilaEntidad(idx) {
+      if (entidadesActuales.length <= 1) return;
+      entidadesActuales.splice(idx, 1);
+      entidadesActuales.forEach((e, i) => { e.entidad = String(i + 1).padStart(3, "0"); });
+      renderizarTablaEntidades();
+    }
+
+    function repartirCoeficientesIguales() {
+      const n = entidadesActuales.length;
+      if (n === 0) return;
+      const base = +(100 / n).toFixed(3);
+      let acumulado = 0;
+      entidadesActuales.forEach((e, i) => {
+        if (i === n - 1) {
+          e.coefEdif = +(100 - acumulado).toFixed(3);
+        } else {
+          e.coefEdif = base;
+          acumulado = +(acumulado + base).toFixed(3);
+        }
+        e.coefEsc = e.coefEdif;
+      });
+      renderizarTablaEntidades();
+    }
+
+    function actualizarCampoEntidad(idx, campo, valor) {
+      if (!entidadesActuales[idx]) return;
+      if (campo === "coefEdif" || campo === "coefEsc" || campo === "saldoInicial") {
+        entidadesActuales[idx][campo] = parseFloat(valor) || 0;
+      } else {
+        entidadesActuales[idx][campo] = valor;
+      }
+      recalcularTotalesEntidades();
+    }
+
+    function recalcularTotalesEntidades() {
+      const sumaCoef = entidadesActuales.reduce((acc, e) => acc + (parseFloat(e.coefEdif) || 0), 0);
+      const sumaDeuda = entidadesActuales.reduce((acc, e) => acc + ((parseFloat(e.saldoInicial) || 0) > 0 ? parseFloat(e.saldoInicial) : 0), 0);
+
+      const lblCoef = document.getElementById("lbl-suma-coef");
+      const lblEstado = document.getElementById("lbl-estado-coef");
+      lblCoef.textContent = sumaCoef.toFixed(3) + "%";
+
+      if (Math.abs(sumaCoef - 100) < 0.005) {
+        lblCoef.className = "coef-meter coef-ok";
+        lblEstado.textContent = "✓ Cuadre al 100,000% verificado";
+      } else if (sumaCoef > 100) {
+        lblCoef.className = "coef-meter coef-err";
+        lblEstado.textContent = `⚠️ Excede en +${(sumaCoef - 100).toFixed(3)}%`;
+      } else {
+        lblCoef.className = "coef-meter coef-warn";
+        lblEstado.textContent = `Falta ${(100 - sumaCoef).toFixed(3)}% para llegar a 100%`;
+      }
+
+      document.getElementById("lbl-suma-deuda").textContent = sumaDeuda.toLocaleString("es-ES", { minimumFractionDigits: 2 }) + " €";
+    }
+
+    function renderizarTablaEntidades() {
+      const tbody = document.getElementById("tbody-entidades");
+      tbody.innerHTML = entidadesActuales.map((e, idx) => `
+        <tr>
+          <td><input type="text" value="${e.entidad}" onchange="actualizarCampoEntidad(${idx}, 'entidad', this.value)" /></td>
+          <td>
+            <select onchange="actualizarCampoEntidad(${idx}, 'tipo', this.value)">
+              <option value="Vivienda" ${e.tipo === "Vivienda" ? "selected" : ""}>Vivienda</option>
+              <option value="Local" ${e.tipo === "Local" ? "selected" : ""}>Local</option>
+              <option value="Garaje" ${e.tipo === "Garaje" ? "selected" : ""}>Garaje</option>
+              <option value="Trastero" ${e.tipo === "Trastero" ? "selected" : ""}>Trastero</option>
+            </select>
+          </td>
+          <td><input type="text" value="${e.plantaPuerta}" placeholder="1º 1ª" onchange="actualizarCampoEntidad(${idx}, 'plantaPuerta', this.value)" /></td>
+          <td><input type="number" step="0.001" value="${e.coefEdif}" oninput="actualizarCampoEntidad(${idx}, 'coefEdif', this.value)" /></td>
+          <td><input type="number" step="0.001" value="${e.coefEsc}" oninput="actualizarCampoEntidad(${idx}, 'coefEsc', this.value)" /></td>
+          <td><input type="text" value="${e.propietario}" placeholder="Nombre y apellidos" onchange="actualizarCampoEntidad(${idx}, 'propietario', this.value)" /></td>
+          <td><input type="text" value="${e.dni}" placeholder="DNI / CIF" onchange="actualizarCampoEntidad(${idx}, 'dni', this.value)" /></td>
+          <td><input type="tel" value="${e.whatsapp}" placeholder="34600..." onchange="actualizarCampoEntidad(${idx}, 'whatsapp', this.value)" /></td>
+          <td><input type="number" step="0.01" value="${e.saldoInicial}" oninput="actualizarCampoEntidad(${idx}, 'saldoInicial', this.value)" /></td>
+          <td><button type="button" class="btn btn-danger-outline btn-sm" style="padding:5px 8px;" onclick="eliminarFilaEntidad(${idx})">✕</button></td>
+        </tr>
+      `).join("");
+      recalcularTotalesEntidades();
+    }
+
+    // Construcción del paquete de datos de la comunidad actual
+    function construirObjetoComunidadActual() {
+      const sumaCoef = entidadesActuales.reduce((acc, e) => acc + (parseFloat(e.coefEdif) || 0), 0);
+      return {
+        id_comunidad: document.getElementById("com-id").value.trim(),
+        nombre_edificio: document.getElementById("com-nombre").value.trim() || "Comunidad Sin Nombre",
+        cif_comunidad: document.getElementById("com-cif").value.trim().toUpperCase(),
+        direccion: document.getElementById("com-direccion").value.trim(),
+        cp: document.getElementById("com-cp").value.trim(),
+        poblacion: document.getElementById("com-poblacion").value.trim(),
+        normativa: document.getElementById("com-normativa").value,
+        fecha_corte: document.getElementById("com-fecha-corte").value,
+        saldo_bancario_inicial: parseFloat(document.getElementById("com-saldo-banco").value) || 0,
+        iban_comunidad: document.getElementById("com-iban").value.trim().toUpperCase(),
+        presidente: document.getElementById("com-presidente").value.trim(),
+        fin_cargo_presidente: document.getElementById("com-fin-cargo").value,
+        dia_remesa: document.getElementById("com-dia-remesa").value,
+        total_fincas: entidadesActuales.length,
+        suma_coeficientes_pct: +sumaCoef.toFixed(3),
+        entidades: JSON.parse(JSON.stringify(entidadesActuales))
+      };
+    }
+
+    function renderizarResumenPaso4() {
+      const actual = construirObjetoComunidadActual();
+      const box = document.getElementById("resumen-finca-actual");
+      box.innerHTML = `
+        <div style="display:flex; justify-content:space-between; flex-wrap:wrap; gap:10px; margin-bottom:10px;">
+          <strong style="font-size:1.05rem; color:var(--gold);">${actual.id_comunidad} · ${actual.nombre_edificio}</strong>
+          <span style="font-size:0.84rem; color:var(--emerald);">Normativa: ${actual.normativa} · ${actual.total_fincas} entidades (${actual.suma_coeficientes_pct}%)</span>
+        </div>
+        <div style="font-size:0.88rem; color:var(--text-muted);">
+          Dirección: <strong>${actual.direccion || "—"} (${actual.cp} ${actual.poblacion})</strong> ·
+          Fecha de Corte: <strong>${actual.fecha_corte || "Hoy"}</strong> ·
+          Saldo Bancario Inicial: <strong style="color:var(--text);">${actual.saldo_bancario_inicial.toFixed(2)} €</strong>
+        </div>
+      `;
+      renderizarColaFincas();
+    }
+
+    function guardarYPrepararOtraFinca() {
+      const actual = construirObjetoComunidadActual();
+      loteComunidades.push(actual);
+
+      // Reiniciar formulario para la siguiente finca manteniendo el Gestor del Paso 1
+      document.getElementById("com-id").value = generarIdComunidad();
+      document.getElementById("com-nombre").value = "";
+      document.getElementById("com-cif").value = "";
+      document.getElementById("com-direccion").value = "";
+      document.getElementById("com-saldo-banco").value = "0.00";
+      document.getElementById("com-iban").value = "";
+      document.getElementById("com-presidente").value = "";
+      generarFilasEntidades();
+      irAPaso(2);
+    }
+
+    function renderizarColaFincas() {
+      document.getElementById("count-cola").textContent = loteComunidades.length;
+      const lista = document.getElementById("lista-cola-fincas");
+      if (loteComunidades.length === 0) {
+        lista.innerHTML = `<div style="font-size:0.82rem; color:var(--text-muted); margin-top:8px;">Aún no hay fincas adicionales en cola (se activará la finca actual).</div>`;
+        return;
+      }
+      lista.innerHTML = loteComunidades.map((c, idx) => `
+        <div class="queue-item">
+          <span><strong>${idx + 1}. ${c.nombre_edificio}</strong> (${c.id_comunidad}) · ${c.total_fincas} entidades · Saldo ini: ${c.saldo_bancario_inicial.toFixed(2)} €</span>
+          <button type="button" class="btn btn-danger-outline btn-sm" style="padding:4px 8px;" onclick="loteComunidades.splice(${idx}, 1); renderizarColaFincas();">Quitar</button>
+        </div>
+      `).join("");
+    }
+
+    function obtenerTodasLasComunidadesAActivar() {
+      const actual = construirObjetoComunidadActual();
+      return [...loteComunidades, actual];
+    }
+
+    function descargarPaqueteCSV() {
+      const todas = obtenerTodasLasComunidadesAActivar();
+      const lineas = ["ID_COMUNIDAD;NOMBRE_EDIFICIO;NORMATIVA;FECHA_CORTE;SALDO_BANCO_INICIAL;ENTIDAD;TIPO;PLANTA_PUERTA;COEF_EDIFICIO;COEF_ESCALERA;PROPIETARIO;DNI_NIF;WHATSAPP;SALDO_INICIAL_ENTIDAD"];
+      todas.forEach(c => {
+        c.entidades.forEach(e => {
+          lineas.push([
+            c.id_comunidad, c.nombre_edificio, c.normativa, c.fecha_corte, c.saldo_bancario_inicial,
+            e.entidad, e.tipo, e.plantaPuerta, e.coefEdif, e.coefEsc, e.propietario, e.dni, e.whatsapp, e.saldoInicial
+          ].join(";"));
+        });
+      });
+      const blob = new Blob([lineas.join("\n")], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `Alta_Comunidades_Level_${new Date().toISOString().slice(0, 10)}.csv`;
+      a.click();
+    }
+
+    async function activarComunidadesEnPlataforma() {
+      const btn = document.getElementById("btn-activar-todo");
+      const banner = document.getElementById("status-activacion");
+      banner.style.display = "none";
+
+      const gestor = {
+        modalidad: modalidadActual,
+        nombre: document.getElementById("gestor-nombre").value.trim(),
+        dni_nie_cif: document.getElementById("gestor-dni").value.trim().toUpperCase(),
+        colegiado_cargo: document.getElementById("gestor-colegiado").value.trim(),
+        whatsapp: document.getElementById("gestor-wa").value.trim(),
+        email: document.getElementById("gestor-email").value.trim(),
+        rol: document.getElementById("gestor-rol").value
+      };
+
+      if (!gestor.nombre || !gestor.dni_nie_cif || !gestor.whatsapp) {
+        banner.className = "status-banner err";
+        banner.innerHTML = "⚠️ Completa los datos obligatorios del Gestor / Responsable en el Paso 1 antes de activar.";
+        banner.style.display = "block";
+        return;
+      }
+
+      const comunidades = obtenerTodasLasComunidadesAActivar();
+      const payload = {
+        accion: "alta_comunidades_multi_tenant",
+        fecha_alta_iso: new Date().toISOString(),
+        gestor: gestor,
+        total_comunidades_lote: comunidades.length,
+        comunidades: comunidades
+      };
+
+      btn.disabled = true;
+      btn.textContent = "Sincronizando estructuras y saldos...";
+
+      try {
+        if (WEBHOOK_ALTA_COMUNIDAD && WEBHOOK_ALTA_COMUNIDAD !== "PEGA_AQUI_TU_WEBHOOK_ALTA_COMUNIDAD") {
+          await fetch(WEBHOOK_ALTA_COMUNIDAD, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload)
+          });
+        }
+        banner.className = "status-banner ok";
+        banner.innerHTML = `
+          <strong>✅ ¡${comunidades.length} comunidad(es) preparada(s) y vinculada(s) a ${gestor.nombre} (${gestor.dni_nie_cif})!</strong><br/>
+          Se han estructurado las tablas <code>COMUNIDADES</code>, <code>GESTORES</code>, <code>DIV HOR</code>, <code>PROPIETARIOS</code> y <code>BALANCE PROPIEDAD</code> listas para operar en la consola.
+        `;
+        banner.style.display = "block";
+      } catch (err) {
+        banner.className = "status-banner err";
+        banner.innerHTML = "❌ Error de conexión al enviar los datos al webhook de Make.";
+        banner.style.display = "block";
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "🚀 Activar Comunidad(es) y Sincronizar con Lark / Make →";
+      }
+    }
+
+    // Inicialización al cargar
+    document.getElementById("com-id").value = generarIdComunidad();
+    document.getElementById("com-fecha-corte").value = new Date().toISOString().split("T")[0];
+    generarFilasEntidades();
+  </script>
+</body>
+</html>
