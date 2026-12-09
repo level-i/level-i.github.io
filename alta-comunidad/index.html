@@ -509,18 +509,18 @@
         <button type="button" class="btn btn-outline btn-sm" onclick="generarFilasEntidades()">⚡ Generar Filas</button>
         <button type="button" class="btn btn-outline btn-sm" onclick="repartirCoeficientesIguales()">⚖️ Repartir Coeficientes 100%</button>
         <button type="button" class="btn btn-emerald btn-sm" onclick="agregarFilaEntidad('Vivienda')">+ Insertar Vivienda</button>
-        <button type="button" class="btn btn-outline btn-sm" onclick="agregarFilaEntidad('Local')">+ Insertar Local</button>
+        <button type="button" class="btn btn-outline btn-sm" onclick="agregarFilaEntidad('Local')">+ Insertar Local (Escalera 0 €)</button>
         <button type="button" class="btn btn-outline btn-sm" onclick="cargarCasoEjemploMancomunado()">🧪 Cargar Caso Piloto</button>
       </div>
 
       <!-- Pregunta de cuotas iguales + autocompletado al insertar -->
       <div class="same-quota-row">
-        <input type="checkbox" id="chk-cuotas-iguales" onchange="onToggleCuotasIguales()" />
+        <input type="checkbox" id="chk-cuotas-iguales" checked onchange="onToggleCuotasIguales()" />
         <label for="chk-cuotas-iguales" style="cursor:pointer; font-weight:700; color:var(--text);">
-          Sincronizar cuota de escalera al editar una vivienda
+          ¿Todas las viviendas tienen la misma cuota de escalera?
         </label>
         <span style="color:var(--text-muted); font-size:0.82rem;">
-          Desactivado por defecto en la primera entrada para que cada casilla numérica sea libremente editable sin sobreescribir otras filas.
+          Si está marcado, al modificar la cuota de escalera de una vivienda o al insertar una nueva vivienda, se rellena automáticamente en todas las viviendas.
         </span>
       </div>
 
@@ -707,11 +707,11 @@
   </footer>
 
   <script>
-    const WEBHOOK_ALTA_COMUNIDAD = "https://hook.eu1.make.com/tu-identificador-aqui";
+    const WEBHOOK_ALTA_COMUNIDAD = "https://hook.eu1.make.com/lnjvn8tc21hvae34innyege0yxeyq9ng";
 
     let modalidadActual = "AUTOGESTION";
     let pasoActual = 1;
-    let cuotasViviendasIguales = false;
+    let cuotasViviendasIguales = true;
     let entidadesActuales = [];
     let loteComunidades = [];
 
@@ -897,8 +897,12 @@
       if (campo === "tipo") {
         e.tipo = valor;
         if (valor === "Local") {
+          e.escDebe = 0;
+          e.escAbonado = 0;
+          e.coefEsc = 0;
           e.regimen = "Alquiler";
         } else {
+          e.escDebe = cuotasViviendasIguales ? obtenerCuotaViviendaReferencia() : getCuotaEscaleraPorDefectoVivienda();
           e.regimen = "Uso propio";
         }
         renderizarTablaEntidades();
@@ -1039,7 +1043,7 @@
         { entidad: "001", tipo: "Vivienda", plantaPuerta: "1º 1ª", coefEdif: 28.000, coefEsc: 35.000, propietario: "Dueño Pagador Íntegro", dni: "40111222A", whatsapp: "34600100001", regimen: "Uso propio", domicilioSocial: "", escDebe: escBase, escAbonado: escBase, d1Debe: 400, d1Abonado: 400, d2Debe: 300, d2Abonado: 300, aportPrevia: 0, observaciones: "Pagado íntegramente" },
         { entidad: "002", tipo: "Vivienda", plantaPuerta: "1º 2ª", coefEdif: 24.000, coefEsc: 33.000, propietario: "Dueño con Aporte Previo 1", dni: "40222333B", whatsapp: "34600100002", regimen: "Alquiler", domicilioSocial: "C/ Mayor 12, 12580 Vinaròs", escDebe: escBase, escAbonado: 0, d1Debe: 400, d1Abonado: 200, d2Debe: 300, d2Abonado: 0, aportPrevia: 600, observaciones: "Aportó 600 € antes de constitución" },
         { entidad: "003", tipo: "Vivienda", plantaPuerta: "2º 1ª", coefEdif: 23.000, coefEsc: 32.000, propietario: "Dueño con Aporte Previo 2", dni: "40333444C", whatsapp: "34600100003", regimen: "Uso propio", domicilioSocial: "Av. del País Valencià 45, 12580 Vinaròs", escDebe: escBase, escAbonado: 0, d1Debe: 400, d1Abonado: 0, d2Debe: 300, d2Abonado: 0, aportPrevia: 500, observaciones: "Aportó 500 € antes de constitución" },
-        { entidad: "004", tipo: "Local", plantaPuerta: "Local", coefEdif: 25.000, coefEsc: 0.000, propietario: "Titular Local Comercial", dni: "B12345678", whatsapp: "34600100004", regimen: "Alquiler", domicilioSocial: "Pol. Industrial Sud 8, 43500 Tortosa", escDebe: 0, escAbonado: 0, d1Debe: 500, d1Abonado: 500, d2Debe: 400, d2Abonado: 200, aportPrevia: 0, observaciones: "Revisar parte luz/RC" }
+        { entidad: "004", tipo: "Local", plantaPuerta: "Local", coefEdif: 25.000, coefEsc: 0.000, propietario: "Titular Local Comercial", dni: "B12345678", whatsapp: "34600100004", regimen: "Alquiler", domicilioSocial: "Pol. Industrial Sud 8, 43500 Tortosa", escDebe: 0, escAbonado: 0, d1Debe: 500, d1Abonado: 500, d2Debe: 400, d2Abonado: 200, aportPrevia: 0, observaciones: "Sin cuota escalera · Revisar parte luz/RC" }
       ];
       renderizarTablaEntidades();
       guardarBorradorLocal();
@@ -1398,7 +1402,7 @@
       btn.textContent = "Sincronizando estructuras y saldos...";
 
       try {
-        if (WEBHOOK_ALTA_COMUNIDAD && WEBHOOK_ALTA_COMUNIDAD !== "https://hook.eu1.make.com/tu-identificador-aqui") {
+        if (WEBHOOK_ALTA_COMUNIDAD && WEBHOOK_ALTA_COMUNIDAD !== "PEGA_AQUI_TU_WEBHOOK_ALTA_COMUNIDAD") {
           await fetch(WEBHOOK_ALTA_COMUNIDAD, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
@@ -1408,7 +1412,7 @@
           banner.innerHTML = `<strong>✅ ¡${comunidades.length} comunidad(es) sincronizada(s) y guardada(s) en borrador local!</strong>`;
         } else {
           banner.className = "status-banner ok";
-          banner.innerHTML = `<strong>✅ Datos guardados de forma segura en el navegador (${comunidades.length} comunidad(es)).</strong> Recuerda sustituir el identificador de ejemplo de la URL del webhook cuando decidas enviar a Make.`;
+          banner.innerHTML = `<strong>✅ Datos guardados de forma segura en el navegador (${comunidades.length} comunidad(es)).</strong> El webhook de Make aún no está conectado; puedes descargar el CSV o JSON sin perder información.`;
         }
         banner.style.display = "block";
       } catch (err) {
