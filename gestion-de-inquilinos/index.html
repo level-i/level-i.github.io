@@ -7170,7 +7170,120 @@ window.guardarAvisoManualPropietario = async function(e) {
     btn.innerText = "📢 Publicar Aviso en Portal y Enviar WhatsApp →";
   });
 };
-  
+window.abrirModalNuevaIncidencia = function(idHiloResponder, canalOpcional) {
+  var modal = document.getElementById("modal-incidencia-chat");
+  if (!modal) return;
+  var inpHilo = document.getElementById("inc-id-hilo");
+  var inpCanal = document.getElementById("inc-canal");
+  var inpTit = document.getElementById("inc-titulo");
+  var inpMsg = document.getElementById("inc-mensaje");
+  var bannerResp = document.getElementById("inc-banner-respuesta");
+  var lblTicket = document.getElementById("inc-lbl-ticket-activo");
+  var msgExito = document.getElementById("msg-inc-exito");
+
+  if (msgExito) msgExito.style.display = "none";
+  if (inpMsg) inpMsg.value = "";
+  if (inpCanal) inpCanal.value = canalOpcional || "PROPIETARIO_INQUILINO";
+
+  if (idHiloResponder) {
+    var hilo = (window.INCIDENCIAS_LISTA || []).find(function(h) {
+      return String(h.id_hilo) === String(idHiloResponder);
+    });
+    if (inpHilo) inpHilo.value = idHiloResponder;
+    if (inpTit) {
+      inpTit.value = hilo ? hilo.titulo : "";
+      inpTit.readOnly = true;
+    }
+    if (bannerResp) bannerResp.style.display = "block";
+    if (lblTicket) lblTicket.innerText = idHiloResponder;
+  } else {
+    if (inpHilo) inpHilo.value = "";
+    if (inpTit) {
+      inpTit.value = "";
+      inpTit.readOnly = false;
+    }
+    if (bannerResp) bannerResp.style.display = "none";
+  }
+  modal.style.display = "flex";
+};
+
+function renderizarTarjetasHilosChat(listaHilos, permitirResponder) {
+  if (!listaHilos || listaHilos.length === 0) {
+    return '<div style="padding:12px; color:var(--text-muted); font-size:13px;">Sin asuntos o incidencias registradas en este filtro.</div>';
+  }
+  return listaHilos.map(function(h) {
+    var msgsHtml = (h.mensajes || []).map(function(m) {
+      return '<div class="incidencia-msg-bubble">' +
+        '<div style="display:flex; justify-content:space-between; font-size:11px; color:var(--text-muted); margin-bottom:3px;">' +
+          '<strong>' + escaparHTML(m.autor || "Usuario") + '</strong>' +
+          '<span>' + escaparHTML(m.fecha_hora || "") + (m.ip ? ' · IP: ' + escaparHTML(m.ip) : '') + '</span>' +
+        '</div>' +
+        '<div>' + escaparHTML(m.texto || "") + '</div>' +
+        (m.foto_url ? '<div style="margin-top:6px;"><img src="' + escaparHTML(m.foto_url) + '" style="max-width:140px; border-radius:6px; border:1px solid var(--border); cursor:pointer;" onclick="abrirFotoEnLightbox(this.src)"></div>' : '') +
+      '</div>';
+    }).join("");
+
+    return '<div class="incidencia-thread-card">' +
+      '<div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:6px;">' +
+        '<div><strong style="color:#fff;">' + escaparHTML(h.titulo || h.id_hilo) + '</strong> <span style="font-size:11px; color:var(--neon-cyan);">(' + escaparHTML(h.id_hilo) + (h.propiedad ? ' · ' + escaparHTML(h.propiedad) : '') + ')</span></div>' +
+        '<div style="display:flex; align-items:center; gap:6px;">' +
+          '<span class="badge badge-warning">' + escaparHTML(h.estado || "ABIERTO") + '</span>' +
+          (permitirResponder ? '<button type="button" class="btn-outline-sm" style="padding:4px 9px; font-size:11px; border-color:var(--emerald); color:var(--emerald);" onclick="abrirModalNuevaIncidencia(\'' + escaparHTML(h.id_hilo) + '\', \'' + escaparHTML(h.canal || "PROPIETARIO_INQUILINO") + '\')">↩️ Responder</button>' : '') +
+        '</div>' +
+      '</div>' +
+      msgsHtml +
+    '</div>';
+  }).join("");
+}
+
+window.renderizarHiloIncidenciasEnPantalla = function() {
+  var caja = document.getElementById("val-incidencias");
+  if (!caja) return;
+  var propAct = String((window.EXPEDIENTE_ACTUAL && window.EXPEDIENTE_ACTUAL.propiedad) || "").trim().toUpperCase();
+  var esAbogado = (window.sesionActiva && window.sesionActiva.rol === "ABOGADO");
+
+  var hilos = (window.INCIDENCIAS_LISTA || []).filter(function(h) {
+    var canalUp = String(h.canal || "").toUpperCase();
+    if (!esAbogado && canalUp === "PROPIETARIO_ABOGADO") return false;
+    if (!propAct || propAct === "---") return true;
+    var pHilo = String(h.propiedad || "").trim().toUpperCase();
+    return !pHilo || pHilo === propAct || pHilo.includes(propAct) || propAct.includes(pHilo);
+  });
+
+  caja.innerHTML = renderizarTarjetasHilosChat(hilos, true);
+};
+
+window.renderizarCentroConversacionesPropietario = function() {
+  var caja = document.getElementById("contenedor-conversaciones-propietario");
+  if (!caja) return;
+
+  var selProp = document.getElementById("select-propiedad-tickets-prop");
+  var selEst = document.getElementById("select-estado-tickets-prop");
+  var props = window.CARTERA_PROPIEDADES || [];
+
+  if (selProp) {
+    var prevVal = selProp.value || "TODAS";
+    selProp.innerHTML = '<option value="TODAS">🏢 Todas las propiedades</option>' +
+      props.map(function(p) {
+        return '<option value="' + escaparHTML(p.nombre_propiedad) + '">🏠 ' + escaparHTML(p.nombre_propiedad) + '</option>';
+      }).join("");
+    if (prevVal === "TODAS" || props.some(function(p) { return p.nombre_propiedad === prevVal; })) {
+      selProp.value = prevVal;
+    }
+  }
+
+  var filtroProp = selProp ? selProp.value : "TODAS";
+  var filtroEst = selEst ? selEst.value : "ABIERTO";
+
+  var hilos = (window.INCIDENCIAS_LISTA || []).filter(function(h) {
+    var okProp = (filtroProp === "TODAS") || (String(h.propiedad || "").toUpperCase() === String(filtroProp).toUpperCase());
+    var estUp = String(h.estado || "ABIERTO").toUpperCase();
+    var okEst = (filtroEst === "TODOS") || (filtroEst === "CERRADO" ? estUp === "CERRADO" : estUp !== "CERRADO");
+    return okProp && okEst;
+  });
+
+  caja.innerHTML = renderizarTarjetasHilosChat(hilos, true);
+};
 // ============================================================================
 // HILO HISTÓRICO DE INCIDENCIAS TIPO CHAT
 // ============================================================================
