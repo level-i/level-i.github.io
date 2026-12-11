@@ -1652,27 +1652,7 @@
               <div style="font-size:38px; opacity:0.35;">⚖️</div>
             </div>
           </div>
-          
-<!-- RELACIÓN DE CASOS AUTORIZADOS DEL ABOGADO (1 CLIC) -->
-<div id="lawyer-cases-panel" class="panel-box" style="display:none; border-color:var(--blue); margin-bottom:20px;">
-  <div class="panel-header" style="color:#93c5fd; margin-bottom:12px;">
-    <span>📂 RELACIÓN DE CASOS AUTORIZADOS (<span id="lawyer-cases-count">0</span>)</span>
-    <input type="text" id="input-buscar-casos-abogado" class="form-input" style="padding:6px 12px; font-size:12px; width:260px;" placeholder="🔍 Buscar finca, dueño o inquilino..." oninput="renderizarTablaCasosAbogado(this.value)">
-  </div>
-  <div style="overflow-x:auto;">
-    <table style="width:100%; border-collapse:collapse; font-size:13px;">
-      <thead>
-        <tr style="border-bottom:1px solid var(--border); color:var(--text-muted); text-align:left; font-size:11.5px; text-transform:uppercase;">
-          <th style="padding:9px 10px;">Propiedad / Inmueble</th>
-          <th style="padding:9px 10px;">Propietario</th>
-          <th style="padding:9px 10px;">Dirección / Inquilino</th>
-          <th style="padding:9px 10px; text-align:right;">Acción</th>
-        </tr>
-      </thead>
-      <tbody id="tbody-casos-abogado"></tbody>
-    </table>
-  </div>
-</div>
+
           <div style="padding:18px 22px; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:16px;">
             <div>
               <div style="font-size:15px; font-weight:800; color:#fff; display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
@@ -1691,6 +1671,27 @@
                 🖨️ Imprimir Informe Ejecutivo Judicial (PDF A4)
               </button>
             </div>
+          </div>
+        </div>
+
+        <!-- RELACIÓN DE CASOS AUTORIZADOS DEL ABOGADO (1 CLIC) -->
+        <div id="lawyer-cases-panel" class="panel-box" style="display:none; border-color:var(--blue); margin-bottom:20px;">
+          <div class="panel-header" style="color:#93c5fd; margin-bottom:12px;">
+            <span>📂 RELACIÓN DE CASOS AUTORIZADOS (<span id="lawyer-cases-count">0</span>)</span>
+            <input type="text" id="input-buscar-casos-abogado" class="form-input" style="padding:6px 12px; font-size:12px; width:260px;" placeholder="🔍 Buscar finca, dueño o inquilino..." oninput="renderizarTablaCasosAbogado(this.value)">
+          </div>
+          <div style="overflow-x:auto;">
+            <table style="width:100%; border-collapse:collapse; font-size:13px;">
+              <thead>
+                <tr style="border-bottom:1px solid var(--border); color:var(--text-muted); text-align:left; font-size:11.5px; text-transform:uppercase;">
+                  <th style="padding:9px 10px;">Propiedad / Inmueble</th>
+                  <th style="padding:9px 10px;">Propietario</th>
+                  <th style="padding:9px 10px;">Dirección / Inquilino</th>
+                  <th style="padding:9px 10px; text-align:right;">Acción</th>
+                </tr>
+              </thead>
+              <tbody id="tbody-casos-abogado"></tbody>
+            </table>
           </div>
         </div>
 
@@ -9517,103 +9518,7 @@ function normalizarPayloadMakeSiVienePlano(rawPayload) {
   return {};
 }
 
- function hidratarPortalDesdePayloadMake(rawPayload, dniBuscado) {
-  rawPayload = normalizarPayloadMakeSiVienePlano(rawPayload);
-  window.MODO_DEMO_ACTIVO = false;
-  var demoBanner = document.getElementById("demo-mode-banner");
-  if (demoBanner) demoBanner.style.display = "none";
-
-  var reg = extraerRegistroMake(rawPayload, dniBuscado);
-
-  // Priorizar siempre el rol explícito que llega desde Make
-  var rolRaw = String(rawPayload.rol || rawPayload.ROL || reg.rol || reg.ROL || reg.perfil || "").toUpperCase();
-  var rolDetectado = "INQUILINO";
-  if (rolRaw.includes("INQUILIN")) {
-    rolDetectado = "INQUILINO";
-  } else if (rolRaw.includes("ABOGAD") || rolRaw.includes("LEGAL")) {
-    rolDetectado = "ABOGADO";
-  } else if (rolRaw.includes("PROPIETAR")) {
-    rolDetectado = "PROPIETARIO";
-  } else if (reg.cartera_propiedades || reg.propiedades_propietario || rawPayload.cartera_propiedades) {
-    rolDetectado = "PROPIETARIO";
-  } else if (reg.Lista_Propiedades_Autorizadas || reg.IDs_Propiedades_Autorizadas || rawPayload.abogado_items) {
-    rolDetectado = "ABOGADO";
-  }
-
-  var nombreTitular = formatearCampoValor(
-    reg.Propietario || reg.nombre_propietario || reg.nombre_abogado || reg.Arrendatario || reg.INQUILINO || reg.nombre || dniBuscado
-  );
-  var nombrePila = obtenerNombreDePilaReal(reg) || nombreTitular.split(" ")[0];
-  var ibanProp = formatearCampoValor(reg["IBAN Bancario Propietario"] || reg["IBAN Bancario"] || reg.IBAN || reg.iban || "");
-
-  window.sesionActiva = {
-    "DNI-NIE-CIF": dniBuscado,
-    codigo_inquilino: formatearCampoValor(
-      reg["Autho-code-inquilino"] || reg["Auto-code-inquilino"] ||
-      reg["Autho-code-propietario"] || reg["Auto-code-propietario"] ||
-      reg["Autho-code-abogado"] || reg.ID_AUTORIZ_LEGAL || reg.record_id || ""
-    ),
-    rol: rolDetectado,
-    tabla_filtro: rolDetectado === "PROPIETARIO" ? "PROPERTY_PROPIETARIOS" : (rolDetectado === "ABOGADO" ? "PROPERTY_PROPIETARIOS_LEGAL_SERVICES" : "PROPERTY_INQUILINOS"),
-    propiedad: formatearCampoValor(reg.PROPIEDAD || reg.propiedad || reg.Lista_Propiedades_Autorizadas || ""),
-    nombre: nombreTitular,
-    nombre_pila: nombrePila,
-    iban_propietario: ibanProp,
-    telefono: formatearCampoValor(
-      reg.Teléfono || reg.Telefono || reg["Teléfono Móvil"] || reg["Teléfono WhatsApp"] ||
-      reg.telefono_propietario || reg.telefono || reg.WhatsApp || reg.Movil || ""
-    ),
-    idioma: window.sesionActiva.idioma || "es"
-  };
-
-  var rawProps = asegurarArrayDesdeMake(
-    rawPayload.cartera_inmuebles || rawPayload.cartera_propiedades || rawPayload.propiedades_propietario || rawPayload.propiedades ||
-    reg.cartera_inmuebles || reg.cartera_propiedades || reg.propiedades_propietario || reg.propiedades || []
-  );
-  window.CARTERA_PROPIEDADES = rawProps.map(normalizarPropiedadDesdeMake);
-
-  var rawRecs = asegurarArrayDesdeMake(
-    rawPayload.recibos || rawPayload.suministros_y_gastos || rawPayload.movimientos || rawPayload.recibos_lista ||
-    reg.recibos || reg.suministros_y_gastos || []
-  );
-  window.RECIBOS_CARTERA = rawRecs.map(normalizarReciboDesdeMake);
-  enriquecerDatosCarteraYLimpiarRecibosVacios();
-
-  var incDesdeMake = normalizarIncidenciasDesdeMake(rawPayload, reg);
-  if (incDesdeMake.length > 0) {
-    window.INCIDENCIAS_LISTA = incDesdeMake;
-  }
-  actualizarAlertaTicketsPropietario();
-
-  document.getElementById("login-section").style.display = "none";
-  document.getElementById("portal-dashboard").style.display = "block";
-  document.getElementById("main-layout").classList.add("fullscreen-mode");
-  document.getElementById("badge-titular-activo").innerText = "✓ " + nombreTitular + " (" + rolDetectado + ")";
-
-  var elCodAutho = document.getElementById("val-codigo-autho");
-  if (elCodAutho) {
-    elCodAutho.innerText = window.sesionActiva.codigo_inquilino || "---";
-  }
-
-  var tabProp = document.getElementById("btn-tab-propietaria");
-  var lawyerBanner = document.getElementById("lawyer-executive-banner");
-  var btnPdfRes = document.getElementById("btn-residente-pdf-abogado");
-
-  if (rolDetectado === "PROPIETARIO") {
-    if (tabProp) tabProp.style.display = "inline-block";
-    if (lawyerBanner) lawyerBanner.style.display = "none";
-    if (btnPdfRes) btnPdfRes.style.display = "none";
-    document.getElementById("owner-greeting-name").innerText = nombrePila;
-    var badgeIbanH = document.getElementById("badge-iban-propietario-header");
-    var lp = document.getElementById("lawyer-cases-panel");
-if (lp) lp.style.display = "none";
-    if (badgeIbanH) badgeIbanH.innerHTML = "🏦 IBAN: " + escaparHTML(ibanProp || "Sin configurar");
-    renderizarCarteraYRecibosPropietario();
-    if (window.CARTERA_PROPIEDADES[0]) {
-      cargarExpedientePropiedadEnVistaResidente(window.CARTERA_PROPIEDADES[0].nombre_propiedad);
-    }
-
-    window.renderizarTablaCasosAbogado = function(filtroTexto) {
+window.renderizarTablaCasosAbogado = function(filtroTexto) {
   var panel = document.getElementById("lawyer-cases-panel");
   var tbody = document.getElementById("tbody-casos-abogado");
   var countEl = document.getElementById("lawyer-cases-count");
@@ -9696,16 +9601,106 @@ window.abrirCasoAbogadoBajoDemanda = async function(nombrePropiedad) {
   actualizarTarjetaSaldoVivoEnPantalla();
   renderizarRecibosInquilino(p.nombre_propiedad, "");
 };
-    
+
+function hidratarPortalDesdePayloadMake(rawPayload, dniBuscado) {
+  rawPayload = normalizarPayloadMakeSiVienePlano(rawPayload);
+  window.MODO_DEMO_ACTIVO = false;
+  var demoBanner = document.getElementById("demo-mode-banner");
+  if (demoBanner) demoBanner.style.display = "none";
+
+  var reg = extraerRegistroMake(rawPayload, dniBuscado);
+
+  var rolRaw = String(rawPayload.rol || rawPayload.ROL || reg.rol || reg.ROL || reg.perfil || "").toUpperCase();
+  var rolDetectado = "INQUILINO";
+  if (rolRaw.includes("INQUILIN")) {
+    rolDetectado = "INQUILINO";
+  } else if (rolRaw.includes("ABOGAD") || rolRaw.includes("LEGAL")) {
+    rolDetectado = "ABOGADO";
+  } else if (rolRaw.includes("PROPIETAR")) {
+    rolDetectado = "PROPIETARIO";
+  } else if (reg.cartera_propiedades || reg.propiedades_propietario || rawPayload.cartera_propiedades) {
+    rolDetectado = "PROPIETARIO";
+  } else if (reg.Lista_Propiedades_Autorizadas || reg.IDs_Propiedades_Autorizadas || rawPayload.abogado_items) {
+    rolDetectado = "ABOGADO";
+  }
+
+  var nombreTitular = formatearCampoValor(
+    reg.Propietario || reg.nombre_propietario || reg.nombre_abogado || reg.Arrendatario || reg.INQUILINO || reg.nombre || dniBuscado
+  );
+  var nombrePila = obtenerNombreDePilaReal(reg) || nombreTitular.split(" ")[0];
+  var ibanProp = formatearCampoValor(reg["IBAN Bancario Propietario"] || reg["IBAN Bancario"] || reg.IBAN || reg.iban || "");
+
+  window.sesionActiva = {
+    "DNI-NIE-CIF": dniBuscado,
+    codigo_inquilino: formatearCampoValor(
+      reg["Autho-code-inquilino"] || reg["Auto-code-inquilino"] ||
+      reg["Autho-code-propietario"] || reg["Auto-code-propietario"] ||
+      reg["Autho-code-abogado"] || reg.ID_AUTORIZ_LEGAL || reg.record_id || ""
+    ),
+    rol: rolDetectado,
+    tabla_filtro: rolDetectado === "PROPIETARIO" ? "PROPERTY_PROPIETARIOS" : (rolDetectado === "ABOGADO" ? "PROPERTY_PROPIETARIOS_LEGAL_SERVICES" : "PROPERTY_INQUILINOS"),
+    propiedad: formatearCampoValor(reg.PROPIEDAD || reg.propiedad || reg.Lista_Propiedades_Autorizadas || ""),
+    nombre: nombreTitular,
+    nombre_pila: nombrePila,
+    iban_propietario: ibanProp,
+    telefono: formatearCampoValor(
+      reg.Teléfono || reg.Telefono || reg["Teléfono Móvil"] || reg["Teléfono WhatsApp"] ||
+      reg.telefono_propietario || reg.telefono || reg.WhatsApp || reg.Movil || ""
+    ),
+    idioma: window.sesionActiva.idioma || "es"
+  };
+
+  var rawProps = asegurarArrayDesdeMake(
+    rawPayload.cartera_inmuebles || rawPayload.cartera_propiedades || rawPayload.propiedades_propietario || rawPayload.propiedades ||
+    reg.cartera_inmuebles || reg.cartera_propiedades || reg.propiedades_propietario || reg.propiedades || []
+  );
+  window.CARTERA_PROPIEDADES = rawProps.map(normalizarPropiedadDesdeMake);
+
+  var rawRecs = asegurarArrayDesdeMake(
+    rawPayload.recibos || rawPayload.suministros_y_gastos || rawPayload.movimientos || rawPayload.recibos_lista ||
+    reg.recibos || reg.suministros_y_gastos || []
+  );
+  window.RECIBOS_CARTERA = rawRecs.map(normalizarReciboDesdeMake);
+  enriquecerDatosCarteraYLimpiarRecibosVacios();
+
+  var incDesdeMake = normalizarIncidenciasDesdeMake(rawPayload, reg);
+  if (incDesdeMake.length > 0) {
+    window.INCIDENCIAS_LISTA = incDesdeMake;
+  }
+  actualizarAlertaTicketsPropietario();
+
+  document.getElementById("login-section").style.display = "none";
+  document.getElementById("portal-dashboard").style.display = "block";
+  document.getElementById("main-layout").classList.add("fullscreen-mode");
+  document.getElementById("badge-titular-activo").innerText = "✓ " + nombreTitular + " (" + rolDetectado + ")";
+
+  var elCodAutho = document.getElementById("val-codigo-autho");
+  if (elCodAutho) {
+    elCodAutho.innerText = window.sesionActiva.codigo_inquilino || "---";
+  }
+
+  var tabProp = document.getElementById("btn-tab-propietaria");
+  var lawyerBanner = document.getElementById("lawyer-executive-banner");
+  var lawyerCasesPanel = document.getElementById("lawyer-cases-panel");
+  var btnPdfRes = document.getElementById("btn-residente-pdf-abogado");
+
+  if (rolDetectado === "PROPIETARIO") {
+    if (tabProp) tabProp.style.display = "inline-block";
+    if (lawyerBanner) lawyerBanner.style.display = "none";
+    if (lawyerCasesPanel) lawyerCasesPanel.style.display = "none";
+    if (btnPdfRes) btnPdfRes.style.display = "none";
+    document.getElementById("owner-greeting-name").innerText = nombrePila;
+    var badgeIbanH = document.getElementById("badge-iban-propietario-header");
+    if (badgeIbanH) badgeIbanH.innerHTML = "🏦 IBAN: " + escaparHTML(ibanProp || "Sin configurar");
+    renderizarCarteraYRecibosPropietario();
+    if (window.CARTERA_PROPIEDADES[0]) {
+      cargarExpedientePropiedadEnVistaResidente(window.CARTERA_PROPIEDADES[0].nombre_propiedad);
+    }
     mostrarVistaInterna("propietaria");
   } else if (rolDetectado === "ABOGADO") {
     if (tabProp) tabProp.style.display = "none";
     if (lawyerBanner) lawyerBanner.style.display = "flex";
     if (btnPdfRes) btnPdfRes.style.display = "inline-flex";
-    renderizarTablaCasosAbogado("");
-if (primeraPropAbg) {
-  abrirCasoAbogadoBajoDemanda(primeraPropAbg);
-}
 
     var itemsAbg = asegurarArrayDesdeMake(rawPayload.abogado_items || rawPayload.inquilino_items || []);
     var casosActivos = itemsAbg.filter(function(it) {
@@ -9739,7 +9734,6 @@ if (primeraPropAbg) {
     window.PROPIEDADES_ABOGADO_IDS = idsAcumulados;
     window.PROPIEDADES_ABOGADO_LISTA = nombresAcumulados;
 
-    // Si hay cartera cargada, acotar a las propiedades autorizadas activas
     if (nombresAcumulados.length > 0 && window.CARTERA_PROPIEDADES.length > 0) {
       var filtradasAbg = window.CARTERA_PROPIEDADES.filter(function(p) {
         return nombresAcumulados.some(function(nom) {
@@ -9765,8 +9759,10 @@ if (primeraPropAbg) {
           "Dirección del Inmueble": formatearCampoValor(reg["Dirección del Inmueble"] || "---")
         }));
       }
-      cargarExpedientePropiedadEnVistaResidente(primeraPropAbg);
+      renderizarTablaCasosAbogado("");
+      abrirCasoAbogadoBajoDemanda(primeraPropAbg);
     } else {
+      renderizarTablaCasosAbogado("");
       document.getElementById("val-nombre").innerText = nombreTitular;
       document.getElementById("val-dni").innerText = dniBuscado;
       document.getElementById("val-propiedad").innerText = "Sin propiedades autorizadas vinculadas";
@@ -9777,6 +9773,7 @@ if (primeraPropAbg) {
   } else {
     if (tabProp) tabProp.style.display = "none";
     if (lawyerBanner) lawyerBanner.style.display = "none";
+    if (lawyerCasesPanel) lawyerCasesPanel.style.display = "none";
     if (btnPdfRes) {
       btnPdfRes.style.display = "inline-flex";
       btnPdfRes.innerText = "🖨️ Descargar Informe Contable PDF";
@@ -9832,7 +9829,7 @@ if (primeraPropAbg) {
 
   if (!comprobarEstadoLegalUsuario(reg, rolDetectado)) return;
   actualizarVisibilidadSolvenciaPorRol();
-} 
+}
 
 function extraerPinEsperado(payload, reg) {
   var candidatos = [
