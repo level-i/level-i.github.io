@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="es" id="html-root">
+<html lang="es" id="html-root" dir="ltr">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -678,10 +678,10 @@
 
         <div class="cnc-intro-layer cnc-intro-center">
             <div class="cnc-intro-pill">Chivatazo Nacional Club · Fan Zone</div>
-            <h1 class="cnc-intro-title">Tu pase directo a oportunidades y referidos con Level.immo</h1>
-            <p class="cnc-intro-sub">Comparte fichas con tu referencia, registra contactos verificados y sigue tu actividad con total claridad.</p>
+            <h1 class="cnc-intro-title" data-i18n="intro_title">Tu pase directo a oportunidades y referidos con Level.immo</h1>
+            <p class="cnc-intro-sub" data-i18n="intro_sub">Comparte fichas con tu referencia, registra contactos verificados y sigue tu actividad con total claridad.</p>
             <div class="cnc-intro-btns">
-                <button type="button" class="btn-intro-enter" onclick="entrarFanZoneCnc()">Acceder a mi Fan Zone →</button>
+                <button type="button" class="btn-intro-enter" onclick="entrarFanZoneCnc()" data-i18n="intro_btn">Acceder a mi Fan Zone →</button>
             </div>
         </div>
 
@@ -703,7 +703,7 @@
 
     <div class="app-container">
 
-        <!-- HEADER & IDIOMAS -->
+        <!-- HEADER & 8 IDIOMAS -->
         <div class="header">
             <a href="https://level.immo" class="brand-logo" translate="no"><span>L</span><span class="brand-dot"></span><span>Level.immo</span></a>
             <div class="header-right">
@@ -711,11 +711,11 @@
                 <select class="lang-selector" id="language-selector" onchange="cambiarIdioma(this.value)" translate="no">
                     <option value="es" selected>ES Español</option>
                     <option value="ca">CA Català</option>
+                    <option value="pt">PT Português</option>
                     <option value="en">GB English</option>
                     <option value="fr">FR Français</option>
                     <option value="de">DE Deutsch</option>
                     <option value="it">IT Italiano</option>
-                    <option value="ar">AE العربية</option>
                     <option value="zh">CN 中文</option>
                 </select>
             </div>
@@ -770,7 +770,7 @@
                 </div>
                 <div id="math-error" class="math-error" data-i18n="form_err_math">Resultado incorrecto. Inténtalo de nuevo.</div>
 
-                <div style="font-size: 10px; color: var(--text-muted); margin-bottom: 12px; line-height: 1.35;">
+                <div id="rgpd-notice" style="font-size: 10px; color: var(--text-muted); margin-bottom: 12px; line-height: 1.35;" data-i18n="form_rgpd">
                     Al registrar, confirmas contar con legitimación para facilitar estos datos a Level.immo conforme al RGPD.
                 </div>
 
@@ -895,6 +895,7 @@
                 evento: "visita_fan_zone_cnc",
                 id_miembro: memberId,
                 nombre: memberName,
+                idioma: document.getElementById('language-selector').value,
                 timestamp: new Date().toISOString()
             })
         }).catch(function() {});
@@ -926,6 +927,7 @@
             const nombreLead = document.getElementById('lead-nombre').value.trim();
             const telLead = document.getElementById('lead-tel').value.trim();
             const emailLead = document.getElementById('lead-email').value.trim();
+            const idiomaActual = document.getElementById('language-selector').value;
             const btn = document.getElementById('btn-submit-lead');
 
             btn.disabled = true;
@@ -934,6 +936,7 @@
                 evento: "aporte_directo_socio_cnc",
                 codigo_colaborador: memberId,
                 nombre_colaborador: memberName,
+                idioma: idiomaActual,
                 tipo_oportunidad: tipoOportunidad,
                 contacto_lead: {
                     nombre: nombreLead,
@@ -949,8 +952,9 @@
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify(payloadLead)
             }).then(function() {
+                const lang = document.getElementById('language-selector').value;
                 const toast = document.getElementById('toast');
-                toast.textContent = "¡Lead registrado con éxito en tu red CNC!";
+                toast.textContent = (i18n[lang] && i18n[lang].toast_msg) || "¡Lead registrado con éxito en tu red CNC!";
                 toast.classList.add('show');
                 setTimeout(function() { toast.classList.remove('show'); }, 3000);
                 document.getElementById('form-aporte-lead').reset();
@@ -1005,8 +1009,9 @@
 
         function copiarEnlace(url) {
             navigator.clipboard.writeText(url).then(function() {
+                const lang = document.getElementById('language-selector').value;
                 const toast = document.getElementById('toast');
-                toast.textContent = "¡Enlace copiado con tu código CNC!";
+                toast.textContent = (i18n[lang] && i18n[lang].toast_copy) || "¡Enlace copiado con tu código CNC!";
                 toast.classList.add('show');
                 setTimeout(function() { toast.classList.remove('show'); }, 2500);
             }).catch(function() {});
@@ -1039,9 +1044,12 @@
             document.getElementById('legal-modal').classList.remove('is-open');
         }
 
-        // 8. DICCIONARIO IDIOMAS
+        // 8. DICCIONARIO DE 8 IDIOMAS (ES, CA, PT, EN, FR, DE, IT, ZH)
         const i18n = {
             es: {
+                intro_title: "Tu pase directo a oportunidades y referidos con Level.immo",
+                intro_sub: "Comparte fichas con tu referencia, registra contactos verificados y sigue tu actividad con total claridad.",
+                intro_btn: "Acceder a mi Fan Zone →",
                 cnc_club_title: "★ Chivatazo Nacional Club ★",
                 form_title: "🎯 Aportar Contacto / Lead Directo",
                 form_lbl_tipo: "Tipo de Oportunidad",
@@ -1050,6 +1058,7 @@
                 form_lbl_email: "Correo Electrónico (Recomendado)",
                 form_lbl_math: "Control de Seguridad: ¿Cuánto es",
                 form_err_math: "Resultado incorrecto. Inténtalo de nuevo.",
+                form_rgpd: "Al registrar, confirmas contar con legitimación para facilitar estos datos a Level.immo conforme al RGPD.",
                 form_btn_submit: "⚡ Registrar y Asignar a mi Red (CNC)",
                 btn_comprar: "Comprar",
                 btn_vender: "Vender",
@@ -1061,10 +1070,14 @@
                 footer_privacy: "Privacidad y RGPD",
                 footer_cookies: "Cookies e IA",
                 toast_msg: "¡Lead registrado con éxito en tu red CNC!",
+                toast_copy: "¡Enlace copiado con tu código CNC!",
                 btn_wa: "📲 WhatsApp",
                 btn_copy: "🔗 Copiar Link"
             },
             ca: {
+                intro_title: "El teu accés directe a oportunitats i referits amb Level.immo",
+                intro_sub: "Comparteix fitxes amb la teva referència, registra contactes verificats i segueix la teva activitat amb total claredat.",
+                intro_btn: "Accedir a la meva Fan Zone →",
                 cnc_club_title: "★ Chivatazo Nacional Club ★",
                 form_title: "🎯 Aportar Contacte / Lead Directe",
                 form_lbl_tipo: "Tipus d'Oportunitat",
@@ -1073,6 +1086,7 @@
                 form_lbl_email: "Correu Electrònic (Recomanat)",
                 form_lbl_math: "Control de Seguretat: Quant és",
                 form_err_math: "Resultat incorrecte. Torna-ho a provar.",
+                form_rgpd: "En registrar-ho, confirmes tenir legitimació per facilitar aquestes dades a Level.immo conforme al RGPD.",
                 form_btn_submit: "⚡ Registrar i Assignar a la meva Xarxa (CNC)",
                 btn_comprar: "Comprar",
                 btn_vender: "Vendre",
@@ -1084,10 +1098,42 @@
                 footer_privacy: "Privacitat i RGPD",
                 footer_cookies: "Cookies i IA",
                 toast_msg: "¡Lead registrat amb èxit a la teva xarxa CNC!",
+                toast_copy: "¡Enllaç copiat amb el teu codi CNC!",
+                btn_wa: "📲 WhatsApp",
+                btn_copy: "🔗 Copiar Link"
+            },
+            pt: {
+                intro_title: "O seu acesso direto a oportunidades e indicações com a Level.immo",
+                intro_sub: "Partilhe fichas com a sua referência, registe contactos verificados e acompanhe a sua atividade com clareza.",
+                intro_btn: "Entrar na minha Fan Zone →",
+                cnc_club_title: "★ Chivatazo Nacional Club ★",
+                form_title: "🎯 Registar Contacto / Lead Direto",
+                form_lbl_tipo: "Tipo de Oportunidade",
+                form_lbl_nombre: "Nome do Lead",
+                form_lbl_tel: "Telefone (WhatsApp)",
+                form_lbl_email: "E-mail (Recomendado)",
+                form_lbl_math: "Verificação de Segurança: Quanto é",
+                form_err_math: "Resultado incorreto. Tente novamente.",
+                form_rgpd: "Ao registar, confirma ter legitimidade para partilhar estes dados com a Level.immo nos termos do RGPD.",
+                form_btn_submit: "⚡ Registar e Atribuir à minha Rede (CNC)",
+                btn_comprar: "Comprar",
+                btn_vender: "Vender",
+                btn_hipotecas: "Crédito Habitação",
+                btn_chivatazo: "Indicação",
+                feed_header: "Catálogo Ativo · Partilhe com o seu ID",
+                footer_desc: "Membro do <strong>Chivatazo Nacional Club</strong> da Level.immo.<br>Atividade sujeita a revisão periódica (60 dias sem registo).",
+                footer_legal: "Aviso Legal",
+                footer_privacy: "Privacidade e RGPD",
+                footer_cookies: "Cookies e IA",
+                toast_msg: "Lead registado com sucesso na sua rede CNC!",
+                toast_copy: "Link copiado com o seu código CNC!",
                 btn_wa: "📲 WhatsApp",
                 btn_copy: "🔗 Copiar Link"
             },
             en: {
+                intro_title: "Your direct pass to opportunities and referrals with Level.immo",
+                intro_sub: "Share listings with your referral code, register verified contacts and track your activity clearly.",
+                intro_btn: "Enter my Fan Zone →",
                 cnc_club_title: "★ National Tip-off Club ★",
                 form_title: "🎯 Submit Direct Lead",
                 form_lbl_tipo: "Opportunity Type",
@@ -1096,6 +1142,7 @@
                 form_lbl_email: "Email (Recommended)",
                 form_lbl_math: "Security Check: What is",
                 form_err_math: "Incorrect result. Try again.",
+                form_rgpd: "By submitting, you confirm you have authorization to share these details with Level.immo under GDPR.",
                 form_btn_submit: "⚡ Register & Assign to My Network",
                 btn_comprar: "Buy",
                 btn_vender: "Sell",
@@ -1107,13 +1154,128 @@
                 footer_privacy: "Privacy & GDPR",
                 footer_cookies: "Cookies & AI",
                 toast_msg: "Lead successfully registered in your network!",
+                toast_copy: "Link copied with your CNC code!",
                 btn_wa: "📲 WhatsApp",
                 btn_copy: "🔗 Copy Link"
+            },
+            fr: {
+                intro_title: "Votre accès direct aux opportunités et parrainages avec Level.immo",
+                intro_sub: "Partagez des fiches avec votre référence, enregistrez des contacts qualifiés et suivez votre activité.",
+                intro_btn: "Accéder à ma Fan Zone →",
+                cnc_club_title: "★ Chivatazo Nacional Club ★",
+                form_title: "🎯 Proposer un Contact / Lead Direct",
+                form_lbl_tipo: "Type d'Opportunité",
+                form_lbl_nombre: "Nom du Lead",
+                form_lbl_tel: "Téléphone (WhatsApp)",
+                form_lbl_email: "E-mail (Recommandé)",
+                form_lbl_math: "Contrôle de Sécurité : Combien font",
+                form_err_math: "Résultat incorrect. Veuillez réessayer.",
+                form_rgpd: "En validant, vous confirmez disposer de l'autorisation de transmettre ces données à Level.immo selon le RGPD.",
+                form_btn_submit: "⚡ Enregistrer et Associer à mon Réseau",
+                btn_comprar: "Acheter",
+                btn_vender: "Vendre",
+                btn_hipotecas: "Financement",
+                btn_chivatazo: "Recommandation",
+                feed_header: "Catalogue Actif · Partagez avec votre ID",
+                footer_desc: "Membre du <strong>Chivatazo Nacional Club</strong> de Level.immo.<br>Activité soumise à révision périodique (60 jours sans apport).",
+                footer_legal: "Mentions Légales",
+                footer_privacy: "Confidentialité et RGPD",
+                footer_cookies: "Cookies et IA",
+                toast_msg: "Lead enregistré avec succès dans votre réseau !",
+                toast_copy: "Lien copié avec votre code CNC !",
+                btn_wa: "📲 WhatsApp",
+                btn_copy: "🔗 Copier le Lien"
+            },
+            de: {
+                intro_title: "Ihr direkter Zugang zu Chancen und Empfehlungen mit Level.immo",
+                intro_sub: "Teilen Sie Objekte mit Ihrem Empfehlungscode, erfassen Sie geprüfte Kontakte und behalten Sie den Überblick.",
+                intro_btn: "Zur Fan Zone →",
+                cnc_club_title: "★ Chivatazo Nacional Club ★",
+                form_title: "🎯 Kontakt / Lead Direkt Melden",
+                form_lbl_tipo: "Art der Gelegenheit",
+                form_lbl_nombre: "Name des Leads",
+                form_lbl_tel: "Telefon (WhatsApp)",
+                form_lbl_email: "E-Mail (Empfohlen)",
+                form_lbl_math: "Sicherheitscheck: Wie viel ist",
+                form_err_math: "Falsches Ergebnis. Bitte erneut versuchen.",
+                form_rgpd: "Mit dem Absenden bestätigen Sie die Berechtigung zur Weitergabe dieser Daten an Level.immo gemäß DSGVO.",
+                form_btn_submit: "⚡ Registrieren und meinem Netzwerk zuordnen",
+                btn_comprar: "Kaufen",
+                btn_vender: "Verkaufen",
+                btn_hipotecas: "Finanzierung",
+                btn_chivatazo: "Tipp / Empfehlung",
+                feed_header: "Aktiver Katalog · Mit Ihrer ID teilen",
+                footer_desc: "Mitglied im <strong>Chivatazo Nacional Club</strong> von Level.immo.<br>Aktivität unterliegt regelmäßiger Prüfung (60 Tage ohne Meldung).",
+                footer_legal: "Impressum",
+                footer_privacy: "Datenschutz & DSGVO",
+                footer_cookies: "Cookies & KI",
+                toast_msg: "Lead erfolgreich in Ihrem Netzwerk erfasst!",
+                toast_copy: "Link mit Ihrem CNC-Code kopiert!",
+                btn_wa: "📲 WhatsApp",
+                btn_copy: "🔗 Link Kopieren"
+            },
+            it: {
+                intro_title: "Il tuo accesso diretto a opportunità e segnalazioni con Level.immo",
+                intro_sub: "Condividi schede con il tuo riferimento, registra contatti verificati e monitora la tua attività.",
+                intro_btn: "Entra nella mia Fan Zone →",
+                cnc_club_title: "★ Chivatazo Nacional Club ★",
+                form_title: "🎯 Invia Contatto / Lead Diretto",
+                form_lbl_tipo: "Tipo di Opportunità",
+                form_lbl_nombre: "Nome del Lead",
+                form_lbl_tel: "Telefono (WhatsApp)",
+                form_lbl_email: "Email (Consigliata)",
+                form_lbl_math: "Controllo Sicurezza: Quanto fa",
+                form_err_math: "Risultato errato. Riprova.",
+                form_rgpd: "Con l'invio confermi di avere titolo per comunicare questi dati a Level.immo ai sensi del GDPR.",
+                form_btn_submit: "⚡ Registra e Assegna alla mia Rete",
+                btn_comprar: "Acquistare",
+                btn_vender: "Vendere",
+                btn_hipotecas: "Mutui",
+                btn_chivatazo: "Segnalazione",
+                feed_header: "Catalogo Attivo · Condividi con il tuo ID",
+                footer_desc: "Membro del <strong>Chivatazo Nacional Club</strong> di Level.immo.<br>Attività soggetta a verifica periodica (60 giorni senza segnalazioni).",
+                footer_legal: "Note Legali",
+                footer_privacy: "Privacy e GDPR",
+                footer_cookies: "Cookie e IA",
+                toast_msg: "Lead registrato con successo nella tua rete!",
+                toast_copy: "Link copiato con il tuo codice CNC!",
+                btn_wa: "📲 WhatsApp",
+                btn_copy: "🔗 Copia Link"
+            },
+            zh: {
+                intro_title: "连接 Level.immo 房源机会与推荐网络的专属入口",
+                intro_sub: "使用您的推荐编号分享房源信息、登记有效客户线索并清晰追踪您的动态。",
+                intro_btn: "进入 Fan Zone →",
+                cnc_club_title: "★ Chivatazo Nacional Club ★",
+                form_title: "🎯 提交客户线索 / 直接推荐",
+                form_lbl_tipo: "商机类型",
+                form_lbl_nombre: "客户姓名",
+                form_lbl_tel: "电话（WhatsApp）",
+                form_lbl_email: "电子邮箱（建议填写）",
+                form_lbl_math: "安全验证：请计算",
+                form_err_math: "计算结果不正确，请重试。",
+                form_rgpd: "提交即表示您确认有权根据 GDPR 向 Level.immo 提供上述联系信息。",
+                form_btn_submit: "⚡ 登记并关联至我的网络",
+                btn_comprar: "买房",
+                btn_vender: "卖房",
+                btn_hipotecas: "按揭融资",
+                btn_chivatazo: "线索推荐",
+                feed_header: "在售精选 · 附带您的专属编号分享",
+                footer_desc: "Level.immo <strong>Chivatazo Nacional Club</strong> 成员。<br>活跃状态将定期核查（连续60天无提交将调整状态）。",
+                footer_legal: "法律声明",
+                footer_privacy: "隐私与 GDPR",
+                footer_cookies: "Cookie 与 AI",
+                toast_msg: "线索已成功登记至您的网络！",
+                toast_copy: "已复制附带您编号的链接！",
+                btn_wa: "📲 WhatsApp",
+                btn_copy: "🔗 复制链接"
             }
         };
 
         function cambiarIdioma(lang) {
             const d = i18n[lang] || i18n['es'];
+            document.documentElement.setAttribute('lang', lang);
+            document.documentElement.setAttribute('dir', 'ltr');
             document.querySelectorAll('[data-i18n]').forEach(function(el) {
                 const k = el.getAttribute('data-i18n');
                 if (d[k]) el.innerHTML = d[k];
