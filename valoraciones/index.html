@@ -14,6 +14,7 @@
         .input-dark { background-color: #090d16; border: 1px solid #374151; color: #f9fafb; }
         .input-dark:focus { outline: none; border-color: #10b981; }
         #mapa-catastro { height: 340px; width: 100%; border-radius: 12px; z-index: 10; border: 1px solid #374151; }
+        #mapa-catastro:fullscreen { height: 100vh; width: 100vw; border-radius: 0; }
         .btn-orbit-up {
             position: fixed;
             bottom: 22px;
@@ -210,9 +211,14 @@
                         <h2 class="text-lg font-bold text-white">2. Mapa Catastral, División Horizontal y Datos del Inmueble</h2>
                         <p class="text-xs text-gray-400">Busca la dirección o haz clic sobre la parcela en el mapa para obtener la Referencia Catastral y el Código Postal.</p>
                     </div>
-                    <a id="enlace-catastro-oficial" href="https://www1.sedecatastro.gob.es/CYCBienInmueble/OVCBusqueda.aspx" target="_blank" rel="noopener noreferrer" class="text-xs bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/40 font-bold px-3.5 py-2 rounded-lg transition">
-                        🏛️ Abrir Sede Electrónica Catastro
-                    </a>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <button type="button" onclick="toggleMapaFullScreen()" class="text-xs bg-gray-800 hover:bg-gray-700 text-white border border-gray-600 font-bold px-3.5 py-2 rounded-lg transition cursor-pointer">
+                            ⛶ Pantalla completa
+                        </button>
+                        <a id="enlace-catastro-oficial" href="https://www1.sedecatastro.gob.es/CYCBienInmueble/OVCBusqueda.aspx" target="_blank" rel="noopener noreferrer" class="text-xs bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/40 font-bold px-3.5 py-2 rounded-lg transition">
+                            🏛️ Abrir Sede Electrónica Catastro
+                        </a>
+                    </div>
                 </div>
 
                 <!-- BUSCADOR POR DIRECCIÓN + BOTÓN CONSULTAR POR RC -->
@@ -401,6 +407,37 @@
                 </div>
             </section>
         </form>
+
+        <!-- TARJETA VISUAL DE RESULTADO TRAS ENVIAR -->
+        <section id="resultado-valoracion" class="hidden card-dark rounded-2xl p-6 border-emerald-500/50 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-gray-800 pb-3">
+                <div>
+                    <span class="text-xs font-bold uppercase tracking-wider text-emerald-400">✅ Solicitud Registrada</span>
+                    <h3 class="text-xl font-black text-white mt-0.5">Tu informe en 3 escenarios está en preparación</h3>
+                </div>
+                <span id="res-inmueble-badge" class="text-xs bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 px-3 py-1 rounded-full font-semibold"></span>
+            </div>
+
+            <p id="res-siguiente-paso" class="text-sm text-gray-300"></p>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 pt-1">
+                <div class="bg-black/35 border border-gray-800 rounded-xl p-4 space-y-1.5">
+                    <div class="text-xs font-bold text-amber-400 uppercase">Escenario 1 · Venta Rápida</div>
+                    <div class="text-sm font-bold text-white">Liquidez inmediata</div>
+                    <p class="text-xs text-gray-400">Precio optimizado para cerrar operación en el menor plazo posible según demanda activa.</p>
+                </div>
+                <div class="bg-black/35 border border-emerald-500/40 rounded-xl p-4 space-y-1.5">
+                    <div class="text-xs font-bold text-emerald-400 uppercase">Escenario 2 · Mercado Real</div>
+                    <div class="text-sm font-bold text-white">Valor objetivo de mercado</div>
+                    <p class="text-xs text-gray-400">Estimación contrastada con testigos reales de la zona, superficie y estado actual.</p>
+                </div>
+                <div class="bg-black/35 border border-gray-800 rounded-xl p-4 space-y-1.5">
+                    <div class="text-xs font-bold text-blue-400 uppercase">Escenario 3 · Reforma + Venta</div>
+                    <div class="text-sm font-bold text-white">Potencial tras actualización</div>
+                    <p class="text-xs text-gray-400">Cálculo de revalorización estimada tras reforma y margen neto frente a venta en estado actual.</p>
+                </div>
+            </div>
+        </section>
     </main>
 
     <!-- BOTÓN FLOTANTE ORBITAL LEVEL-i -> SUBIR ARRIBA -->
@@ -454,15 +491,18 @@
         }
         detectarUbicacionVisitante();
 
-        // Inicializar Mapa + Capa Oficial WMS de Catastro
+        // Inicializar Mapa + Capa Oficial WMS de Catastro (scrollWheelZoom desactivado para no secuestrar el scroll)
         function iniciarMapaCatastro() {
-            mapa = L.map("mapa-catastro").setView([40.4706, 0.4744], 15);
-            const satelite = L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", {
+            mapa = L.map("mapa-catastro", {
+                scrollWheelZoom: false
+            }).setView([40.4706, 0.4744], 15);
+
+            L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", {
                 maxZoom: 19,
                 attribution: "Esri / Catastro"
             }).addTo(mapa);
 
-            const capaCatastro = L.tileLayer.wms("https://ovc.catastro.meh.es/Cartografia/WMS/ServidorWMS.aspx", {
+            L.tileLayer.wms("https://ovc.catastro.meh.es/Cartografia/WMS/ServidorWMS.aspx", {
                 layers: "Catastro",
                 format: "image/png",
                 transparent: true,
@@ -475,6 +515,15 @@
                 colocarMarcador(lat, lng);
                 await resolverPuntoEnCatastro(lat, lng);
             });
+        }
+
+        function toggleMapaFullScreen() {
+            const el = document.getElementById("mapa-catastro");
+            if (!document.fullscreenElement) {
+                el.requestFullscreen().then(() => setTimeout(() => mapa.invalidateSize(), 250));
+            } else {
+                document.exitFullscreen().then(() => setTimeout(() => mapa.invalidateSize(), 250));
+            }
         }
 
         function colocarMarcador(lat, lng) {
@@ -551,7 +600,7 @@
             const base14 = (rcInput.value.trim() || rcParcela14).slice(0, 14);
             if (base14.length === 14) {
                 const num4 = String(sel).padStart(4, "0");
-                rcInput.value = `${base14}VK0000${num4}`;
+                rcInput.value = `${base14}${num4}VK`;
             }
             if (!puertaInput.value.trim()) {
                 puertaInput.value = `Unidad / Finca ${sel}`;
@@ -645,6 +694,7 @@
             e.preventDefault();
             const btn = document.getElementById("btn-enviar");
             const estado = document.getElementById("estado-envio");
+            const panelResultado = document.getElementById("resultado-valoracion");
             btn.disabled = true;
             btn.textContent = "Enviando solicitud...";
             estado.className = "text-xs text-amber-400";
@@ -695,8 +745,20 @@
                     body: JSON.stringify(payload)
                 });
                 if (!res.ok) throw new Error("HTTP " + res.status);
+
+                let mensajeServidor = "Revisa tu correo electrónico para confirmar tu alta (si es tu primera vez) y recibir tu informe completo con el contraste catastral y las advertencias técnicas.";
+                try {
+                    const dataRes = await res.json();
+                    if (dataRes && dataRes.mensaje) mensajeServidor = dataRes.mensaje;
+                } catch (_) {}
+
                 estado.className = "text-xs text-emerald-400 font-semibold";
-                estado.textContent = "✅ Solicitud enviada. Si eres usuario nuevo, revisa tu correo para confirmar tu alta y datos fiscales y activar el proceso.";
+                estado.textContent = "✅ Solicitud enviada correctamente.";
+
+                document.getElementById("res-inmueble-badge").textContent = `${payload.inmueble.calle_numero} · ${payload.inmueble.superficie_m2} m² (CP ${payload.inmueble.codigo_postal})`;
+                document.getElementById("res-siguiente-paso").textContent = mensajeServidor;
+                panelResultado.classList.remove("hidden");
+                panelResultado.scrollIntoView({ behavior: "smooth", block: "center" });
             } catch (err) {
                 estado.className = "text-xs text-red-400 font-semibold";
                 estado.textContent = "⚠️ No se pudo conectar con el webhook en este momento. Inténtalo de nuevo en unos segundos.";
