@@ -14,23 +14,87 @@
         .input-dark { background-color: #090d16; border: 1px solid #374151; color: #f9fafb; }
         .input-dark:focus { outline: none; border-color: #10b981; }
         #mapa-catastro { height: 340px; width: 100%; border-radius: 12px; z-index: 10; border: 1px solid #374151; }
-        .btn-filipino-up {
+        .btn-orbit-up {
             position: fixed;
-            bottom: 20px;
-            left: 20px;
+            bottom: 22px;
+            left: 22px;
             z-index: 999;
-            background-color: #881337;
-            color: #ffffff;
-            border: 1px solid #be123c;
+            width: 68px;
+            height: 68px;
             border-radius: 9999px;
-            padding: 8px 14px;
-            font-size: 12px;
-            font-weight: 700;
-            box-shadow: 0 8px 20px rgba(136, 19, 55, 0.45);
-            transition: all 0.2s ease;
+            background: rgba(15, 23, 42, 0.58);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border: 1px solid rgba(16, 185, 129, 0.45);
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35), inset 0 0 12px rgba(16, 185, 129, 0.15);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
             cursor: pointer;
+            overflow: hidden;
+            transition: transform 0.25s ease, border-color 0.25s ease, background 0.25s ease;
         }
-        .btn-filipino-up:hover { background-color: #9f1239; transform: translateY(-2px); }
+        .btn-orbit-up:hover {
+            transform: translateY(-3px);
+            border-color: rgba(52, 211, 153, 0.9);
+            background: rgba(15, 23, 42, 0.78);
+        }
+        .btn-orbit-up::after {
+            content: "";
+            position: absolute;
+            top: -50%;
+            left: -120%;
+            width: 60%;
+            height: 200%;
+            background: linear-gradient(115deg, transparent, rgba(16, 185, 129, 0.35), transparent);
+            transform: rotate(20deg);
+            animation: laserSweep 5.5s ease-in-out infinite;
+            pointer-events: none;
+        }
+        @keyframes laserSweep {
+            0%, 72% { left: -120%; opacity: 0; }
+            82% { opacity: 1; }
+            100% { left: 150%; opacity: 0; }
+        }
+        .orbit-arrow {
+            font-size: 10px;
+            line-height: 1;
+            color: #34d399;
+            margin-bottom: 2px;
+        }
+        .orbit-stage {
+            position: relative;
+            width: 56px;
+            height: 22px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            perspective: 160px;
+        }
+        .orbit-core {
+            font-size: 11px;
+            font-weight: 800;
+            letter-spacing: -0.3px;
+            color: #f8fafc;
+            position: relative;
+            z-index: 2;
+        }
+        .orbit-i {
+            position: absolute;
+            font-size: 12px;
+            font-weight: 900;
+            color: #10b981;
+            text-shadow: 0 0 8px rgba(16, 185, 129, 0.85);
+            animation: orbit360 3.2s linear infinite;
+        }
+        @keyframes orbit360 {
+            0%   { transform: translate3d(24px, -3px, 12px) scale(1.05); z-index: 3; opacity: 1; }
+            25%  { transform: translate3d(0px, 7px, 20px) scale(1.2);    z-index: 3; opacity: 1; }
+            50%  { transform: translate3d(-24px, 3px, 0px) scale(0.95);  z-index: 1; opacity: 0.75; }
+            75%  { transform: translate3d(0px, -7px, -20px) scale(0.75); z-index: 1; opacity: 0.45; }
+            100% { transform: translate3d(24px, -3px, 12px) scale(1.05); z-index: 3; opacity: 1; }
+        }
     </style>
 </head>
 <body class="min-h-screen flex flex-col">
@@ -77,14 +141,20 @@
                 </div>
             </div>
 
-            <!-- CUÑA DE AUDIO REFORMA / VENTA / FLIPPING -->
-            <div class="bg-black/30 border border-gray-800 rounded-xl p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                <div class="text-xs text-gray-300">
-                    <span class="font-bold text-amber-400">🎧 Escucha antes de decidir:</span> ¿Vender, alquilar o reformar? Revisa cómo calculamos costes y rentabilidad.
+            <!-- CUÑAS INFORMATIVAS DE AUDIO -->
+            <div class="bg-black/30 border border-gray-800 rounded-xl p-4 space-y-3">
+                <div class="flex items-center justify-between">
+                    <span class="text-xs font-bold uppercase tracking-wider text-amber-400">🎧 Cuñas Informativas Level.immo</span>
+                    <span class="text-[11px] text-gray-400">Audio rápido · 1 min</span>
                 </div>
-                <audio controls preload="none" class="h-8 max-w-full sm:w-72">
-                    <source src="https://level-i.github.io/contenidos/renders-reforma-venta-flipping.mp3" type="audio/mpeg">
-                </audio>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                    <div class="bg-[#090d16]/80 border border-gray-800 rounded-lg p-3 flex flex-col gap-2">
+                        <div class="text-xs text-gray-200 font-semibold">¿Vender, alquilar o reformar? (Flipping y rentabilidad)</div>
+                        <audio controls preload="none" class="w-full h-8">
+                            <source src="https://level-i.github.io/contenidos/renders-reforma-venta-flipping.mp3" type="audio/mpeg">
+                        </audio>
+                    </div>
+                </div>
             </div>
         </section>
 
@@ -333,9 +403,13 @@
         </form>
     </main>
 
-    <!-- BOTÓN FLOTANTE FINO FILIPINO BORDE INFERIOR IZQUIERDO -> SUBIR ARRIBA -->
-    <button type="button" onclick="window.scrollTo({ top: 0, behavior: 'smooth' })" class="btn-filipino-up" aria-label="Subir arriba">
-        ↑ Subir
+    <!-- BOTÓN FLOTANTE ORBITAL LEVEL-i -> SUBIR ARRIBA -->
+    <button type="button" onclick="window.scrollTo({ top: 0, behavior: 'smooth' })" class="btn-orbit-up" aria-label="Subir arriba" title="Subir arriba">
+        <span class="orbit-arrow">▲</span>
+        <span class="orbit-stage">
+            <span class="orbit-core">Level-</span>
+            <span class="orbit-i">i</span>
+        </span>
     </button>
 
     <script>
