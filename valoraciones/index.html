@@ -115,7 +115,7 @@
                 <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
                     <div>
                         <label class="block text-xs font-semibold text-gray-300 mb-1">Teléfono / WhatsApp *</label>
-                        <input type="tel" id="sol_telefono" required class="input-dark w-full rounded-lg px-3 py-2 text-sm" placeholder="+34 600 000 000">
+                        <input type="tel" id="sol_telefono" value="+34 " required class="input-dark w-full rounded-lg px-3 py-2 text-sm" placeholder="+34 600 000 000">
                     </div>
                     <div class="sm:col-span-2">
                         <div class="flex items-center justify-between mb-1">
@@ -345,6 +345,14 @@
         let rcParcela14 = "";
         let mapa, marcador;
 
+        // Normalización de teléfono a estándar ID_CONTACTO (34 + dígitos sin + ni espacios)
+        function normalizarTelefonoE164(raw) {
+            const digitos = String(raw || "").replace(/\D/g, "");
+            if (!digitos) return { id_contacto: "", telefono_fmt: "+34 " };
+            const idContacto = digitos.startsWith("34") ? digitos : ("34" + digitos);
+            return { id_contacto: idContacto, telefono_fmt: "+" + idContacto };
+        }
+
         // Fecha y hora en tiempo real arriba
         function actualizarReloj() {
             const ahora = new Date();
@@ -568,6 +576,7 @@
             estado.className = "text-xs text-amber-400";
             estado.textContent = "Registrando solicitud y preparando verificación...";
 
+            const telInfo = normalizarTelefonoE164(document.getElementById("sol_telefono").value);
             const gestiones = Array.from(document.querySelectorAll('input[name="gestion_tecnica"]:checked')).map(cb => cb.value);
             const segSolicitado = document.getElementById("seg_solicitado").checked;
 
@@ -579,7 +588,8 @@
                     nombre: document.getElementById("sol_nombre").value.trim(),
                     nif_cif: document.getElementById("sol_nif").value.trim().toUpperCase(),
                     email: document.getElementById("sol_email").value.trim().toLowerCase(),
-                    telefono: document.getElementById("sol_telefono").value.trim(),
+                    id_contacto: telInfo.id_contacto,
+                    telefono: telInfo.telefono_fmt,
                     direccion_fiscal: document.getElementById("sol_dir_fiscal").value.trim()
                 },
                 inmueble: {
