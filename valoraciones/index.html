@@ -35,15 +35,18 @@
 </head>
 <body class="min-h-screen flex flex-col justify-between">
 
-  <!-- HEADER -->
+  <!-- HEADER CON FECHA Y HORA EN VERDE FINITO -->
   <header class="sticky top-0 z-30 bg-[#070b14]/95 backdrop-blur border-b border-slate-800 px-4 sm:px-6 py-3">
     <div class="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-3">
-      <a href="https://level.immo" class="inline-flex items-baseline gap-1 text-white font-black text-xl tracking-tight" translate="no">
-        <span class="inline-flex items-center justify-center w-7 h-7 rounded bg-white text-slate-950 font-black">L</span>
-        <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 inline-block mx-0.5"></span>
-        <span>Level.immo</span>
-        <span class="text-xs font-mono text-slate-400 font-semibold border-l border-slate-700 pl-2.5 ml-2 hidden sm:inline">API 4173 · AICAT 14200</span>
-      </a>
+      <div class="flex items-center gap-2.5 flex-wrap" translate="no">
+        <a href="https://level.immo" class="inline-flex items-baseline gap-1 text-white font-black text-xl tracking-tight">
+          <span class="inline-flex items-center justify-center w-7 h-7 rounded bg-white text-slate-950 font-black">L</span>
+          <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 inline-block mx-0.5"></span>
+          <span>Level.immo</span>
+        </a>
+        <span class="text-xs font-mono text-slate-400 font-semibold border-l border-slate-700 pl-2.5 hidden sm:inline">API 4173 · AICAT 14200</span>
+        <span id="live-clock" class="text-xs font-mono font-normal text-emerald-400 border-l border-slate-700 pl-2.5 tracking-tight">--/--/---- | --:--:--</span>
+      </div>
 
       <div class="flex items-center gap-2 text-xs font-bold">
         <a href="https://app.level-i.com/consultoria/" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition">
@@ -69,7 +72,7 @@
           Valoración de Mercado de tu Propiedad
         </h1>
         <p class="text-sm text-slate-300">
-          Localiza el inmueble por Código Postal y calle, por Referencia Catastral o haciendo clic sobre el tejado en el mapa. Si es un edificio, elige tu planta y puerta y recibe tu informe en 3 escenarios de precio sin llamadas previas.
+          Localiza el inmueble por calle y población, por Referencia Catastral o haciendo clic sobre el tejado en el mapa. Si es un edificio, elige tu planta y puerta y recibe tu informe en 3 escenarios de precio sin llamadas previas.
         </p>
       </div>
 
@@ -85,25 +88,25 @@
       </div>
     </div>
 
-    <!-- GRID PRINCIPAL: PASO 1 (LOCALIZACIÓN + CATASTRO) Y PASO 2 (SOLICITUD VALOR + SEGURO) -->
+    <!-- GRID PRINCIPAL -->
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
 
-      <!-- COLUMNA IZQUIERDA (7 COLS): BUSCADOR CP + CALLE + MAPA + SELECTOR DE PISO -->
+      <!-- COLUMNA IZQUIERDA (7 COLS): BUSCADOR DIRECCIÓN + MAPA + SELECTOR DE PISO -->
       <section class="lg:col-span-7 card-panel p-5 space-y-4">
         <div class="flex items-center justify-between gap-2 border-b border-slate-800 pb-3">
           <h2 class="text-base font-extrabold text-white">1. Localiza el inmueble en Catastro</h2>
           <span id="ref-badge" class="hidden text-[11px] font-mono px-2 py-0.5 rounded bg-amber-500/15 border border-amber-500/40 text-amber-300"></span>
         </div>
 
-        <!-- BÚSQUEDA SEPARADA: CÓDIGO POSTAL + CALLE Y NÚMERO -->
+        <!-- BÚSQUEDA PRINCIPAL: CALLE, NÚMERO Y POBLACIÓN (EL CP SE AUTOCOMPLETA) -->
         <div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5 text-xs">
-          <div class="sm:col-span-3 space-y-1">
-            <label for="input-cp" class="block text-[10px] font-bold uppercase text-slate-400">Código Postal *</label>
-            <input type="text" id="input-cp" maxlength="5" placeholder="Ej. 43540" onkeydown="if(event.key==='Enter') buscarPorDireccion()" class="w-full bg-[#070b14] border border-slate-700 rounded-lg px-3 py-2.5 text-white font-bold focus:outline-none focus:border-emerald-500" />
-          </div>
           <div class="sm:col-span-7 space-y-1">
-            <label for="input-calle" class="block text-[10px] font-bold uppercase text-slate-400">Calle y número *</label>
-            <input type="text" id="input-calle" placeholder="Ej. Av. del Marjal 12" onkeydown="if(event.key==='Enter') buscarPorDireccion()" class="w-full bg-[#070b14] border border-slate-700 rounded-lg px-3 py-2.5 text-white focus:outline-none focus:border-emerald-500" />
+            <label for="input-calle" class="block text-[10px] font-bold uppercase text-slate-400">Dirección y Población *</label>
+            <input type="text" id="input-calle" placeholder="Ej. Carrer Mare de Déu de Meritxell 22, Castellar del Vallès" onkeydown="if(event.key==='Enter') buscarPorDireccion()" class="w-full bg-[#070b14] border border-slate-700 rounded-lg px-3 py-2.5 text-white focus:outline-none focus:border-emerald-500" />
+          </div>
+          <div class="sm:col-span-3 space-y-1">
+            <label for="input-cp" class="block text-[10px] font-bold uppercase text-slate-400">C.P. (Automático)</label>
+            <input type="text" id="input-cp" maxlength="5" placeholder="Auto" class="w-full bg-[#070b14] border border-slate-700 rounded-lg px-3 py-2.5 text-emerald-400 font-mono font-bold focus:outline-none focus:border-emerald-500" />
           </div>
           <div class="sm:col-span-2 flex items-end">
             <button type="button" onclick="buscarPorDireccion()" class="w-full py-2.5 px-3 rounded-lg bg-sky-500 hover:bg-sky-400 text-slate-950 font-black transition cursor-pointer">
@@ -124,20 +127,18 @@
           <div id="rc-status" class="text-[11px] text-emerald-400 font-semibold min-h-[16px]"></div>
         </div>
 
-        <!-- SELECTOR DE PISO / PLANTA Y PUERTA (SE ACTIVA AL DETECTAR EDIFICIO O MANUALMENTE) -->
+        <!-- SELECTOR DE PISO / PLANTA Y PUERTA -->
         <div id="unit-selector-box" class="bg-[#080d19] border border-emerald-500/40 rounded-xl p-4 space-y-3">
           <div class="flex items-center justify-between gap-2">
             <span class="text-xs font-extrabold text-emerald-400 uppercase tracking-wide">🏢 Selección de Planta y Puerta (Inmueble Exacto)</span>
             <span id="unit-count-badge" class="text-[10px] font-mono text-slate-400">Listo</span>
           </div>
 
-          <!-- Desplegable dinámico cuando Catastro devuelve la lista de pisos del edificio -->
           <div id="unit-dropdown-wrap" class="hidden space-y-1">
             <label for="select-piso" class="block text-[10px] font-bold uppercase text-slate-300">Elige tu piso / local del edificio:</label>
             <select id="select-piso" onchange="alElegirPiso()" class="w-full bg-[#111a2e] border border-emerald-500/60 rounded-lg px-3 py-2.5 text-xs text-white font-semibold focus:outline-none"></select>
           </div>
 
-          <!-- Respaldo manual siempre visible/editable -->
           <div class="grid grid-cols-3 gap-2 text-xs">
             <div>
               <label for="input-escalera" class="block text-[10px] font-bold uppercase text-slate-400 mb-1">Escalera / Bloq.</label>
@@ -153,7 +154,6 @@
             </div>
           </div>
 
-          <!-- Resumen de datos oficiales extraídos del Catastro -->
           <div id="catastro-data-cards" class="hidden grid grid-cols-3 gap-2 pt-1">
             <div class="p-2.5 rounded-lg bg-[#111a2e] border border-slate-800 text-center">
               <div class="text-[10px] uppercase text-slate-400 font-bold">Superficie</div>
@@ -243,7 +243,7 @@
             </select>
           </div>
 
-          <!-- BLOQUE OPCIONAL: PRESUPUESTO DE SEGURO CON LOS MISMOS DATOS CATASTRALES -->
+          <!-- BLOQUE OPCIONAL: PRESUPUESTO DE SEGURO -->
           <div class="p-3.5 rounded-xl bg-sky-500/10 border border-sky-500/40 space-y-2.5">
             <label class="flex items-start gap-2.5 cursor-pointer">
               <input type="checkbox" id="f-quiere-seguro" onchange="toggleBloqueSeguro()" class="mt-0.5 rounded accent-emerald-500 w-4 h-4 shrink-0" />
@@ -326,6 +326,18 @@
   <script>
     const WEBHOOK_VALORACIONES = "https://hook.eu1.make.com/loy5kvv4qmnvo748fmxo2qvt48mbf986";
 
+    /* ================= RELOJ EN VIVO VERDE FINITO ================= */
+    function actualizarReloj() {
+      const now = new Date();
+      const pad = n => String(n).padStart(2, "0");
+      const el = document.getElementById("live-clock");
+      if (el) {
+        el.textContent = `${pad(now.getDate())}/${pad(now.getMonth() + 1)}/${now.getFullYear()} | ${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
+      }
+    }
+    actualizarReloj();
+    setInterval(actualizarReloj, 1000);
+
     const params = new URLSearchParams(window.location.search);
     const collaboratorRef = (params.get("ref") || "").trim().replace(/[^a-zA-Z0-9_-]/g, "");
     if (collaboratorRef) {
@@ -334,7 +346,7 @@
     }
 
     let map = null, marker = null, catastroWms = null, catastroVisible = true;
-    let currentLat = 40.6197, currentLng = 0.5928; // Zona Terres de l'Ebre / Montsià por defecto
+    let currentLat = 40.6197, currentLng = 0.5928;
     let catastroDel = "", catastroMun = "", catastroSfc = "", catastroUso = "", catastroAnt = "";
     let mathTotal = 7;
 
@@ -376,25 +388,49 @@
       if (texto) marker.bindPopup(`<b>${texto}</b>`).openPopup();
     }
 
+    /* ================= BUSCADOR CON DOBLE MOTOR (NOMINATIM + PHOTON FUZZY) ================= */
     async function buscarPorDireccion() {
-      const cp = document.getElementById("input-cp").value.trim();
       const calle = document.getElementById("input-calle").value.trim();
-      if (!cp && !calle) return;
+      const cp = document.getElementById("input-cp").value.trim();
+      if (!calle && !cp) return;
 
-      const query = [calle, cp, "España"].filter(Boolean).join(", ");
       const status = document.getElementById("rc-status");
       status.textContent = "⏳ Localizando dirección...";
 
+      let lat = null, lng = null, postcode = "";
+
+      // 1. Intento principal con Nominatim (limpio, sin saturar la query)
       try {
-        const resp = await fetch(`https://nominatim.openstreetmap.org/search?format=json&countrycodes=es&q=${encodeURIComponent(query)}&limit=1`);
+        const q1 = calle || cp;
+        const resp = await fetch(`https://nominatim.openstreetmap.org/search?format=json&addressdetails=1&countrycodes=es&q=${encodeURIComponent(q1)}&limit=1`);
         const data = await resp.json();
         if (data && data.length > 0) {
-          await consultarCatastroPorCoordenadas(parseFloat(data[0].lat), parseFloat(data[0].lon));
-        } else {
-          status.textContent = "⚠️ No se encontró esa calle. Prueba haciendo clic en el tejado en el mapa.";
+          lat = parseFloat(data[0].lat);
+          lng = parseFloat(data[0].lon);
+          postcode = (data[0].address && data[0].address.postcode) ? data[0].address.postcode : "";
         }
-      } catch (_) {
-        status.textContent = "⚠️ No se pudo geolocalizar ahora. Puedes hacer clic en el mapa o pegar la RC.";
+      } catch (_) {}
+
+      // 2. Respaldo automático con Photon (tolerante a erratas y acentos)
+      if (lat === null) {
+        try {
+          const q2 = [calle, cp].filter(Boolean).join(" ");
+          const resp2 = await fetch(`https://photon.komoot.io/api/?q=${encodeURIComponent(q2)}&limit=1`);
+          const data2 = await resp2.json();
+          if (data2 && data2.features && data2.features.length > 0) {
+            const coords = data2.features[0].geometry.coordinates;
+            lng = parseFloat(coords[0]);
+            lat = parseFloat(coords[1]);
+            postcode = (data2.features[0].properties && data2.features[0].properties.postcode) ? data2.features[0].properties.postcode : "";
+          }
+        } catch (_) {}
+      }
+
+      if (lat !== null && lng !== null) {
+        if (postcode) document.getElementById("input-cp").value = postcode;
+        await consultarCatastroPorCoordenadas(lat, lng);
+      } else {
+        status.textContent = "⚠️ No se encontró esa dirección. Prueba añadiendo la población o haz clic en el tejado en el mapa.";
       }
     }
 
@@ -413,14 +449,16 @@
           const rc14 = (pc1.textContent.trim() + pc2.textContent.trim()).toUpperCase();
           document.getElementById("input-rc").value = rc14;
           const dirTexto = ldt ? ldt.textContent.trim() : `${lat.toFixed(5)}, ${lng.toFixed(5)}`;
+          if (ldt) document.getElementById("input-calle").value = dirTexto;
           moverMapa(lat, lng, `${rc14} · ${dirTexto}`);
           status.textContent = `✔ Parcela localizada: ${dirTexto}`;
           await consultarUnidadesCatastro(rc14);
         } else {
-          moverMapa(lat, lng, "Punto seleccionado");
-          status.textContent = "⚠️ Sin parcela en este punto. Haz clic directamente sobre un edificio.";
+          moverMapa(lat, lng, document.getElementById("input-calle").value.trim() || "Punto seleccionado");
+          status.textContent = "⚠️ Mapa centrado. Haz clic directamente sobre el tejado del edificio para cargar su Referencia Catastral.";
         }
       } catch (_) {
+        moverMapa(lat, lng, "Punto seleccionado");
         status.textContent = "⚠️ No se pudo conectar con Catastro. Puedes indicar planta y puerta manualmente.";
       }
     }
@@ -451,8 +489,10 @@
         const y = xmlCoord.querySelector("ycen");
         const ldt = xmlCoord.querySelector("ldt");
         if (x && y) {
-          moverMapa(parseFloat(y.textContent), parseFloat(x.textContent), ldt ? ldt.textContent.trim() : clean);
-          status.textContent = `✔ ${ldt ? ldt.textContent.trim() : clean}`;
+          const txt = ldt ? ldt.textContent.trim() : clean;
+          if (ldt) document.getElementById("input-calle").value = txt;
+          moverMapa(parseFloat(y.textContent), parseFloat(x.textContent), txt);
+          status.textContent = `✔ ${txt}`;
         }
       } catch (_) {}
 
@@ -477,7 +517,11 @@
           catastroMun = cmNode.textContent.trim();
         }
 
-        // Caso 1: Varios pisos/locales en el edificio (lrcdnp -> rcdnp)
+        const dpNode = xml.querySelector("dp");
+        if (dpNode && dpNode.textContent.trim()) {
+          document.getElementById("input-cp").value = dpNode.textContent.trim();
+        }
+
         const rcdnpNodes = xml.querySelectorAll("rcdnp");
         if (rcdnpNodes.length > 0) {
           sel.innerHTML = `<option value="">-- Selecciona tu planta y puerta (${rcdnpNodes.length} inmuebles) --</option>`;
@@ -507,15 +551,9 @@
           return;
         }
 
-        // Caso 2: Finca única o RC de 20 caracteres (bico -> bi)
         const sfcNode = xml.querySelector("debi > sfc") || xml.querySelector("sfc");
         const usoNode = xml.querySelector("debi > luso") || xml.querySelector("luso");
         const antNode = xml.querySelector("debi > ant") || xml.querySelector("ant");
-        const dpNode  = xml.querySelector("dp");
-
-        if (dpNode && !document.getElementById("input-cp").value.trim()) {
-          document.getElementById("input-cp").value = dpNode.textContent.trim();
-        }
 
         catastroSfc = sfcNode ? sfcNode.textContent.trim() : "";
         catastroUso = usoNode ? usoNode.textContent.trim() : "";
