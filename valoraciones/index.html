@@ -225,11 +225,11 @@
                 <div class="grid grid-cols-1 sm:grid-cols-4 gap-3">
                     <div class="sm:col-span-2">
                         <label class="block text-xs font-semibold text-gray-300 mb-1">Buscar dirección o municipio en el mapa</label>
-                        <input type="text" id="buscador_dir" class="input-dark w-full rounded-lg px-3 py-2 text-sm" placeholder="Ej. Calle Mayor 10, Vinaròs o Terrassa">
+                        <input type="text" id="buscador_dir" class="input-dark w-full rounded-lg px-3 py-2 text-sm" placeholder="Ej. Calle Mayor 10, Vinaròs o Castellar del Vallès">
                     </div>
                     <div>
                         <label class="block text-xs font-semibold text-gray-300 mb-1">&nbsp;</label>
-                        <button type="button" onclick="buscarDireccionMapa()" class="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-3 py-2 rounded-lg text-sm transition cursor-pointer">
+                        <button type="button" id="btn-buscar-mapa" onclick="buscarDireccionMapa()" class="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-3 py-2 rounded-lg text-sm transition cursor-pointer">
                             🔍 Localizar en Mapa
                         </button>
                     </div>
@@ -240,6 +240,9 @@
                         </button>
                     </div>
                 </div>
+
+                <!-- AVISO RÁPIDO VISIBLE JUNTO AL BUSCADOR -->
+                <div id="buscador-estado" class="hidden text-xs px-3 py-2 rounded-lg bg-black/40 border border-gray-800 text-emerald-300"></div>
 
                 <!-- MAPA INTERACTIVO CON CAPA CATASTRO WMS -->
                 <div id="mapa-catastro"></div>
@@ -464,6 +467,21 @@
             return { id_contacto: idContacto, telefono_fmt: "+" + idContacto };
         }
 
+        function mostrarMensajeCatastro(html, esError = false) {
+            const el = document.getElementById("catastro-respuesta");
+            const top = document.getElementById("buscador-estado");
+            if (el) el.innerHTML = html;
+            if (top) {
+                top.innerHTML = html;
+                top.classList.remove("hidden", "text-emerald-300", "text-amber-300", "border-gray-800", "border-amber-500/40");
+                if (esError) {
+                    top.classList.add("text-amber-300", "border-amber-500/40");
+                } else {
+                    top.classList.add("text-emerald-300", "border-gray-800");
+                }
+            }
+        }
+
         // Fecha y hora en tiempo real arriba
         function actualizarReloj() {
             const ahora = new Date();
@@ -533,8 +551,7 @@
         }
 
         async function resolverPuntoEnCatastro(lat, lng) {
-            const el = document.getElementById("catastro-respuesta");
-            el.innerHTML = "⏳ Consultando parcela catastral y dirección en el punto seleccionado...";
+            mostrarMensajeCatastro("⏳ Consultando parcela catastral y dirección en el punto seleccionado...");
             try {
                 const wmsUrl = `https://ovc.catastro.meh.es/Cartografia/WMS/ServidorWMS.aspx?SERVICE=WMS&VERSION=1.1.1&REQUEST=GetFeatureInfo&LAYERS=Catastro&QUERY_LAYERS=Catastro&STYLES=&BBOX=${lng-0.0005},${lat-0.0005},${lng+0.0005},${lat+0.0005}&SRS=EPSG:4326&FEATURE_COUNT=1&X=50&Y=50&WIDTH=101&HEIGHT=101&INFO_FORMAT=text/html`;
                 const [wmsResp, geoResp] = await Promise.allSettled([
@@ -556,40 +573,86 @@
                     if (matchRC) {
                         rcParcela14 = matchRC[0];
                         document.getElementById("inm_rc").value = rcParcela14;
-                        el.innerHTML = `✅ Parcela localizada en mapa · RC: <strong>${rcParcela14}</strong>. Si hay división horizontal, selecciona la unidad arriba o pulsa <strong>Leer Datos Catastro</strong>.`;
+                        mostrarMensajeCatastro(`✅ Parcela localizada en mapa · RC: <strong>${rcParcela14}</strong>. Si hay división horizontal, selecciona la unidad abajo o pulsa <strong>Leer Datos Catastro</strong>.`);
                         return;
                     }
                 }
-                el.innerHTML = "ℹ️ Punto marcado en el mapa. Si no se extrajo la RC automáticamente, introduce la Referencia Catastral o la dirección y pulsa <strong>Leer Datos Catastro</strong>.";
+                mostrarMensajeCatastro("ℹ️ Dirección localizada en el mapa. Haz clic sobre la parcela o completa la Referencia Catastral si deseas leer los datos de Catastro.");
             } catch (err) {
-                el.innerHTML = "ℹ️ Punto marcado en el mapa. Completa o verifica la Referencia Catastral y los datos del inmueble.";
+                mostrarMensajeCatastro("ℹ️ Punto marcado en el mapa. Completa o verifica la Referencia Catastral y los datos del inmueble.");
             }
         }
 
         async function buscarDireccionMapa() {
             const q = document.getElementById("buscador_dir").value.trim();
             if (!q) return;
-            const el = document.getElementById("catastro-respuesta");
-            el.innerHTML = "⏳ Buscando dirección en el mapa...";
+            const btn = document.getElementById("btn-buscar-mapa");
+            if (btn) { btn.disabled = true; btn.textContent = "⏳ Buscando..."; }
+            mostrarMensajeCatastro("⏳ Buscando dirección en CartoCiudad (IGN) y moviendo el mapa...");
+
+            let lat = null, lon = null, calleEncontrada = "", cpEncontrado = "";
+
+            // 1. CartoCiudad (IGN España - oficial, exacto con portales y catalán/castellano)
             try {
-                const resp = await fetch(`https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(q + ", España")}&limit=1&addressdetails=1`);
-                const data = await resp.json();
-                if (!data || !data.length) {
-                    el.innerHTML = "⚠️ No se encontró esa dirección exacta. Prueba indicando calle, número y población.";
-                    return;
+                const respCC = await fetch(`https://www.cartociudad.es/geocoder/api/geocoder/find?q=${encodeURIComponent(q)}`);
+                if (respCC.ok) {
+                    const cc = await respCC.json();
+                    if (cc && cc.lat && cc.lng) {
+                        lat = parseFloat(cc.lat);
+                        lon = parseFloat(cc.lng);
+                        calleEncontrada = [cc.tip_via, cc.address, cc.portalNumber].filter(Boolean).join(" ").trim();
+                        cpEncontrado = cc.postalCode ? String(cc.postalCode).slice(0, 5) : "";
+                    }
                 }
-                const item = data[0];
-                const lat = parseFloat(item.lat);
-                const lon = parseFloat(item.lon);
-                const addr = item.address || {};
-                const via = [addr.road, addr.house_number].filter(Boolean).join(" ");
-                if (via) document.getElementById("inm_calle").value = via;
-                if (addr.postcode) document.getElementById("inm_cp").value = String(addr.postcode).slice(0, 5);
-                colocarMarcador(lat, lon);
-                await resolverPuntoEnCatastro(lat, lon);
-            } catch (e) {
-                el.innerHTML = "⚠️ No se pudo buscar la dirección en este momento.";
+            } catch (_) {}
+
+            // 2. Respaldo Photon (Komoot - muy tolerante sin acentos)
+            if (lat === null) {
+                try {
+                    const respPh = await fetch(`https://photon.komoot.io/api/?q=${encodeURIComponent(q)}&limit=1`);
+                    if (respPh.ok) {
+                        const ph = await respPh.json();
+                        if (ph && ph.features && ph.features.length) {
+                            const f = ph.features[0];
+                            lon = parseFloat(f.geometry.coordinates[0]);
+                            lat = parseFloat(f.geometry.coordinates[1]);
+                            const p = f.properties || {};
+                            calleEncontrada = [p.street || p.name, p.housenumber].filter(Boolean).join(" ").trim();
+                            cpEncontrado = p.postcode ? String(p.postcode).slice(0, 5) : "";
+                        }
+                    }
+                } catch (_) {}
             }
+
+            // 3. Respaldo Nominatim (España)
+            if (lat === null) {
+                try {
+                    const respNom = await fetch(`https://nominatim.openstreetmap.org/search?format=json&countrycodes=es&q=${encodeURIComponent(q)}&limit=1&addressdetails=1`);
+                    if (respNom.ok) {
+                        const data = await respNom.json();
+                        if (data && data.length) {
+                            lat = parseFloat(data[0].lat);
+                            lon = parseFloat(data[0].lon);
+                            const addr = data[0].address || {};
+                            calleEncontrada = [addr.road, addr.house_number].filter(Boolean).join(" ").trim();
+                            cpEncontrado = addr.postcode ? String(addr.postcode).slice(0, 5) : "";
+                        }
+                    }
+                } catch (_) {}
+            }
+
+            if (btn) { btn.disabled = false; btn.textContent = "🔍 Localizar en Mapa"; }
+
+            if (lat === null || lon === null) {
+                mostrarMensajeCatastro("⚠️ No se encontró esa dirección exacta. Prueba indicando calle, número y municipio (ej. Mare de Déu de Meritxell 28, Castellar del Vallès).", true);
+                return;
+            }
+
+            if (calleEncontrada) document.getElementById("inm_calle").value = calleEncontrada;
+            if (cpEncontrado) document.getElementById("inm_cp").value = cpEncontrado;
+
+            colocarMarcador(lat, lon);
+            await resolverPuntoEnCatastro(lat, lon);
         }
 
         function aplicarSeleccionDivisionHorizontal() {
@@ -645,23 +708,25 @@
 
         function actualizarAvisoCatastro() {
             const coincide = document.getElementById("catastro_coincide").value;
-            const el = document.getElementById("catastro-respuesta");
             if (coincide === "No coinciden (valorar datos reales)") {
-                el.innerHTML = "Has indicado que no coinciden con Catastro: <strong>se tomarán los datos reales aportados por el propietario</strong> para la valoración y se podrá gestionar la rectificación catastral.";
+                mostrarMensajeCatastro("Has indicado que no coinciden con Catastro: <strong>se tomarán los datos reales aportados por el propietario</strong> para la valoración y se podrá gestionar la rectificación catastral.");
             } else if (!datosCatastroConsultados) {
-                el.innerHTML = "Selecciona el inmueble en el mapa o introduce la Referencia Catastral y pulsa <strong>Leer Datos Catastro</strong>.";
+                mostrarMensajeCatastro("Selecciona el inmueble en el mapa o introduce la Referencia Catastral y pulsa <strong>Leer Datos Catastro</strong>.");
             }
             evaluarAdvertenciasTecnicas();
         }
 
         async function consultarCatastro() {
-            const rc = document.getElementById("inm_rc").value.trim().toUpperCase();
-            const el = document.getElementById("catastro-respuesta");
+            let rc = document.getElementById("inm_rc").value.trim().toUpperCase();
+            if (!rc && document.getElementById("buscador_dir").value.trim()) {
+                await buscarDireccionMapa();
+                rc = document.getElementById("inm_rc").value.trim().toUpperCase();
+            }
             if (rc.length !== 14 && rc.length !== 20) {
-                el.innerHTML = "⚠️ Introduce una Referencia Catastral de 14 o 20 caracteres (o haz clic sobre el mapa).";
+                mostrarMensajeCatastro("⚠️ Introduce una Referencia Catastral de 14 o 20 caracteres (o haz clic sobre la parcela en el mapa).", true);
                 return;
             }
-            el.innerHTML = "⏳ Consultando datos catastrales...";
+            mostrarMensajeCatastro("⏳ Consultando datos catastrales...");
             try {
                 const url = `https://ovc.catastro.meh.es/OVCServWeb/OVCWcfCallejero/COVCCallejero.asmx/Consulta_DNPRC?Provincia=&Municipio=&RC=${encodeURIComponent(rc)}`;
                 const resp = await fetch(url);
@@ -676,12 +741,19 @@
                 if (sfc && !document.getElementById("inm_m2").value) document.getElementById("inm_m2").value = sfc;
                 if (ant && !document.getElementById("inm_anio").value) document.getElementById("inm_anio").value = ant;
 
-                el.innerHTML = `✅ Catastro consultado · ${ldt || "Parcela / finca localizada"}${sfc ? ` · Sup. catastral: <strong>${sfc} m²</strong>` : ""}${ant ? ` · Año: <strong>${ant}</strong>` : ""}. Si la realidad difiere, indícalo en el selector y te ayudamos con el cambio en Catastro.`;
+                mostrarMensajeCatastro(`✅ Catastro consultado · ${ldt || "Parcela / finca localizada"}${sfc ? ` · Sup. catastral: <strong>${sfc} m²</strong>` : ""}${ant ? ` · Año: <strong>${ant}</strong>` : ""}. Si la realidad difiere, indícalo en el selector y te ayudamos con el cambio en Catastro.`);
             } catch (e) {
-                el.innerHTML = "ℹ️ Consulta directa restringida por el navegador; continuaremos con tus datos y la verificación en el servidor.";
+                mostrarMensajeCatastro("ℹ️ Consulta directa restringida por el navegador; continuaremos con tus datos y la verificación en el servidor.");
             }
             evaluarAdvertenciasTecnicas();
         }
+
+        document.getElementById("buscador_dir").addEventListener("keydown", function(e) {
+            if (e.key === "Enter") {
+                e.preventDefault();
+                buscarDireccionMapa();
+            }
+        });
 
         ["inm_anio", "inm_uso"].forEach(id => {
             document.getElementById(id).addEventListener("change", evaluarAdvertenciasTecnicas);
