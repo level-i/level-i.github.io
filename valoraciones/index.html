@@ -247,6 +247,18 @@
                     </div>
                 </div>
 
+                <!-- INSTRUCCIONES CLARAS PARA COPIAR Y PEGAR LA REFERENCIA CATASTRAL -->
+                <div class="bg-amber-950/25 border border-amber-500/40 rounded-xl p-4 space-y-2 text-xs">
+                    <div class="font-bold text-amber-300 uppercase tracking-wider text-[11px]">
+                        📋 Cómo poner tu Referencia Catastral para solicitar el informe (3 pasos)
+                    </div>
+                    <ol class="list-decimal list-inside space-y-1.5 text-gray-200 leading-relaxed">
+                        <li><strong>Localiza tu finca en el mapa</strong> (con el buscador o pinchando dentro de la parcela) y pulsa <strong class="text-amber-200">🏛️ Abrir Ficha Catastro ↗</strong>.</li>
+                        <li>En la Sede del Catastro, si es un edificio con varios pisos o locales, entra en tu puerta y <strong>copia la Referencia Catastral exacta (20 caracteres)</strong> —opcionalmente anota también los m² y el año—.</li>
+                        <li>Vuelve a esta página, <strong>pega esa Referencia Catastral</strong> en la casilla <em>Referencia Catastral</em> de abajo (puedes usar el botón <strong class="text-emerald-300">📋 Pegar RC</strong>) y pulsa <strong class="text-emerald-300">Solicitar Valoración Ahora →</strong> al final del formulario.</li>
+                    </ol>
+                </div>
+
                 <!-- RADAR EN VIVO DE ENTORNO, SERVICIOS Y DEMOGRAFÍA/ECONOMÍA DE ZONA -->
                 <div id="panel-entorno-radar" class="hidden bg-black/35 border border-gray-800 rounded-xl p-4 space-y-3">
                     <div class="flex flex-wrap items-center justify-between gap-2 border-b border-gray-800 pb-2">
@@ -279,8 +291,14 @@
 
                 <div class="grid grid-cols-1 sm:grid-cols-4 gap-4">
                     <div class="sm:col-span-2">
-                        <label class="block text-xs font-semibold text-gray-300 mb-1">Referencia Catastral (14 o 20 caracteres)</label>
-                        <input type="text" id="inm_rc" maxlength="20" class="input-dark w-full rounded-lg px-3 py-2 text-sm uppercase font-mono" placeholder="Automática desde mapa o manual">
+                        <div class="flex items-center justify-between gap-2 mb-1">
+                            <label for="inm_rc" class="block text-xs font-semibold text-amber-200">Referencia Catastral (copia y pega aquí los 20 caracteres del Catastro)</label>
+                            <button type="button" onclick="pegarReferenciaCatastral()" class="text-[11px] bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 border border-emerald-500/40 font-bold px-2 py-0.5 rounded cursor-pointer whitespace-nowrap">
+                                📋 Pegar RC
+                            </button>
+                        </div>
+                        <input type="text" id="inm_rc" maxlength="20" class="input-dark w-full rounded-lg px-3 py-2 text-sm uppercase font-mono border-amber-500/50 focus:border-emerald-400" placeholder="Pega aquí tu RC (ej. 2620704CF9822S0001AB)">
+                        <div id="rc-ayuda-estado" class="text-[11px] text-gray-400 mt-1">Pega la referencia de 20 caracteres de tu piso/casa desde la Ficha del Catastro.</div>
                     </div>
                     <div>
                         <label class="block text-xs font-semibold text-gray-300 mb-1">Superficie (m²) <span class="text-gray-500 font-normal">(auto Catastro)</span></label>
@@ -1209,8 +1227,53 @@
             return { ficha: base, pdf: base };
         }
 
+        function limpiarRC(valor) {
+            return String(valor || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 20);
+        }
+
+        function actualizarEstadoRC(rc) {
+            const cleanRc = limpiarRC(rc);
+            const ayuda = document.getElementById("rc-ayuda-estado");
+            if (!ayuda) return;
+            if (cleanRc.length === 20) {
+                ayuda.className = "text-[11px] text-emerald-400 font-semibold mt-1";
+                ayuda.textContent = "✅ Referencia Catastral completa (20 caracteres) lista para solicitar tu informe.";
+            } else if (cleanRc.length === 14) {
+                ayuda.className = "text-[11px] text-amber-300 mt-1";
+                ayuda.textContent = "ℹ️ Tienes la referencia de parcela (14 caracteres). Si es un piso en edificio, pulsa 'Abrir Ficha Catastro', copia los 20 caracteres de tu puerta y pégalos aquí.";
+            } else if (cleanRc.length > 0) {
+                ayuda.className = "text-[11px] text-amber-300 mt-1";
+                ayuda.textContent = `Has introducido ${cleanRc.length} caracteres (una Referencia Catastral válida tiene 14 o 20 caracteres sin espacios).`;
+            } else {
+                ayuda.className = "text-[11px] text-gray-400 mt-1";
+                ayuda.textContent = "Pega la referencia de 20 caracteres de tu piso/casa desde la Ficha del Catastro.";
+            }
+        }
+
+        async function pegarReferenciaCatastral() {
+            const input = document.getElementById("inm_rc");
+            if (!input) return;
+            try {
+                const txt = await navigator.clipboard.readText();
+                const clean = limpiarRC(txt);
+                if (!clean) {
+                    mostrarMensajeCatastro("⚠️ Tu portapapeles está vacío. Copia primero la Referencia Catastral desde la Ficha del Catastro y vuelve a pulsar 'Pegar RC'.", true);
+                    input.focus();
+                    return;
+                }
+                input.value = clean;
+                actualizarEnlaceCatastroOficial(clean);
+                if (clean.length >= 14) {
+                    await consultarCatastroAuto(clean, false);
+                }
+            } catch (_) {
+                input.focus();
+                mostrarMensajeCatastro("ℹ️ Haz clic dentro de la casilla Referencia Catastral y pulsa Ctrl + V (o mantén pulsado → Pegar en móvil).", true);
+            }
+        }
+
         function actualizarEnlaceCatastroOficial(rc) {
-            const cleanRc = (rc || "").trim().toUpperCase();
+            const cleanRc = limpiarRC(rc);
             const urls = construirUrlsCatastro(cleanRc);
             ["enlace-catastro-oficial", "enlace-catastro-oficial-inline"].forEach(id => {
                 const el = document.getElementById(id);
@@ -1224,6 +1287,7 @@
             if (resumenBarra) {
                 resumenBarra.textContent = cleanRc.length >= 14 ? `RC ${cleanRc}` : "Pincha una parcela en el mapa o escribe la RC";
             }
+            actualizarEstadoRC(cleanRc);
         }
 
         function abrirFichaCatastro(ev) {
@@ -1425,10 +1489,14 @@
         }
 
         document.getElementById("inm_rc").addEventListener("input", e => {
-            actualizarEnlaceCatastroOficial(e.target.value);
+            const clean = limpiarRC(e.target.value);
+            if (e.target.value !== clean) e.target.value = clean;
+            actualizarEnlaceCatastroOficial(clean);
         });
         document.getElementById("inm_rc").addEventListener("change", e => {
-            const val = e.target.value.trim().toUpperCase();
+            const val = limpiarRC(e.target.value);
+            e.target.value = val;
+            actualizarEnlaceCatastroOficial(val);
             if (val.length >= 14) consultarCatastroAuto(val, false);
         });
 
@@ -2075,8 +2143,11 @@
                 });
                 if (!res.ok) throw new Error("HTTP " + res.status);
 
+                const rawText = await res.text();
                 let dataRes = {};
-                try { dataRes = await res.json(); } catch (_) {}
+                try { dataRes = JSON.parse(rawText); } catch (_) {
+                    console.warn("Respuesta no JSON del webhook:", rawText);
+                }
 
                 const estadoMake = dataRes.estado || "";
                 const resCard = document.getElementById("resultado-valoracion");
