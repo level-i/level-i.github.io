@@ -9,101 +9,27 @@
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
     <style>
         * { box-sizing: border-box; }
-        body { background-color: #090d16; color: #f9fafb; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+        body { background-color: #090d16; color: #f9fafb; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; top: 0 !important; }
         .card-dark { background-color: #111827; border: 1px solid #374151; }
         .input-dark { background-color: #090d16; border: 1px solid #374151; color: #f9fafb; }
         .input-dark:focus { outline: none; border-color: #10b981; }
         #mapa-catastro { height: 340px; width: 100%; border-radius: 12px; z-index: 10; border: 1px solid #374151; }
         #mapa-catastro:fullscreen { height: 100vh; width: 100vw; border-radius: 0; }
-        .btn-orbit-up {
-            position: fixed;
-            bottom: 22px;
-            left: 22px;
-            z-index: 999;
-            width: 68px;
-            height: 68px;
-            border-radius: 9999px;
-            background: rgba(15, 23, 42, 0.58);
-            backdrop-filter: blur(10px);
-            -webkit-backdrop-filter: blur(10px);
-            border: 1px solid rgba(16, 185, 129, 0.45);
-            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35), inset 0 0 12px rgba(16, 185, 129, 0.15);
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            cursor: pointer;
-            overflow: hidden;
-            transition: transform 0.25s ease, border-color 0.25s ease, background 0.25s ease;
-        }
-        .btn-orbit-up:hover {
-            transform: translateY(-3px);
-            border-color: rgba(52, 211, 153, 0.9);
-            background: rgba(15, 23, 42, 0.78);
-        }
-        .btn-orbit-up::after {
-            content: "";
-            position: absolute;
-            top: -50%;
-            left: -120%;
-            width: 60%;
-            height: 200%;
-            background: linear-gradient(115deg, transparent, rgba(16, 185, 129, 0.35), transparent);
-            transform: rotate(20deg);
-            animation: laserSweep 5.5s ease-in-out infinite;
-            pointer-events: none;
-        }
-        @keyframes laserSweep {
-            0%, 72% { left: -120%; opacity: 0; }
-            82% { opacity: 1; }
-            100% { left: 150%; opacity: 0; }
-        }
-        .orbit-arrow {
-            font-size: 10px;
-            line-height: 1;
-            color: #34d399;
-            margin-bottom: 2px;
-        }
-        .orbit-stage {
-            position: relative;
-            width: 56px;
-            height: 22px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            perspective: 160px;
-        }
-        .orbit-core {
-            font-size: 11px;
-            font-weight: 800;
-            letter-spacing: -0.3px;
-            color: #f8fafc;
-            position: relative;
-            z-index: 2;
-        }
-        .orbit-i {
-            position: absolute;
-            font-size: 12px;
-            font-weight: 900;
-            color: #10b981;
-            text-shadow: 0 0 8px rgba(16, 185, 129, 0.85);
-            animation: orbit360 3.2s linear infinite;
-        }
-        @keyframes orbit360 {
-            0%   { transform: translate3d(24px, -3px, 12px) scale(1.05); z-index: 3; opacity: 1; }
-            25%  { transform: translate3d(0px, 7px, 20px) scale(1.2);    z-index: 3; opacity: 1; }
-            50%  { transform: translate3d(-24px, 3px, 0px) scale(0.95);  z-index: 1; opacity: 0.75; }
-            75%  { transform: translate3d(0px, -7px, -20px) scale(0.75); z-index: 1; opacity: 0.45; }
-            100% { transform: translate3d(24px, -3px, 12px) scale(1.05); z-index: 3; opacity: 1; }
-        }
+        .goog-te-banner-frame, .skiptranslate { display: none !important; }
     </style>
 </head>
 <body class="min-h-screen flex flex-col">
 
-    <!-- CABECERA SUPERIOR CON FECHA, HORA Y UBICACIÓN DEL VISITANTE -->
+    <!-- MÚSICA CORPORATIVA -->
+    <audio id="level-bg-music" loop preload="none">
+        <source src="https://level.immo/musica/A%20Night%20Alone%20-%20TrackTribe.m4a" type="audio/mp4">
+    </audio>
+    <div id="google_translate_element" style="display:none;"></div>
+
+    <!-- CABECERA -->
     <header class="sticky top-0 z-40 bg-[#111827]/95 backdrop-blur border-b border-gray-800 px-4 sm:px-8 py-3 flex flex-wrap items-center justify-between gap-3">
         <div class="flex items-center gap-3">
-            <a href="https://level.immo" class="text-xl font-extrabold tracking-tight text-white flex items-center">
+            <a href="https://level.immo" class="text-xl font-extrabold tracking-tight text-white flex items-center" translate="no">
                 L<span class="w-2.5 h-2.5 rounded-full bg-emerald-400 mx-1.5 inline-block"></span>Level.immo
             </a>
             <span class="text-xs px-2.5 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 font-semibold">
@@ -111,21 +37,28 @@
             </span>
         </div>
 
-        <div class="flex flex-wrap items-center gap-2.5 text-xs">
-            <div id="fecha-hora-top" class="font-mono text-emerald-400 bg-black/40 border border-gray-700 px-3 py-1.5 rounded-lg">
+        <div class="flex flex-wrap items-center gap-2 text-xs">
+            <button type="button" id="btn-bg-music" onclick="toggleBgMusic()" class="bg-black/40 border border-emerald-500/40 text-emerald-300 px-3 py-1.5 rounded-lg font-bold cursor-pointer">
+                🎵 Música: OFF
+            </button>
+            <select id="level-lang-picker" onchange="cambiarIdiomaLevel(this.value)" class="bg-black/40 border border-gray-700 text-gray-200 px-2.5 py-1.5 rounded-lg font-bold cursor-pointer" translate="no">
+                <option value="es">🇪🇸 ES</option>
+                <option value="ca">🇪🇸 CA</option>
+                <option value="en">🇬🇧 EN</option>
+                <option value="fr">🇫🇷 FR</option>
+                <option value="de">🇩🇪 DE</option>
+                <option value="it">🇮🇹 IT</option>
+                <option value="pt">🇵🇹 PT</option>
+            </select>
+            <div id="fecha-hora-top" class="font-mono text-emerald-400 bg-black/40 border border-gray-700 px-3 py-1.5 rounded-lg hidden sm:block">
                 --/--/---- · --:--:--
             </div>
-            <div id="ubicacion-visitante" class="text-amber-300 bg-black/40 border border-gray-700 px-3 py-1.5 rounded-lg">
-                📍 Ubicación: detectando...
-            </div>
-            <span class="text-gray-400 hidden md:inline">API 4173 · AICAT 14200</span>
         </div>
     </header>
 
-    <!-- CONTENIDO PRINCIPAL -->
     <main class="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 py-8 space-y-6">
 
-        <!-- TÍTULO Y REGLA DE GRATUIDAD / PAGO -->
+        <!-- TÍTULO Y REGLA DE GRATUIDAD -->
         <section class="card-dark rounded-2xl p-6 space-y-4">
             <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
                 <div>
@@ -133,156 +66,127 @@
                         Valoración Inmobiliaria y Verificación Catastral
                     </h1>
                     <p class="text-sm text-gray-400 mt-1">
-                        1.ª valoración gratuita por cortesía tras confirmar email · A partir de la 2.ª: <strong class="text-amber-400">10 € + IVA</strong>.
+                        <strong class="text-emerald-400">1.ª valoración gratis sin datos fiscales</strong> (solo tu email y el inmueble) · A partir de la 2.ª: <strong class="text-amber-400">10 € + IVA</strong>.
                     </p>
                 </div>
                 <div class="bg-emerald-500/10 border border-emerald-500/30 rounded-xl px-4 py-2.5 text-xs text-emerald-300">
-                    <div><strong>1.ª Valoración:</strong> Gratis (por cortesía)</div>
-                    <div><strong>2.ª en adelante:</strong> 10 € + IVA</div>
+                    <div><strong>1.ª Valoración:</strong> Gratis (solo Email)</div>
+                    <div><strong>2.ª en adelante:</strong> 10 € + IVA (con factura)</div>
                 </div>
             </div>
 
-            <!-- CUÑAS INFORMATIVAS DE AUDIO -->
-            <div class="bg-black/30 border border-gray-800 rounded-xl p-4 space-y-3">
-                <div class="flex items-center justify-between">
-                    <span class="text-xs font-bold uppercase tracking-wider text-amber-400">🎧 Cuñas Informativas Level.immo</span>
-                    <span class="text-[11px] text-gray-400">Audio rápido · 1 min</span>
-                </div>
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
-                    <div class="bg-[#090d16]/80 border border-gray-800 rounded-lg p-3 flex flex-col gap-2">
-                        <div class="text-xs text-gray-200 font-semibold">¿Vender, alquilar o reformar? (Flipping y rentabilidad)</div>
-                        <audio controls preload="none" class="w-full h-8">
-                            <source src="https://level-i.github.io/contenidos/renders-reforma-venta-flipping.mp3" type="audio/mpeg">
-                        </audio>
-                    </div>
-                </div>
+            <!-- CUÑA INFORMATIVA (AUTO-DUCKING) -->
+            <div class="bg-black/30 border border-gray-800 rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div class="text-xs text-gray-200 font-semibold">🎧 ¿Vender, alquilar o reformar? (Flipping y rentabilidad · 1 min)</div>
+                <audio controls preload="none" class="h-8 w-full sm:w-72">
+                    <source src="https://level-i.github.io/contenidos/renders-reforma-venta-flipping.mp3" type="audio/mpeg">
+                </audio>
             </div>
         </section>
 
         <form id="form-valoracion" class="space-y-6">
 
-            <!-- BLOQUE 1: SOLICITANTE Y DATOS FISCALES -->
+            <!-- BLOQUE 1: SOLO EMAIL EN 1.ª VALORACIÓN (DATOS FISCALES DESPLEGABLES EN 2.ª+) -->
             <section class="card-dark rounded-2xl p-6 space-y-4">
-                <div class="flex items-center justify-between border-b border-gray-800 pb-3">
-                    <h2 class="text-lg font-bold text-white">1. Datos del Solicitante y Facturación</h2>
-                    <span class="text-xs text-amber-400">Confirmación por email en usuarios nuevos</span>
+                <div class="flex flex-wrap items-center justify-between gap-2 border-b border-gray-800 pb-3">
+                    <h2 class="text-lg font-bold text-white">1. Correo para recibir tu Informe</h2>
+                    <label class="flex items-center gap-2 text-xs text-amber-300 cursor-pointer">
+                        <input type="checkbox" id="es_segunda_valoracion" onchange="toggleDatosFiscales()" class="accent-amber-400">
+                        <span>Ya he realizado una valoración antes (mostrar datos fiscales para factura)</span>
+                    </label>
                 </div>
 
-                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                    <div>
-                        <label class="block text-xs font-semibold text-gray-300 mb-1">Nombre y Apellidos / Razón Social *</label>
-                        <input type="text" id="sol_nombre" required class="input-dark w-full rounded-lg px-3 py-2 text-sm" placeholder="Nombre o razón social">
-                    </div>
-                    <div>
-                        <label class="block text-xs font-semibold text-gray-300 mb-1">DNI / NIE / CIF *</label>
-                        <input type="text" id="sol_nif" required class="input-dark w-full rounded-lg px-3 py-2 text-sm uppercase" placeholder="Ej. 12345678A o B12345678">
-                    </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
                         <label class="block text-xs font-semibold text-gray-300 mb-1">Correo Electrónico *</label>
-                        <input type="email" id="sol_email" required class="input-dark w-full rounded-lg px-3 py-2 text-sm" placeholder="correo@ejemplo.com">
+                        <input type="email" id="sol_email" required class="input-dark w-full rounded-lg px-3 py-2.5 text-sm" placeholder="tu@correo.com">
+                    </div>
+                    <div class="flex items-end">
+                        <p class="text-xs text-gray-400 bg-black/25 border border-gray-800 rounded-lg p-2.5 w-full">
+                            En tu <strong>1.ª valoración</strong> no pedimos DNI ni datos fiscales. Solo enviamos el informe a este correo.
+                        </p>
                     </div>
                 </div>
 
-                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                    <div>
-                        <label class="block text-xs font-semibold text-gray-300 mb-1">Teléfono / WhatsApp *</label>
-                        <input type="tel" id="sol_telefono" value="+34 " required class="input-dark w-full rounded-lg px-3 py-2 text-sm" placeholder="+34 600 000 000">
+                <!-- BLOQUE FISCAL OCULTO EN 1.ª VALORACIÓN -->
+                <div id="bloque-datos-fiscales" class="hidden pt-4 border-t border-gray-800 space-y-4">
+                    <div class="text-xs text-amber-300 font-semibold">
+                        Datos de facturación (requeridos a partir de la 2.ª valoración · 10 € + IVA):
                     </div>
-                    <div class="sm:col-span-2">
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                        <div>
+                            <label class="block text-xs font-semibold text-gray-300 mb-1">Nombre / Razón Social *</label>
+                            <input type="text" id="sol_nombre" class="input-dark w-full rounded-lg px-3 py-2 text-sm" placeholder="Nombre o razón social">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-gray-300 mb-1">DNI / NIE / CIF *</label>
+                            <input type="text" id="sol_nif" class="input-dark w-full rounded-lg px-3 py-2 text-sm uppercase" placeholder="12345678A">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-gray-300 mb-1">Teléfono / WhatsApp *</label>
+                            <input type="tel" id="sol_telefono" value="+34 " class="input-dark w-full rounded-lg px-3 py-2 text-sm">
+                        </div>
+                    </div>
+                    <div>
                         <div class="flex items-center justify-between mb-1">
                             <label class="text-xs font-semibold text-gray-300">Dirección Fiscal *</label>
-                            <button type="button" onclick="copiarDireccionFiscal()" class="text-[11px] text-emerald-400 hover:underline">
-                                Copiar dirección del inmueble
-                            </button>
+                            <button type="button" onclick="copiarDireccionFiscal()" class="text-[11px] text-emerald-400 hover:underline">Copiar dirección del inmueble</button>
                         </div>
-                        <input type="text" id="sol_dir_fiscal" required class="input-dark w-full rounded-lg px-3 py-2 text-sm" placeholder="Calle, número, piso, CP y población fiscal">
+                        <input type="text" id="sol_dir_fiscal" class="input-dark w-full rounded-lg px-3 py-2 text-sm" placeholder="Calle, número, CP y población">
                     </div>
                 </div>
-
-                <p class="text-xs text-gray-400 bg-black/25 border border-gray-800 rounded-lg p-3">
-                    Si aún no estás registrado en nuestra base de contactos, al enviar te enviaremos un enlace de confirmación por correo para validar tu alta, registrar tus datos fiscales y activar el acceso a la valoración y verificación catastral.
-                </p>
             </section>
 
-            <!-- BLOQUE 2: MAPA CATASTRAL, DIVISIÓN HORIZONTAL Y CONTRASTE CON LA REALIDAD -->
+            <!-- BLOQUE 2: MAPA CATASTRAL Y DATOS DEL INMUEBLE -->
             <section class="card-dark rounded-2xl p-6 space-y-4">
                 <div class="flex flex-wrap items-center justify-between gap-2 border-b border-gray-800 pb-3">
                     <div>
-                        <h2 class="text-lg font-bold text-white">2. Mapa Catastral, División Horizontal y Datos del Inmueble</h2>
-                        <p class="text-xs text-gray-400">Busca la dirección o haz clic sobre la parcela en el mapa para obtener la Referencia Catastral y el Código Postal.</p>
+                        <h2 class="text-lg font-bold text-white">2. Mapa Catastral y Datos del Inmueble</h2>
+                        <p class="text-xs text-gray-400">Busca la dirección o haz clic en la parcela. El contraste oficial de Catastro se ejecuta automáticamente en servidor.</p>
                     </div>
                     <div class="flex flex-wrap items-center gap-2">
-                        <button type="button" onclick="toggleMapaFullScreen()" class="text-xs bg-gray-800 hover:bg-gray-700 text-white border border-gray-600 font-bold px-3.5 py-2 rounded-lg transition cursor-pointer">
+                        <button type="button" onclick="toggleMapaFullScreen()" class="text-xs bg-gray-800 hover:bg-gray-700 text-white border border-gray-600 font-bold px-3 py-2 rounded-lg cursor-pointer">
                             ⛶ Pantalla completa
                         </button>
-                        <a id="enlace-catastro-oficial" href="https://www1.sedecatastro.gob.es/CYCBienInmueble/OVCBusqueda.aspx" target="_blank" rel="noopener noreferrer" class="text-xs bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/40 font-bold px-3.5 py-2 rounded-lg transition">
-                            🏛️ Abrir Sede Electrónica Catastro
+                        <a id="enlace-catastro-oficial" href="https://www1.sedecatastro.gob.es/CYCBienInmueble/OVCBusqueda.aspx" target="_blank" rel="noopener noreferrer" class="text-xs bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/40 font-bold px-3 py-2 rounded-lg">
+                            🏛️ Sede Catastro ↗
                         </a>
                     </div>
                 </div>
 
-                <!-- BUSCADOR POR DIRECCIÓN + BOTÓN CONSULTAR POR RC -->
                 <div class="grid grid-cols-1 sm:grid-cols-4 gap-3">
-                    <div class="sm:col-span-2">
-                        <label class="block text-xs font-semibold text-gray-300 mb-1">Buscar dirección o municipio en el mapa</label>
-                        <input type="text" id="buscador_dir" class="input-dark w-full rounded-lg px-3 py-2 text-sm" placeholder="Ej. Calle Mayor 10, Vinaròs o Castellar del Vallès">
+                    <div class="sm:col-span-3">
+                        <input type="text" id="buscador_dir" class="input-dark w-full rounded-lg px-3 py-2 text-sm" placeholder="Ej. Calle Mayor 10, Vinaròs">
                     </div>
                     <div>
-                        <label class="block text-xs font-semibold text-gray-300 mb-1">&nbsp;</label>
-                        <button type="button" id="btn-buscar-mapa" onclick="buscarDireccionMapa()" class="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-3 py-2 rounded-lg text-sm transition cursor-pointer">
+                        <button type="button" id="btn-buscar-mapa" onclick="buscarDireccionMapa()" class="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-3 py-2 rounded-lg text-sm cursor-pointer">
                             🔍 Localizar en Mapa
-                        </button>
-                    </div>
-                    <div>
-                        <label class="block text-xs font-semibold text-gray-300 mb-1">&nbsp;</label>
-                        <button type="button" id="btn-consultar-catastro" onclick="consultarCatastro()" class="w-full bg-blue-600 hover:bg-blue-500 text-white font-bold px-3 py-2 rounded-lg text-sm transition cursor-pointer">
-                            🏛️ Leer Datos Catastro
                         </button>
                     </div>
                 </div>
 
-                <!-- AVISO RÁPIDO VISIBLE JUNTO AL BUSCADOR -->
                 <div id="buscador-estado" class="hidden text-xs px-3 py-2 rounded-lg bg-black/40 border border-gray-800 text-emerald-300"></div>
-
-                <!-- MAPA INTERACTIVO CON CAPA CATASTRO WMS -->
                 <div id="mapa-catastro"></div>
 
-                <!-- CAMPOS DE UBICACIÓN, RC Y DIVISIÓN HORIZONTAL -->
                 <div class="grid grid-cols-1 sm:grid-cols-4 gap-4">
                     <div>
                         <label class="block text-xs font-semibold text-gray-300 mb-1">Código Postal *</label>
-                        <input type="text" id="inm_cp" maxlength="5" required class="input-dark w-full rounded-lg px-3 py-2 text-sm" placeholder="CP automático o manual">
+                        <input type="text" id="inm_cp" maxlength="5" required class="input-dark w-full rounded-lg px-3 py-2 text-sm" placeholder="CP">
                     </div>
                     <div class="sm:col-span-2">
                         <label class="block text-xs font-semibold text-gray-300 mb-1">Calle y Número *</label>
                         <input type="text" id="inm_calle" required class="input-dark w-full rounded-lg px-3 py-2 text-sm" placeholder="Calle y número">
                     </div>
                     <div>
-                        <label class="block text-xs font-semibold text-gray-300 mb-1">Finca / División Horizontal</label>
-                        <select id="inm_division_horizontal" onchange="aplicarSeleccionDivisionHorizontal()" class="input-dark w-full rounded-lg px-3 py-2 text-sm">
-                            <option value="">Finca única / Manual</option>
-                            <option value="1">Unidad / Finca 1</option>
-                            <option value="2">Unidad / Finca 2</option>
-                            <option value="3">Unidad / Finca 3</option>
-                            <option value="4">Unidad / Finca 4</option>
-                            <option value="5">Unidad / Finca 5</option>
-                            <option value="6">Unidad / Finca 6</option>
-                            <option value="7">Unidad / Finca 7</option>
-                            <option value="8">Unidad / Finca 8</option>
-                            <option value="9">Unidad / Finca 9</option>
-                            <option value="10">Unidad / Finca 10</option>
-                        </select>
+                        <label class="block text-xs font-semibold text-gray-300 mb-1">Esc. / Planta / Puerta</label>
+                        <input type="text" id="inm_puerta" class="input-dark w-full rounded-lg px-3 py-2 text-sm" placeholder="Ej. 2º 1ª">
                     </div>
                 </div>
 
-                <div class="grid grid-cols-1 sm:grid-cols-5 gap-4">
+                <div class="grid grid-cols-1 sm:grid-cols-4 gap-4">
                     <div class="sm:col-span-2">
                         <label class="block text-xs font-semibold text-gray-300 mb-1">Referencia Catastral (14 o 20 caracteres)</label>
-                        <input type="text" id="inm_rc" maxlength="20" class="input-dark w-full rounded-lg px-3 py-2 text-sm uppercase font-mono" placeholder="14 chars parcela · 20 chars unidad">
-                    </div>
-                    <div>
-                        <label class="block text-xs font-semibold text-gray-300 mb-1">Esc. / Planta / Puerta</label>
-                        <input type="text" id="inm_puerta" class="input-dark w-full rounded-lg px-3 py-2 text-sm" placeholder="Ej. Esc. A · 2º · 1ª">
+                        <input type="text" id="inm_rc" maxlength="20" class="input-dark w-full rounded-lg px-3 py-2 text-sm uppercase font-mono" placeholder="Automática desde mapa o manual">
                     </div>
                     <div>
                         <label class="block text-xs font-semibold text-gray-300 mb-1">Superficie Real (m²) *</label>
@@ -290,13 +194,13 @@
                     </div>
                     <div>
                         <label class="block text-xs font-semibold text-gray-300 mb-1">Año Construcción *</label>
-                        <input type="number" id="inm_anio" min="1850" max="2026" required class="input-dark w-full rounded-lg px-3 py-2 text-sm" placeholder="Ej. 1978">
+                        <input type="number" id="inm_anio" min="1850" max="2026" required class="input-dark w-full rounded-lg px-3 py-2 text-sm" placeholder="Ej. 1985">
                     </div>
                 </div>
 
                 <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
                     <div>
-                        <label class="block text-xs font-semibold text-gray-300 mb-1">Uso / Clase del Inmueble *</label>
+                        <label class="block text-xs font-semibold text-gray-300 mb-1">Uso / Clase *</label>
                         <select id="inm_uso" required class="input-dark w-full rounded-lg px-3 py-2 text-sm">
                             <option value="Residencial (Vivienda)">Residencial (Vivienda)</option>
                             <option value="Local Comercial / Oficina">Local Comercial / Oficina</option>
@@ -315,64 +219,22 @@
                         </select>
                     </div>
                     <div>
-                        <label class="block text-xs font-semibold text-gray-300 mb-1">¿Coinciden los datos con Catastro? *</label>
-                        <select id="catastro_coincide" onchange="actualizarAvisoCatastro()" class="input-dark w-full rounded-lg px-3 py-2 text-sm">
-                            <option value="Coinciden con Catastro">Sí, coinciden con Catastro</option>
-                            <option value="No coinciden (valorar datos reales)">No coinciden · Valorar según datos reales</option>
+                        <label class="block text-xs font-semibold text-gray-300 mb-1">¿Coincide con Catastro? *</label>
+                        <select id="catastro_coincide" class="input-dark w-full rounded-lg px-3 py-2 text-sm">
+                            <option value="Coinciden con Catastro">Sí, coincide</option>
+                            <option value="No coinciden (valorar datos reales)">No coincide · Valorar datos reales</option>
                             <option value="Pendiente de comprobar">Pendiente de comprobar</option>
                         </select>
                     </div>
                 </div>
-
-                <!-- PANEL DE CONTRASTE CATASTRO Y ADVERTENCIAS TÉCNICAS -->
-                <div id="panel-catastro-info" class="bg-black/35 border border-gray-800 rounded-xl p-4 text-xs text-gray-300 space-y-2">
-                    <div id="catastro-respuesta" class="text-gray-400">
-                        Haz clic sobre el mapa o busca una dirección para capturar la Referencia Catastral y el Código Postal. Si Catastro no coincide con la realidad del inmueble, calcularemos la valoración con los datos reales indicados y podremos tramitar la gestión de cambio en Catastro.
-                    </div>
-                    <div id="advertencias-tecnicas" class="pt-2 border-t border-gray-800 space-y-1.5 text-amber-300"></div>
-                </div>
-
-                <!-- SERVICIOS Y GESTIONES TÉCNICAS DISPONIBLES -->
-                <div class="pt-2">
-                    <label class="block text-xs font-semibold text-gray-300 mb-2">
-                        ¿Te interesa encargar o consultar alguna gestión técnica adicional? (Opcional)
-                    </label>
-                    <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2.5 text-xs text-gray-300">
-                        <label class="flex items-center gap-2 bg-black/25 border border-gray-800 rounded-lg p-2.5 cursor-pointer">
-                            <input type="checkbox" name="gestion_tecnica" value="Cambios / Subsanación en Catastro" class="accent-emerald-500">
-                            <span>Cambios / Subsanación en Catastro</span>
-                        </label>
-                        <label class="flex items-center gap-2 bg-black/25 border border-gray-800 rounded-lg p-2.5 cursor-pointer">
-                            <input type="checkbox" name="gestion_tecnica" value="ITE / Certificado de Aptitud" class="accent-emerald-500">
-                            <span>ITE / Certificado de Aptitud</span>
-                        </label>
-                        <label class="flex items-center gap-2 bg-black/25 border border-gray-800 rounded-lg p-2.5 cursor-pointer">
-                            <input type="checkbox" name="gestion_tecnica" value="Certificado Energético / Cédula Habitabilidad" class="accent-emerald-500">
-                            <span>Cert. Energético / Cédula Habitabilidad</span>
-                        </label>
-                        <label class="flex items-center gap-2 bg-black/25 border border-gray-800 rounded-lg p-2.5 cursor-pointer">
-                            <input type="checkbox" name="gestion_tecnica" value="Certificaciones Urbanísticas" class="accent-emerald-500">
-                            <span>Certificaciones Urbanísticas</span>
-                        </label>
-                        <label class="flex items-center gap-2 bg-black/25 border border-gray-800 rounded-lg p-2.5 cursor-pointer">
-                            <input type="checkbox" name="gestion_tecnica" value="Segregaciones de Terrenos" class="accent-emerald-500">
-                            <span>Segregaciones de Terrenos</span>
-                        </label>
-                        <label class="flex items-center gap-2 bg-black/25 border border-gray-800 rounded-lg p-2.5 cursor-pointer">
-                            <input type="checkbox" name="gestion_tecnica" value="Declaración de Obra / División Horizontal" class="accent-emerald-500">
-                            <span>Declaración Obra / División Horizontal</span>
-                        </label>
-                    </div>
-                </div>
             </section>
 
-            <!-- BLOQUE 3: SEGURO OPCIONAL CON VERIFICACIÓN POR LLAMADA / VIDEOLLAMADA -->
+            <!-- BLOQUE 3: SEGURO OPCIONAL -->
             <section class="card-dark rounded-2xl p-6 space-y-4">
                 <label class="flex items-center gap-3 cursor-pointer">
                     <input type="checkbox" id="seg_solicitado" onchange="toggleSeguro()" class="w-4 h-4 accent-emerald-500">
                     <span class="text-sm font-bold text-white">3. Solicitar cotización de Seguro asociada al inmueble (Opcional)</span>
                 </label>
-
                 <div id="seguro-campos" class="hidden grid-cols-1 sm:grid-cols-2 gap-4 pt-2 border-t border-gray-800">
                     <div>
                         <label class="block text-xs font-semibold text-gray-300 mb-1">Ramo del Seguro</label>
@@ -384,7 +246,7 @@
                         </select>
                     </div>
                     <div>
-                        <label class="block text-xs font-semibold text-gray-300 mb-1">Verificación de datos por</label>
+                        <label class="block text-xs font-semibold text-gray-300 mb-1">Verificación por</label>
                         <select id="seg_canal" class="input-dark w-full rounded-lg px-3 py-2 text-sm">
                             <option value="Llamada telefónica">Llamada telefónica</option>
                             <option value="Videollamada">Videollamada</option>
@@ -393,421 +255,216 @@
                 </div>
             </section>
 
-            <!-- ACEPTACIÓN DE CONDICIONES Y ENVÍO -->
+            <!-- ENVÍO -->
             <section class="card-dark rounded-2xl p-6 space-y-4">
                 <label class="flex items-start gap-2.5 text-xs text-gray-300 cursor-pointer">
                     <input type="checkbox" id="acepto_rgpd" required class="mt-0.5 accent-emerald-500">
-                    <span>
-                        Acepto las condiciones del servicio y la política de privacidad: entiendo que la 1.ª valoración se ofrece por cortesía tras confirmar el correo y que las sucesivas tienen un coste de 10 € + IVA; que el informe es orientativo y sujeto a visita presencial; y autorizo el tratamiento de mis datos fiscales y del inmueble para la verificación y gestiones solicitadas.
-                    </span>
+                    <span>Acepto la política de privacidad de LEVEL PUNTO IMMO 24365 SLU (level.immo). La 1.ª valoración es gratuita por cortesía y las sucesivas tienen un coste de 10 € + IVA.</span>
                 </label>
-
                 <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                     <div id="estado-envio" class="text-xs text-gray-400"></div>
-                    <button type="submit" id="btn-enviar" class="bg-emerald-500 hover:bg-emerald-400 text-gray-950 font-black px-6 py-3 rounded-xl text-sm transition cursor-pointer">
-                        Solicitar Valoración y Verificación
+                    <button type="submit" id="btn-enviar" class="bg-emerald-500 hover:bg-emerald-400 text-gray-950 font-black px-6 py-3 rounded-xl text-sm cursor-pointer">
+                        Solicitar Valoración Ahora →
                     </button>
                 </div>
             </section>
         </form>
 
-        <!-- TARJETA VISUAL DE RESULTADO TRAS ENVIAR -->
+        <!-- RESULTADO -->
         <section id="resultado-valoracion" class="hidden card-dark rounded-2xl p-6 border-emerald-500/50 space-y-4">
             <div class="flex flex-wrap items-center justify-between gap-2 border-b border-gray-800 pb-3">
                 <div>
                     <span class="text-xs font-bold uppercase tracking-wider text-emerald-400">✅ Solicitud Registrada</span>
-                    <h3 class="text-xl font-black text-white mt-0.5">Tu informe en 3 escenarios está en preparación</h3>
+                    <h3 class="text-xl font-black text-white mt-0.5">Tu informe en 3 escenarios está en marcha</h3>
                 </div>
                 <span id="res-inmueble-badge" class="text-xs bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 px-3 py-1 rounded-full font-semibold"></span>
             </div>
-
             <p id="res-siguiente-paso" class="text-sm text-gray-300"></p>
-
-            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 pt-1">
-                <div class="bg-black/35 border border-gray-800 rounded-xl p-4 space-y-1.5">
-                    <div class="text-xs font-bold text-amber-400 uppercase">Escenario 1 · Venta Rápida</div>
-                    <div class="text-sm font-bold text-white">Liquidez inmediata</div>
-                    <p class="text-xs text-gray-400">Precio optimizado para cerrar operación en el menor plazo posible según demanda activa.</p>
-                </div>
-                <div class="bg-black/35 border border-emerald-500/40 rounded-xl p-4 space-y-1.5">
-                    <div class="text-xs font-bold text-emerald-400 uppercase">Escenario 2 · Mercado Real</div>
-                    <div class="text-sm font-bold text-white">Valor objetivo de mercado</div>
-                    <p class="text-xs text-gray-400">Estimación contrastada con testigos reales de la zona, superficie y estado actual.</p>
-                </div>
-                <div class="bg-black/35 border border-gray-800 rounded-xl p-4 space-y-1.5">
-                    <div class="text-xs font-bold text-blue-400 uppercase">Escenario 3 · Reforma + Venta</div>
-                    <div class="text-sm font-bold text-white">Potencial tras actualización</div>
-                    <p class="text-xs text-gray-400">Cálculo de revalorización estimada tras reforma y margen neto frente a venta en estado actual.</p>
-                </div>
-            </div>
         </section>
     </main>
 
-    <!-- BOTÓN FLOTANTE ORBITAL LEVEL-i -> SUBIR ARRIBA -->
-    <button type="button" onclick="window.scrollTo({ top: 0, behavior: 'smooth' })" class="btn-orbit-up" aria-label="Subir arriba" title="Subir arriba">
-        <span class="orbit-arrow">▲</span>
-        <span class="orbit-stage">
-            <span class="orbit-core">Level-</span>
-            <span class="orbit-i">i</span>
-        </span>
-    </button>
-
     <script>
         const WEBHOOK_VALORACIONES = "https://hook.eu1.make.com/9e9j2y306er3b9kkxa99bu8qtarl43q6";
-        let datosCatastroConsultados = null;
-        let ubicacionDetectada = "Zona local";
-        let rcParcela14 = "";
         let mapa, marcador;
 
-        // Normalización de teléfono a estándar ID_CONTACTO (34 + dígitos sin + ni espacios)
-        function normalizarTelefonoE164(raw) {
-            const digitos = String(raw || "").replace(/\D/g, "");
-            if (!digitos) return { id_contacto: "", telefono_fmt: "+34 " };
-            const idContacto = digitos.startsWith("34") ? digitos : ("34" + digitos);
-            return { id_contacto: idContacto, telefono_fmt: "+" + idContacto };
-        }
-
-        function mostrarMensajeCatastro(html, esError = false) {
-            const el = document.getElementById("catastro-respuesta");
-            const top = document.getElementById("buscador-estado");
-            if (el) el.innerHTML = html;
-            if (top) {
-                top.innerHTML = html;
-                top.classList.remove("hidden", "text-emerald-300", "text-amber-300", "border-gray-800", "border-amber-500/40");
-                if (esError) {
-                    top.classList.add("text-amber-300", "border-amber-500/40");
-                } else {
-                    top.classList.add("text-emerald-300", "border-gray-800");
-                }
+        /* === MÚSICA + AUTO-DUCKING === */
+        const bgMusic = document.getElementById("level-bg-music");
+        const btnMusic = document.getElementById("btn-bg-music");
+        bgMusic.volume = 0.25;
+        function toggleBgMusic() {
+            if (bgMusic.paused) {
+                bgMusic.play().then(() => { btnMusic.textContent = "🔊 Música: ON"; }).catch(() => {});
+            } else {
+                bgMusic.pause();
+                btnMusic.textContent = "🎵 Música: OFF";
             }
         }
+        document.querySelectorAll("audio:not(#level-bg-music)").forEach(a => {
+            a.addEventListener("play", () => { if (!bgMusic.paused) bgMusic.volume = 0.05; });
+            const rest = () => { if (!bgMusic.paused) bgMusic.volume = 0.25; };
+            a.addEventListener("pause", rest);
+            a.addEventListener("ended", rest);
+        });
 
-        // Fecha y hora en tiempo real arriba
-        function actualizarReloj() {
-            const ahora = new Date();
-            const fecha = ahora.toLocaleDateString("es-ES", { day: "2-digit", month: "2-digit", year: "numeric" });
-            const hora = ahora.toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
-            document.getElementById("fecha-hora-top").textContent = `${fecha} · ${hora}`;
+        /* === MEMORIA DE IDIOMA === */
+        function googleTranslateElementInit() {
+            new google.translate.TranslateElement({ pageLanguage: "es", includedLanguages: "es,ca,en,fr,de,it,pt", autoDisplay: false }, "google_translate_element");
         }
-        setInterval(actualizarReloj, 1000);
-        actualizarReloj();
-
-        // Ubicación general del visitante al lado de la hora (con respaldo seguro)
-        async function detectarUbicacionVisitante() {
-            const el = document.getElementById("ubicacion-visitante");
-            try {
-                const resp = await fetch("https://ipapi.co/json/", { cache: "no-store" });
-                if (!resp.ok) throw new Error("No disponible");
-                const data = await resp.json();
-                const partes = [data.city, data.region].filter(Boolean);
-                ubicacionDetectada = partes.length ? partes.join(" · ") : (data.country_name || "Red Level.immo");
-                el.textContent = `📍 ${ubicacionDetectada}`;
-            } catch (e) {
-                ubicacionDetectada = "Zona activa · Red Level.immo";
-                el.textContent = `📍 ${ubicacionDetectada}`;
+        (function() {
+            const s = document.createElement("script");
+            s.src = "//translate.google.com/translate_a/element.js?cb=googleTranslateElementInit";
+            document.body.appendChild(s);
+        })();
+        function cambiarIdiomaLevel(lang) {
+            sessionStorage.setItem("level_lang", lang);
+            const val = lang === "es" ? "/es/es" : `/es/${lang}`;
+            document.cookie = `googtrans=${val}; path=/`;
+            location.reload();
+        }
+        window.addEventListener("DOMContentLoaded", () => {
+            const lang = new URLSearchParams(location.search).get("lang") || sessionStorage.getItem("level_lang") || "es";
+            sessionStorage.setItem("level_lang", lang);
+            document.getElementById("level-lang-picker").value = lang;
+            if (lang !== "es" && !document.cookie.includes(`googtrans=/es/${lang}`)) {
+                document.cookie = `googtrans=/es/${lang}; path=/`;
+                location.reload();
             }
-        }
-        detectarUbicacionVisitante();
+            iniciarMapaCatastro();
+        });
 
-        // Inicializar Mapa + Capa Oficial WMS de Catastro (scrollWheelZoom desactivado para no secuestrar el scroll)
-        function iniciarMapaCatastro() {
-            mapa = L.map("mapa-catastro", {
-                scrollWheelZoom: false
-            }).setView([40.4706, 0.4744], 15);
+        /* === RELOJ === */
+        setInterval(() => {
+            const d = new Date();
+            document.getElementById("fecha-hora-top").textContent = `${d.toLocaleDateString("es-ES")} · ${d.toLocaleTimeString("es-ES")}`;
+        }, 1000);
 
-            L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", {
-                maxZoom: 19,
-                attribution: "Esri / Catastro"
-            }).addTo(mapa);
-
-            L.tileLayer.wms("https://ovc.catastro.meh.es/Cartografia/WMS/ServidorWMS.aspx", {
-                layers: "Catastro",
-                format: "image/png",
-                transparent: true,
-                version: "1.1.1",
-                maxZoom: 20
-            }).addTo(mapa);
-
-            mapa.on("click", async function(e) {
-                const { lat, lng } = e.latlng;
-                colocarMarcador(lat, lng);
-                await resolverPuntoEnCatastro(lat, lng);
+        /* === DATOS FISCALES (SOLO 2.ª+) === */
+        function toggleDatosFiscales(forzarMostrar = false) {
+            const cb = document.getElementById("es_segunda_valoracion");
+            if (forzarMostrar) cb.checked = true;
+            const visible = cb.checked;
+            const box = document.getElementById("bloque-datos-fiscales");
+            box.classList.toggle("hidden", !visible);
+            ["sol_nombre", "sol_nif", "sol_telefono", "sol_dir_fiscal"].forEach(id => {
+                document.getElementById(id).required = visible;
             });
         }
-
-        function toggleMapaFullScreen() {
-            const el = document.getElementById("mapa-catastro");
-            if (!document.fullscreenElement) {
-                el.requestFullscreen().then(() => setTimeout(() => mapa.invalidateSize(), 250));
-            } else {
-                document.exitFullscreen().then(() => setTimeout(() => mapa.invalidateSize(), 250));
-            }
+        function copiarDireccionFiscal() {
+            const comp = [document.getElementById("inm_calle").value.trim(), document.getElementById("inm_puerta").value.trim(), document.getElementById("inm_cp").value.trim()].filter(Boolean).join(", ");
+            if (comp) document.getElementById("sol_dir_fiscal").value = comp;
+        }
+        function toggleSeguro() {
+            const c = document.getElementById("seg_solicitado").checked;
+            const b = document.getElementById("seguro-campos");
+            b.classList.toggle("hidden", !c); b.classList.toggle("grid", c);
         }
 
+        /* === MAPA CATASTRO === */
+        function mostrarMensajeCatastro(html, esError = false) {
+            const top = document.getElementById("buscador-estado");
+            top.innerHTML = html;
+            top.classList.remove("hidden", "text-emerald-300", "text-amber-300");
+            top.classList.add(esError ? "text-amber-300" : "text-emerald-300");
+        }
+        function iniciarMapaCatastro() {
+            mapa = L.map("mapa-catastro", { scrollWheelZoom: false }).setView([40.4706, 0.4744], 15);
+            L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", { maxZoom: 19 }).addTo(mapa);
+            L.tileLayer.wms("https://ovc.catastro.meh.es/Cartografia/WMS/ServidorWMS.aspx", { layers: "Catastro", format: "image/png", transparent: true, version: "1.1.1", maxZoom: 20 }).addTo(mapa);
+            mapa.on("click", async e => { colocarMarcador(e.latlng.lat, e.latlng.lng); await resolverPuntoEnCatastro(e.latlng.lat, e.latlng.lng); });
+        }
+        function toggleMapaFullScreen() {
+            const el = document.getElementById("mapa-catastro");
+            if (!document.fullscreenElement) el.requestFullscreen().then(() => setTimeout(() => mapa.invalidateSize(), 250));
+            else document.exitFullscreen().then(() => setTimeout(() => mapa.invalidateSize(), 250));
+        }
         function colocarMarcador(lat, lng) {
             if (marcador) mapa.removeLayer(marcador);
             marcador = L.marker([lat, lng]).addTo(mapa);
             mapa.setView([lat, lng], 18);
         }
-
         async function resolverPuntoEnCatastro(lat, lng) {
-            mostrarMensajeCatastro("⏳ Consultando parcela catastral y dirección en el punto seleccionado...");
+            mostrarMensajeCatastro("⏳ Capturando parcela catastral y dirección...");
             try {
                 const wmsUrl = `https://ovc.catastro.meh.es/Cartografia/WMS/ServidorWMS.aspx?SERVICE=WMS&VERSION=1.1.1&REQUEST=GetFeatureInfo&LAYERS=Catastro&QUERY_LAYERS=Catastro&STYLES=&BBOX=${lng-0.0005},${lat-0.0005},${lng+0.0005},${lat+0.0005}&SRS=EPSG:4326&FEATURE_COUNT=1&X=50&Y=50&WIDTH=101&HEIGHT=101&INFO_FORMAT=text/html`;
                 const [wmsResp, geoResp] = await Promise.allSettled([
                     fetch(wmsUrl),
                     fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lng}&addressdetails=1`)
                 ]);
-
                 if (geoResp.status === "fulfilled" && geoResp.value.ok) {
-                    const geo = await geoResp.value.json();
-                    const addr = geo.address || {};
+                    const addr = (await geoResp.value.json()).address || {};
                     const via = [addr.road, addr.house_number].filter(Boolean).join(" ");
                     if (via && !document.getElementById("inm_calle").value) document.getElementById("inm_calle").value = via;
                     if (addr.postcode && !document.getElementById("inm_cp").value) document.getElementById("inm_cp").value = addr.postcode.slice(0, 5);
                 }
-
                 if (wmsResp.status === "fulfilled" && wmsResp.value.ok) {
-                    const htmlText = await wmsResp.value.text();
-                    const matchRC = htmlText.match(/[A-Z0-9]{14}/);
-                    if (matchRC) {
-                        rcParcela14 = matchRC[0];
-                        document.getElementById("inm_rc").value = rcParcela14;
-                        mostrarMensajeCatastro(`✅ Parcela localizada en mapa · RC: <strong>${rcParcela14}</strong>. Si hay división horizontal, selecciona la unidad abajo o pulsa <strong>Leer Datos Catastro</strong>.`);
+                    const m = (await wmsResp.value.text()).match(/[A-Z0-9]{14}/);
+                    if (m) {
+                        document.getElementById("inm_rc").value = m[0];
+                        mostrarMensajeCatastro(`✅ Parcela localizada · RC: <strong>${m[0]}</strong>. Al enviar, nuestro servidor consultará la ficha oficial completa.`);
                         return;
                     }
                 }
-                mostrarMensajeCatastro("ℹ️ Dirección localizada en el mapa. Haz clic sobre la parcela o completa la Referencia Catastral si deseas leer los datos de Catastro.");
-            } catch (err) {
-                mostrarMensajeCatastro("ℹ️ Punto marcado en el mapa. Completa o verifica la Referencia Catastral y los datos del inmueble.");
-            }
+                mostrarMensajeCatastro("ℹ️ Punto marcado en el mapa. Completa los datos del inmueble para lanzar la valoración.");
+            } catch (_) {}
         }
-
         async function buscarDireccionMapa() {
             const q = document.getElementById("buscador_dir").value.trim();
             if (!q) return;
-            const btn = document.getElementById("btn-buscar-mapa");
-            if (btn) { btn.disabled = true; btn.textContent = "⏳ Buscando..."; }
-            mostrarMensajeCatastro("⏳ Buscando dirección en CartoCiudad (IGN) y moviendo el mapa...");
-
-            let lat = null, lon = null, calleEncontrada = "", cpEncontrado = "";
-
-            // 1. CartoCiudad (IGN España - oficial, exacto con portales y catalán/castellano)
+            mostrarMensajeCatastro("⏳ Buscando dirección...");
+            let lat = null, lon = null, calle = "", cp = "";
             try {
-                const respCC = await fetch(`https://www.cartociudad.es/geocoder/api/geocoder/find?q=${encodeURIComponent(q)}`);
-                if (respCC.ok) {
-                    const cc = await respCC.json();
-                    if (cc && cc.lat && cc.lng) {
-                        lat = parseFloat(cc.lat);
-                        lon = parseFloat(cc.lng);
-                        calleEncontrada = [cc.tip_via, cc.address, cc.portalNumber].filter(Boolean).join(" ").trim();
-                        cpEncontrado = cc.postalCode ? String(cc.postalCode).slice(0, 5) : "";
-                    }
-                }
+                const r = await fetch(`https://www.cartociudad.es/geocoder/api/geocoder/find?q=${encodeURIComponent(q)}`);
+                if (r.ok) { const d = await r.json(); if (d && d.lat) { lat = +d.lat; lon = +d.lng; calle = [d.tip_via, d.address, d.portalNumber].filter(Boolean).join(" "); cp = (d.postalCode || "").slice(0, 5); } }
             } catch (_) {}
-
-            // 2. Respaldo Photon (Komoot - muy tolerante sin acentos)
             if (lat === null) {
                 try {
-                    const respPh = await fetch(`https://photon.komoot.io/api/?q=${encodeURIComponent(q)}&limit=1`);
-                    if (respPh.ok) {
-                        const ph = await respPh.json();
-                        if (ph && ph.features && ph.features.length) {
-                            const f = ph.features[0];
-                            lon = parseFloat(f.geometry.coordinates[0]);
-                            lat = parseFloat(f.geometry.coordinates[1]);
-                            const p = f.properties || {};
-                            calleEncontrada = [p.street || p.name, p.housenumber].filter(Boolean).join(" ").trim();
-                            cpEncontrado = p.postcode ? String(p.postcode).slice(0, 5) : "";
-                        }
-                    }
+                    const r = await fetch(`https://photon.komoot.io/api/?q=${encodeURIComponent(q)}&limit=1`);
+                    if (r.ok) { const d = await r.json(); if (d.features?.length) { const f = d.features[0]; lon = +f.geometry.coordinates[0]; lat = +f.geometry.coordinates[1]; calle = [f.properties.street || f.properties.name, f.properties.housenumber].filter(Boolean).join(" "); cp = (f.properties.postcode || "").slice(0, 5); } }
                 } catch (_) {}
             }
-
-            // 3. Respaldo Nominatim (España)
-            if (lat === null) {
-                try {
-                    const respNom = await fetch(`https://nominatim.openstreetmap.org/search?format=json&countrycodes=es&q=${encodeURIComponent(q)}&limit=1&addressdetails=1`);
-                    if (respNom.ok) {
-                        const data = await respNom.json();
-                        if (data && data.length) {
-                            lat = parseFloat(data[0].lat);
-                            lon = parseFloat(data[0].lon);
-                            const addr = data[0].address || {};
-                            calleEncontrada = [addr.road, addr.house_number].filter(Boolean).join(" ").trim();
-                            cpEncontrado = addr.postcode ? String(addr.postcode).slice(0, 5) : "";
-                        }
-                    }
-                } catch (_) {}
-            }
-
-            if (btn) { btn.disabled = false; btn.textContent = "🔍 Localizar en Mapa"; }
-
-            if (lat === null || lon === null) {
-                mostrarMensajeCatastro("⚠️ No se encontró esa dirección exacta. Prueba indicando calle, número y municipio (ej. Mare de Déu de Meritxell 28, Castellar del Vallès).", true);
-                return;
-            }
-
-            if (calleEncontrada) document.getElementById("inm_calle").value = calleEncontrada;
-            if (cpEncontrado) document.getElementById("inm_cp").value = cpEncontrado;
-
+            if (lat === null) { mostrarMensajeCatastro("⚠️ No se encontró la dirección. Prueba con calle, número y municipio.", true); return; }
+            if (calle) document.getElementById("inm_calle").value = calle;
+            if (cp) document.getElementById("inm_cp").value = cp;
             colocarMarcador(lat, lon);
             await resolverPuntoEnCatastro(lat, lon);
         }
+        document.getElementById("buscador_dir").addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); buscarDireccionMapa(); } });
 
-        function aplicarSeleccionDivisionHorizontal() {
-            const sel = document.getElementById("inm_division_horizontal").value;
-            const rcInput = document.getElementById("inm_rc");
-            const puertaInput = document.getElementById("inm_puerta");
-            if (!sel) return;
-            const base14 = (rcInput.value.trim() || rcParcela14).slice(0, 14);
-            if (base14.length === 14) {
-                const num4 = String(sel).padStart(4, "0");
-                rcInput.value = `${base14}${num4}VK`;
-            }
-            if (!puertaInput.value.trim()) {
-                puertaInput.value = `Unidad / Finca ${sel}`;
-            }
-        }
-
-        function copiarDireccionFiscal() {
-            const cp = document.getElementById("inm_cp").value.trim();
-            const calle = document.getElementById("inm_calle").value.trim();
-            const puerta = document.getElementById("inm_puerta").value.trim();
-            const comp = [calle, puerta, cp].filter(Boolean).join(", ");
-            if (comp) document.getElementById("sol_dir_fiscal").value = comp;
-        }
-
-        function toggleSeguro() {
-            const checked = document.getElementById("seg_solicitado").checked;
-            const box = document.getElementById("seguro-campos");
-            box.classList.toggle("hidden", !checked);
-            box.classList.toggle("grid", checked);
-        }
-
-        function evaluarAdvertenciasTecnicas() {
-            const anio = parseInt(document.getElementById("inm_anio").value, 10);
-            const uso = document.getElementById("inm_uso").value;
-            const coincide = document.getElementById("catastro_coincide").value;
-            const antiguedad = !isNaN(anio) ? (new Date().getFullYear() - anio) : null;
-
-            const avisos = [];
-            if (antiguedad !== null && antiguedad >= 45) {
-                avisos.push(`⚠️ ITE / Aptitud: antigüedad aproximada de ${antiguedad} años; conviene comprobar si aplica Inspección Técnica de Edificios / Certificado de Aptitud.`);
-            }
-            if (uso.includes("Vivienda") || uso.includes("Local")) {
-                avisos.push("⚠️ Normativa de transmisión / uso: verificar Certificado de Eficiencia Energética (CEE) y, en vivienda, Cédula de Habitabilidad vigente.");
-            }
-            if (coincide === "No coinciden (valorar datos reales)") {
-                avisos.push("📐 Discrepancia con Catastro: calculamos con los datos reales aportados y ofrecemos gestión de cambio/subsanación en Catastro.");
-            }
-            avisos.push("🛠️ Gestiones técnicas disponibles: cambios en Catastro, certificaciones urbanísticas, segregaciones de terrenos, declaraciones de obra y división horizontal.");
-
-            document.getElementById("advertencias-tecnicas").innerHTML = avisos.map(a => `<div>${a}</div>`).join("");
-        }
-
-        function actualizarAvisoCatastro() {
-            const coincide = document.getElementById("catastro_coincide").value;
-            if (coincide === "No coinciden (valorar datos reales)") {
-                mostrarMensajeCatastro("Has indicado que no coinciden con Catastro: <strong>se tomarán los datos reales aportados por el propietario</strong> para la valoración y se podrá gestionar la rectificación catastral.");
-            } else if (!datosCatastroConsultados) {
-                mostrarMensajeCatastro("Selecciona el inmueble en el mapa o introduce la Referencia Catastral y pulsa <strong>Leer Datos Catastro</strong>.");
-            }
-            evaluarAdvertenciasTecnicas();
-        }
-
-        async function consultarCatastro() {
-            let rc = document.getElementById("inm_rc").value.trim().toUpperCase();
-            if (!rc && document.getElementById("buscador_dir").value.trim()) {
-                await buscarDireccionMapa();
-                rc = document.getElementById("inm_rc").value.trim().toUpperCase();
-            }
-            if (rc.length !== 14 && rc.length !== 20) {
-                mostrarMensajeCatastro("⚠️ Introduce una Referencia Catastral de 14 o 20 caracteres (o haz clic sobre la parcela en el mapa).", true);
-                return;
-            }
-            mostrarMensajeCatastro("⏳ Consultando datos catastrales...");
-            try {
-                const url = `https://ovc.catastro.meh.es/OVCServWeb/OVCWcfCallejero/COVCCallejero.asmx/Consulta_DNPRC?Provincia=&Municipio=&RC=${encodeURIComponent(rc)}`;
-                const resp = await fetch(url);
-                const xmlText = await resp.text();
-                const parser = new DOMParser();
-                const xml = parser.parseFromString(xmlText, "text/xml");
-                const sfc = xml.querySelector("sfc")?.textContent || "";
-                const ant = xml.querySelector("ant")?.textContent || "";
-                const ldt = xml.querySelector("ldt")?.textContent || "";
-
-                datosCatastroConsultados = { rc, superficie_catastro: sfc, anio_catastro: ant, descripcion_catastro: ldt };
-                if (sfc && !document.getElementById("inm_m2").value) document.getElementById("inm_m2").value = sfc;
-                if (ant && !document.getElementById("inm_anio").value) document.getElementById("inm_anio").value = ant;
-
-                mostrarMensajeCatastro(`✅ Catastro consultado · ${ldt || "Parcela / finca localizada"}${sfc ? ` · Sup. catastral: <strong>${sfc} m²</strong>` : ""}${ant ? ` · Año: <strong>${ant}</strong>` : ""}. Si la realidad difiere, indícalo en el selector y te ayudamos con el cambio en Catastro.`);
-            } catch (e) {
-                mostrarMensajeCatastro("ℹ️ Consulta directa restringida por el navegador; continuaremos con tus datos y la verificación en el servidor.");
-            }
-            evaluarAdvertenciasTecnicas();
-        }
-
-        document.getElementById("buscador_dir").addEventListener("keydown", function(e) {
-            if (e.key === "Enter") {
-                e.preventDefault();
-                buscarDireccionMapa();
-            }
-        });
-
-        ["inm_anio", "inm_uso"].forEach(id => {
-            document.getElementById(id).addEventListener("change", evaluarAdvertenciasTecnicas);
-            document.getElementById(id).addEventListener("input", evaluarAdvertenciasTecnicas);
-        });
-        evaluarAdvertenciasTecnicas();
-        window.addEventListener("DOMContentLoaded", iniciarMapaCatastro);
-
+        /* === ENVÍO A MAKE === */
         document.getElementById("form-valoracion").addEventListener("submit", async function(e) {
             e.preventDefault();
             const btn = document.getElementById("btn-enviar");
             const estado = document.getElementById("estado-envio");
-            const panelResultado = document.getElementById("resultado-valoracion");
-            btn.disabled = true;
-            btn.textContent = "Enviando solicitud...";
-            estado.className = "text-xs text-amber-400";
-            estado.textContent = "Registrando solicitud y preparando verificación...";
-
-            const telInfo = normalizarTelefonoE164(document.getElementById("sol_telefono").value);
-            const gestiones = Array.from(document.querySelectorAll('input[name="gestion_tecnica"]:checked')).map(cb => cb.value);
-            const segSolicitado = document.getElementById("seg_solicitado").checked;
+            const esSegunda = document.getElementById("es_segunda_valoracion").checked;
+            btn.disabled = true; btn.textContent = "Enviando...";
 
             const payload = {
                 evento: "solicitud_valoracion_y_seguro",
+                idioma: sessionStorage.getItem("level_lang") || "es",
                 fecha_hora_cliente: new Date().toISOString(),
-                ubicacion_visitante: ubicacionDetectada,
                 solicitante: {
-                    nombre: document.getElementById("sol_nombre").value.trim(),
-                    nif_cif: document.getElementById("sol_nif").value.trim().toUpperCase(),
                     email: document.getElementById("sol_email").value.trim().toLowerCase(),
-                    id_contacto: telInfo.id_contacto,
-                    telefono: telInfo.telefono_fmt,
-                    direccion_fiscal: document.getElementById("sol_dir_fiscal").value.trim()
+                    nombre: esSegunda ? document.getElementById("sol_nombre").value.trim() : "",
+                    nif_cif: esSegunda ? document.getElementById("sol_nif").value.trim().toUpperCase() : "",
+                    telefono: esSegunda ? document.getElementById("sol_telefono").value.trim() : "",
+                    direccion_fiscal: esSegunda ? document.getElementById("sol_dir_fiscal").value.trim() : ""
                 },
                 inmueble: {
                     codigo_postal: document.getElementById("inm_cp").value.trim(),
                     calle_numero: document.getElementById("inm_calle").value.trim(),
-                    division_horizontal_unidad: document.getElementById("inm_division_horizontal").value || null,
                     escalera_planta_puerta: document.getElementById("inm_puerta").value.trim(),
                     referencia_catastral: document.getElementById("inm_rc").value.trim().toUpperCase(),
                     superficie_m2: Number(document.getElementById("inm_m2").value),
                     anio_construccion: Number(document.getElementById("inm_anio").value),
                     uso_declarado: document.getElementById("inm_uso").value,
                     estado_conservacion: document.getElementById("inm_estado").value,
-                    coincide_catastro: document.getElementById("catastro_coincide").value,
-                    catastro_lectura: datosCatastroConsultados,
-                    gestiones_tecnicas_solicitadas: gestiones
+                    coincide_catastro: document.getElementById("catastro_coincide").value
                 },
                 seguro_adicional: {
-                    solicitado: segSolicitado,
-                    ramo: segSolicitado ? document.getElementById("seg_ramo").value : null,
-                    canal_verificacion: segSolicitado ? document.getElementById("seg_canal").value : null
-                },
-                acepto_rgpd: document.getElementById("acepto_rgpd").checked
+                    solicitado: document.getElementById("seg_solicitado").checked,
+                    ramo: document.getElementById("seg_solicitado").checked ? document.getElementById("seg_ramo").value : null,
+                    canal_verificacion: document.getElementById("seg_solicitado").checked ? document.getElementById("seg_canal").value : null
+                }
             };
 
             try {
@@ -818,25 +475,29 @@
                 });
                 if (!res.ok) throw new Error("HTTP " + res.status);
 
-                let mensajeServidor = "Revisa tu correo electrónico para confirmar tu alta (si es tu primera vez) y recibir tu informe completo con el contraste catastral y las advertencias técnicas.";
-                try {
-                    const dataRes = await res.json();
-                    if (dataRes && dataRes.mensaje) mensajeServidor = dataRes.mensaje;
-                } catch (_) {}
+                let dataRes = {};
+                try { dataRes = await res.json(); } catch (_) {}
+
+                // Si Make detecta que este email ya gastó su 1.ª gratis y faltan datos fiscales:
+                if (dataRes.requiere_datos_fiscales) {
+                    toggleDatosFiscales(true);
+                    estado.className = "text-xs text-amber-400 font-semibold";
+                    estado.textContent = "⚠️ Este correo ya ha utilizado su 1.ª valoración gratuita. Completa los datos fiscales arriba para emitir factura (10 € + IVA).";
+                    document.getElementById("bloque-datos-fiscales").scrollIntoView({ behavior: "smooth", block: "center" });
+                    return;
+                }
 
                 estado.className = "text-xs text-emerald-400 font-semibold";
                 estado.textContent = "✅ Solicitud enviada correctamente.";
-
-                document.getElementById("res-inmueble-badge").textContent = `${payload.inmueble.calle_numero} · ${payload.inmueble.superficie_m2} m² (CP ${payload.inmueble.codigo_postal})`;
-                document.getElementById("res-siguiente-paso").textContent = mensajeServidor;
-                panelResultado.classList.remove("hidden");
-                panelResultado.scrollIntoView({ behavior: "smooth", block: "center" });
-            } catch (err) {
+                document.getElementById("res-inmueble-badge").textContent = `${payload.inmueble.calle_numero} · ${payload.inmueble.superficie_m2} m²`;
+                document.getElementById("res-siguiente-paso").textContent = dataRes.mensaje || "Hemos recibido tu solicitud. Estamos contrastando Catastro y preparando tu informe en 3 escenarios para enviarlo a tu correo.";
+                document.getElementById("resultado-valoracion").classList.remove("hidden");
+                document.getElementById("resultado-valoracion").scrollIntoView({ behavior: "smooth", block: "center" });
+            } catch (_) {
                 estado.className = "text-xs text-red-400 font-semibold";
-                estado.textContent = "⚠️ No se pudo conectar con el webhook en este momento. Inténtalo de nuevo en unos segundos.";
+                estado.textContent = "⚠️ Error de conexión. Inténtalo de nuevo en unos segundos.";
             } finally {
-                btn.disabled = false;
-                btn.textContent = "Solicitar Valoración y Verificación";
+                btn.disabled = false; btn.textContent = "Solicitar Valoración Ahora →";
             }
         });
     </script>
