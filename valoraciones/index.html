@@ -89,7 +89,7 @@
                 <option value="it">🇮🇹 IT</option>
                 <option value="pt">🇵🇹 PT</option>
             </select>
-            <div id="fecha-hora-top" class="font-mono text-emerald-400 bg-black/40 border border-gray-700 px-3 py-1.5 rounded-lg hidden xl:block">
+            <div id="fecha-hora-top" class="font-mono text-emerald-400 bg-black/40 border border-gray-700 px-3 py-1.5 rounded-lg">
                 --/--/---- · --:--:--
             </div>
         </div>
@@ -119,7 +119,7 @@
                 <div class="flex flex-wrap items-center gap-3">
                     <div class="bg-emerald-500/10 border border-emerald-500/30 rounded-xl px-4 py-2.5 text-xs text-emerald-300">
                         <div><strong>1.ª Valoración:</strong> Gratis (solo Email)</div>
-                        <div><strong>2.ª en adelante:</strong> 10 € + IVA (con factura)</div>
+                        <div><strong>2.ª en adelante:</strong> 10 € + IVA</div>
                     </div>
                     <div class="api-seal-box" translate="no">
                         <div class="api-qr-slot" data-qr-label="API-4173-AICAT-14200"></div>
@@ -559,7 +559,7 @@
             </div>
             <div id="res-cta-pago" class="hidden bg-amber-950/40 border border-amber-500/50 rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div class="text-xs text-amber-200">
-                    <strong>💳 2.ª valoración y sucesivas (10 € + IVA):</strong> Hemos enviado también el enlace de pago a tu correo. Puedes completar el abono ahora para emitir el Certificado con factura:
+                    <strong>💳 2.ª valoración y sucesivas (10 € + IVA):</strong> Hemos enviado también el enlace de pago a tu correo. Puedes completar el abono ahora para emitir tu nuevo Certificado:
                 </div>
                 <a id="btn-ir-pago" href="https://app.level-i.com/pago-valoracion" target="_blank" rel="noopener noreferrer" class="bg-amber-400 hover:bg-amber-300 text-gray-950 font-black px-4 py-2.5 rounded-lg text-xs whitespace-nowrap text-center">
                     💳 Abonar 10 € + IVA →
@@ -979,7 +979,49 @@
         let ultimoM2Vivienda = null, ultimoM2Comunes = null, ultimaDivisionHorizontal = "";
         let resumenEntornoZona = null, resumenEntornoTexto = "";
 
+
+        function protegerPrefijo34(inputId) {
+            const el = document.getElementById(inputId);
+            if (!el) return;
+            const normalizar = () => {
+                const limpio = String(el.value || "").replace(/^\s*\+?34\s*/, "");
+                el.value = "+34 " + limpio;
+            };
+            normalizar();
+            const asegurarCursor = () => {
+                const start = el.selectionStart ?? 4;
+                const end = el.selectionEnd ?? 4;
+                if (start < 4) el.setSelectionRange(4, Math.max(4, end));
+            };
+            el.addEventListener("focus", () => setTimeout(asegurarCursor, 0));
+            el.addEventListener("click", asegurarCursor);
+            el.addEventListener("keydown", e => {
+                const start = el.selectionStart ?? 0;
+                const end = el.selectionEnd ?? 0;
+                if (e.key === "Backspace" && start <= 4 && end <= 4) {
+                    e.preventDefault();
+                    el.setSelectionRange(4, 4);
+                } else if (e.key === "Delete" && start < 4 && end <= 4) {
+                    e.preventDefault();
+                    el.setSelectionRange(4, 4);
+                } else if (e.key === "ArrowLeft" && start <= 4) {
+                    e.preventDefault();
+                    el.setSelectionRange(4, 4);
+                } else if (e.key === "Home") {
+                    e.preventDefault();
+                    el.setSelectionRange(4, 4);
+                }
+            });
+            el.addEventListener("input", () => {
+                if (!el.value.startsWith("+34 ")) {
+                    normalizar();
+                    el.setSelectionRange(el.value.length, el.value.length);
+                }
+            });
+        }
+
         /* === SELLO QR OFICIAL API 4173 VERIFICABLE === */
+        const QR_API_FALLBACK_URL = "https://api.qrserver.com/v1/create-qr-code/?size=100x100&margin=2&data=" + encodeURIComponent(QR_API_CHECK_URL);
         function renderizarSellosQR() {
             document.querySelectorAll(".api-qr-slot").forEach(slot => {
                 if (slot.dataset.rendered) return;
@@ -987,7 +1029,7 @@
                 const label = slot.dataset.qrLabel || "API-4173";
                 slot.innerHTML = `
                 <a href="${QR_API_CHECK_URL}" target="_blank" rel="noopener noreferrer" title="Verificar certificado oficial API 4173 (${label})" style="display:block;flex-shrink:0;">
-                    <img src="${QR_API_IMG_URL}" alt="QR Oficial API 4173" width="34" height="34" style="display:block;width:34px;height:34px;background:#fff;padding:2px;border-radius:4px;border:0;">
+                    <img src="${QR_API_IMG_URL}" onerror="this.onerror=null;this.src='${QR_API_FALLBACK_URL}';" alt="QR Oficial API 4173" width="36" height="36" style="display:block;width:36px;height:36px;background:#fff;padding:2px;border-radius:4px;border:0;">
                 </a>`;
             });
         }
@@ -1063,11 +1105,13 @@
         }
 
         /* === RELOJ === */
-        setInterval(() => {
+        function actualizarRelojTop() {
             const d = new Date();
             const el = document.getElementById("fecha-hora-top");
             if (el) el.textContent = `${d.toLocaleDateString("es-ES")} · ${d.toLocaleTimeString("es-ES")}`;
-        }, 1000);
+        }
+        actualizarRelojTop();
+        setInterval(actualizarRelojTop, 1000);
 
         /* === DATOS FISCALES (SOLO 2.ª+) === */
         function toggleDatosFiscales(forzarMostrar = false) {
@@ -1613,45 +1657,72 @@
         }
 
         async function buscarDireccionMapa() {
-            const q = document.getElementById("buscador_dir").value.trim();
-            if (!q) return;
-            mostrarMensajeCatastro("⏳ Buscando dirección...");
+            const inputDir = document.getElementById("buscador_dir");
+            const btnBuscar = document.getElementById("btn-buscar-mapa");
+            const q = (inputDir ? inputDir.value : "").trim();
+            if (!q) {
+                mostrarMensajeCatastro("⚠️ Escribe una calle, número y municipio antes de pulsar Localizar en Mapa.", true);
+                if (inputDir) inputDir.focus();
+                return;
+            }
+            if (btnBuscar) { btnBuscar.disabled = true; btnBuscar.textContent = "⏳ Buscando..."; }
+            mostrarMensajeCatastro(`⏳ Buscando "<strong>${q}</strong>" en el mapa...`);
             let lat = null, lon = null, calle = "", cp = "";
             try {
-                const r = await fetch(`https://www.cartociudad.es/geocoder/api/geocoder/find?q=${encodeURIComponent(q)}`);
-                if (r.ok) {
-                    const d = await r.json();
-                    if (d && d.lat) {
-                        lat = +d.lat; lon = +d.lng;
-                        calle = [d.tip_via, d.address, d.portalNumber].filter(Boolean).join(" ");
-                        cp = (d.postalCode || "").slice(0, 5);
-                        if (d.muni) ultimoMunicipio = d.muni;
-                    }
-                }
-            } catch (_) {}
-            if (lat === null) {
                 try {
-                    const r = await fetch(`https://photon.komoot.io/api/?q=${encodeURIComponent(q)}&limit=1`);
+                    const r = await fetch(`https://www.cartociudad.es/geocoder/api/geocoder/find?q=${encodeURIComponent(q)}`);
                     if (r.ok) {
                         const d = await r.json();
-                        if (d.features?.length) {
-                            const f = d.features[0];
-                            lon = +f.geometry.coordinates[0]; lat = +f.geometry.coordinates[1];
-                            calle = [f.properties.street || f.properties.name, f.properties.housenumber].filter(Boolean).join(" ");
-                            cp = (f.properties.postcode || "").slice(0, 5);
-                            if (f.properties.city || f.properties.town) ultimoMunicipio = f.properties.city || f.properties.town;
+                        if (d && d.lat) {
+                            lat = +d.lat; lon = +d.lng;
+                            calle = [d.tip_via, d.address, d.portalNumber].filter(Boolean).join(" ");
+                            cp = (d.postalCode || "").slice(0, 5);
+                            if (d.muni) ultimoMunicipio = d.muni;
                         }
                     }
                 } catch (_) {}
+                if (lat === null) {
+                    try {
+                        const r = await fetch(`https://photon.komoot.io/api/?q=${encodeURIComponent(q)}&limit=1`);
+                        if (r.ok) {
+                            const d = await r.json();
+                            if (d.features?.length) {
+                                const f = d.features[0];
+                                lon = +f.geometry.coordinates[0]; lat = +f.geometry.coordinates[1];
+                                calle = [f.properties.street || f.properties.name, f.properties.housenumber].filter(Boolean).join(" ");
+                                cp = (f.properties.postcode || "").slice(0, 5);
+                                if (f.properties.city || f.properties.town) ultimoMunicipio = f.properties.city || f.properties.town;
+                            }
+                        }
+                    } catch (_) {}
+                }
+                if (lat === null) {
+                    try {
+                        const r = await fetch(`https://nominatim.openstreetmap.org/search?format=json&addressdetails=1&countrycodes=es&limit=1&q=${encodeURIComponent(q)}`);
+                        if (r.ok) {
+                            const arr = await r.json();
+                            if (Array.isArray(arr) && arr.length) {
+                                const item = arr[0];
+                                lat = +item.lat; lon = +item.lon;
+                                const a = item.address || {};
+                                calle = [a.road || a.pedestrian || a.square, a.house_number].filter(Boolean).join(" ");
+                                cp = (a.postcode || "").slice(0, 5);
+                                ultimoMunicipio = a.city || a.town || a.village || a.municipality || ultimoMunicipio;
+                            }
+                        }
+                    } catch (_) {}
+                }
+                if (lat === null) {
+                    mostrarMensajeCatastro("⚠️ No se encontró la dirección. Prueba con calle, número y municipio (o pincha directamente en el mapa).", true);
+                    return;
+                }
+                if (calle) document.getElementById("inm_calle").value = calle;
+                if (cp) document.getElementById("inm_cp").value = cp;
+                colocarMarcador(lat, lon);
+                await resolverPuntoEnCatastro(lat, lon);
+            } finally {
+                if (btnBuscar) { btnBuscar.disabled = false; btnBuscar.textContent = "🔍 Localizar en Mapa"; }
             }
-            if (lat === null) {
-                mostrarMensajeCatastro("⚠️ No se encontró la dirección. Prueba con calle, número y municipio.", true);
-                return;
-            }
-            if (calle) document.getElementById("inm_calle").value = calle;
-            if (cp) document.getElementById("inm_cp").value = cp;
-            colocarMarcador(lat, lon);
-            await resolverPuntoEnCatastro(lat, lon);
         }
         document.getElementById("buscador_dir").addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); buscarDireccionMapa(); } });
 
@@ -1689,13 +1760,7 @@
             const dir = document.getElementById("inm_calle")?.value || "";
             const rc = document.getElementById("inm_rc")?.value || "";
             const asunto = encodeURIComponent(`Aviso Urgente (${rol}) · Level.immo`);
-            const cuerpo = encodeURIComponent(`Rol: ${rol}
-Municipio: ${muni}
-Dirección: ${dir}
-Ref. Catastral: ${rc}
-
-Descripción de la incidencia o aviso:
-`);
+            const cuerpo = encodeURIComponent(`Rol: ${rol}\nMunicipio: ${muni}\nDirección: ${dir}\nRef. Catastral: ${rc}\n\nDescripción de la incidencia o aviso:\n`);
             const btnAviso = document.getElementById("btn-aviso-email");
             if (btnAviso) btnAviso.href = `mailto:level@level.immo?subject=${asunto}&body=${cuerpo}`;
         }
@@ -2268,7 +2333,7 @@ Descripción de la incidencia o aviso:
                     estado.className = "text-xs text-amber-400 font-semibold";
                     estado.textContent = "⚠️ Este correo ya ha utilizado su 1.ª valoración gratuita (2.ª+: 10 € + IVA).";
                     resTitulo.textContent = "Completa el pago (10 € + IVA) para emitir tu nuevo Certificado";
-                    resPaso.textContent = dataRes.mensaje || "Ya utilizaste tu 1.ª valoración gratuita. Te hemos enviado el enlace a tu correo para abonar 10 € + IVA con factura.";
+                    resPaso.textContent = dataRes.mensaje || "Ya utilizaste tu 1.ª valoración gratuita. Te hemos enviado el enlace a tu correo para abonar 10 € + IVA.";
                     if (btnPago) btnPago.href = `https://app.level-i.com/pago-valoracion?email=${encodeURIComponent(emailCliente)}`;
                     ctaPago.classList.remove("hidden");
                 } else if (estadoMake === "pendiente_confirmacion_email") {
@@ -2342,13 +2407,15 @@ Descripción de la incidencia o aviso:
 
             renderizarSellosQR();
             iniciarMapaCatastro();
+            protegerPrefijo34("sol_telefono_1a");
+            protegerPrefijo34("sol_telefono");
 
             const confirmado = params.get("confirmado");
             if (confirmado === "1") {
                 mostrarBannerURL(
                     "ok",
                     "✅ ¡Correo confirmado correctamente!",
-                    "Ya hemos emitido tu <strong>Certificado de Valoración Orientativa</strong>. Revisa tu bandeja de entrada (o carpeta de Spam) en los próximos segundos. También puedes abrir ya tu <button type='button' onclick="abrirConsolaPropietario('activacion')" class='underline font-bold text-amber-300 cursor-pointer'>Consola Propietario Vendedor</button>."
+                    `Ya hemos emitido tu <strong>Certificado de Valoración Orientativa</strong>. Revisa tu bandeja de entrada (o carpeta de Spam) en los próximos segundos. También puedes abrir ya tu <button type="button" onclick="abrirConsolaPropietario('activacion')" class="underline font-bold text-amber-300 cursor-pointer">Consola Propietario Vendedor</button>.`
                 );
             } else if (confirmado === "error") {
                 mostrarBannerURL(
