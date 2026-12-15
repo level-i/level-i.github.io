@@ -187,7 +187,7 @@
                             <input type="text" id="sol_nif" class="input-dark w-full rounded-lg px-3 py-2 text-sm uppercase" placeholder="12345678A">
                         </div>
                         <div>
-                            <label class="block text-xs font-semibold text-gray-300 mb-1">Teléfono / WhatsApp *</label>
+                            <label class="block text-xs font-semibold text-gray-300 mb-1">Teléfono / WhatsApp Facturación</label>
                             <input type="tel" id="sol_telefono" value="+34 " class="input-dark w-full rounded-lg px-3 py-2 text-sm">
                         </div>
                     </div>
@@ -549,6 +549,14 @@
                 </div>
             </div>
             <p id="res-siguiente-paso" class="text-sm text-gray-300"></p>
+            <div id="res-pdf-box" class="hidden bg-sky-950/40 border border-sky-500/50 rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div class="text-xs text-sky-200">
+                    <strong>📄 Informe Oficial en PDF:</strong> Tu documento técnico ya está alojado y listo para descargar o compartir:
+                </div>
+                <a id="btn-descargar-pdf-res" href="#" target="_blank" rel="noopener noreferrer" class="bg-sky-500 hover:bg-sky-400 text-gray-950 font-black px-4 py-2.5 rounded-lg text-xs whitespace-nowrap text-center">
+                    📥 Descargar Informe PDF →
+                </a>
+            </div>
             <div id="res-cta-pago" class="hidden bg-amber-950/40 border border-amber-500/50 rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div class="text-xs text-amber-200">
                     <strong>💳 2.ª valoración y sucesivas (10 € + IVA):</strong> Hemos enviado también el enlace de pago a tu correo. Puedes completar el abono ahora para emitir el Certificado con factura:
@@ -768,7 +776,7 @@
                     <div class="flex flex-wrap items-center justify-between gap-2">
                         <div>
                             <h3 class="text-base font-black text-white">📊 Registro de Valoraciones y Autofacturación</h3>
-                            <p class="text-xs text-gray-400">Consulta tus pedidos de valoración, fechas de entrega, autofacturación y copia el enlace directo a tu factura PDF.</p>
+                            <p class="text-xs text-gray-400">Consulta tus pedidos de valoración, fechas de entrega, autofacturación y copia el enlace directo a tu informe o factura PDF.</p>
                         </div>
                     </div>
 
@@ -1068,7 +1076,7 @@
             const visible = cb.checked;
             const box = document.getElementById("bloque-datos-fiscales");
             box.classList.toggle("hidden", !visible);
-            ["sol_nombre", "sol_nif", "sol_telefono", "sol_dir_fiscal"].forEach(id => {
+            ["sol_nombre", "sol_nif", "sol_dir_fiscal"].forEach(id => {
                 document.getElementById(id).required = visible;
             });
         }
@@ -1173,6 +1181,8 @@
         }
 
         async function consultarEntornoOverpass(lat, lng) {
+            resumenEntornoZona = null;
+            resumenEntornoTexto = "";
             const panel = document.getElementById("panel-entorno-radar");
             const box = document.getElementById("entorno-live-resumen");
             const muniBadge = document.getElementById("radar-municipio-badge");
@@ -1246,6 +1256,7 @@
                     </div>`;
                 }
             } catch (_) {
+                resumenEntornoZona = null;
                 resumenEntornoTexto = "";
                 if (box) box.textContent = "ℹ️ Radar en espera. Usa el botón 'Emergencias y Zona' para consultar datos municipales SEPE/INE y Notariado.";
             }
@@ -1678,7 +1689,13 @@
             const dir = document.getElementById("inm_calle")?.value || "";
             const rc = document.getElementById("inm_rc")?.value || "";
             const asunto = encodeURIComponent(`Aviso Urgente (${rol}) · Level.immo`);
-            const cuerpo = encodeURIComponent(`Rol: ${rol}\nMunicipio: ${muni}\nDirección: ${dir}\nRef. Catastral: ${rc}\n\nDescripción de la incidencia o aviso:\n`);
+            const cuerpo = encodeURIComponent(`Rol: ${rol}
+Municipio: ${muni}
+Dirección: ${dir}
+Ref. Catastral: ${rc}
+
+Descripción de la incidencia o aviso:
+`);
             const btnAviso = document.getElementById("btn-aviso-email");
             if (btnAviso) btnAviso.href = `mailto:level@level.immo?subject=${asunto}&body=${cuerpo}`;
         }
@@ -2074,8 +2091,11 @@
                     <button type="button" onclick="abrirAutofactura(${idx})" class="bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 border border-emerald-500/40 px-2.5 py-1 rounded font-bold cursor-pointer">
                         🧾 Autofacturación
                     </button>
+                    <a href="${v.pdfUrl}" target="_blank" rel="noopener noreferrer" class="bg-sky-500/20 hover:bg-sky-500/30 text-sky-300 border border-sky-500/40 px-2.5 py-1 rounded font-bold">
+                        📄 Abrir PDF
+                    </a>
                     <button type="button" onclick="copiarEnlaceFacturaPDF('${v.pdfUrl}')" class="bg-gray-800 hover:bg-gray-700 text-gray-200 border border-gray-600 px-2.5 py-1 rounded font-bold cursor-pointer">
-                        🔗 Copiar enlace PDF
+                        🔗 Copiar enlace
                     </button>
                 </td>
             </tr>`).join("");
@@ -2112,7 +2132,7 @@
             navigator.clipboard?.writeText(url).catch(() => {});
             const toast = document.getElementById("factura-copy-toast");
             toast.classList.remove("hidden");
-            toast.textContent = `✅ Enlace de factura/justificante PDF copiado al portapapeles: ${url}`;
+            toast.textContent = `✅ Enlace PDF copiado al portapapeles: ${url}`;
         }
 
         async function enviarEventoMakeConsola(evento, extra) {
@@ -2155,6 +2175,10 @@
             const solicitaSeguro = document.getElementById("seg_solicitado").checked;
             const rcFinal = document.getElementById("inm_rc").value.trim().toUpperCase();
 
+            const tel1a = document.getElementById("sol_telefono_1a")?.value.trim() || "";
+            const telFiscal = document.getElementById("sol_telefono")?.value.trim() || "";
+            const telefonoFinal = (esSegunda && telFiscal && telFiscal !== "+34") ? telFiscal : tel1a;
+
             const payload = {
                 evento: "solicitud_valoracion_y_seguro",
                 numero_valoracion: nuevoValId,
@@ -2164,7 +2188,7 @@
                     email: emailCliente,
                     nombre: (esSegunda && nombreInput) ? nombreInput : (nombreInput || "Propietario/a"),
                     nif_cif: esSegunda ? document.getElementById("sol_nif").value.trim().toUpperCase() : "",
-                    telefono: (esSegunda ? document.getElementById("sol_telefono").value.trim() : "") || (document.getElementById("sol_telefono_1a")?.value.trim() || ""),
+                    telefono: telefonoFinal,
                     direccion_fiscal: esSegunda ? document.getElementById("sol_dir_fiscal").value.trim() : ""
                 },
                 inmueble: {
@@ -2222,13 +2246,22 @@
                 }
 
                 const estadoMake = dataRes.estado || "";
+                const urlPdfServidor = dataRes.url_pdf || dataRes.url_pdf_valoracion || "";
                 const resCard = document.getElementById("resultado-valoracion");
                 const resTitulo = document.getElementById("res-titulo");
                 const resPaso = document.getElementById("res-siguiente-paso");
                 const ctaPago = document.getElementById("res-cta-pago");
                 const btnPago = document.getElementById("btn-ir-pago");
+                const pdfBox = document.getElementById("res-pdf-box");
+                const btnPdfRes = document.getElementById("btn-descargar-pdf-res");
 
                 ctaPago.classList.add("hidden");
+                pdfBox.classList.add("hidden");
+
+                if (urlPdfServidor && btnPdfRes) {
+                    btnPdfRes.href = urlPdfServidor;
+                    pdfBox.classList.remove("hidden");
+                }
 
                 if (estadoMake === "pendiente_pago" || dataRes.requiere_datos_fiscales) {
                     toggleDatosFiscales(true);
@@ -2272,7 +2305,7 @@
                     fechaEntrega: hoy,
                     fechaFactura: (esSegunda || estadoMake === "pendiente_pago") ? `${hoy} (10,00 € + IVA)` : "Exenta · 1.ª Cortesía (0,00 €)",
                     importe: (esSegunda || estadoMake === "pendiente_pago") ? "12,10 € (IVA incl.)" : "0,00 € (Cortesía)",
-                    pdfUrl: `https://app.level-i.com/valoraciones/?autofactura=${nuevoValId}`
+                    pdfUrl: urlPdfServidor || `https://app.level-i.com/valoraciones/?autofactura=${nuevoValId}`
                 });
                 guardarEstadoConsola(st);
 
@@ -2315,7 +2348,7 @@
                 mostrarBannerURL(
                     "ok",
                     "✅ ¡Correo confirmado correctamente!",
-                    "Ya hemos emitido tu <strong>Certificado de Valoración Orientativa</strong>. Revisa tu bandeja de entrada (o carpeta de Spam) en los próximos segundos. También puedes abrir ya tu <button type='button' onclick=\"abrirConsolaPropietario('activacion')\" class='underline font-bold text-amber-300 cursor-pointer'>Consola Propietario Vendedor</button>."
+                    "Ya hemos emitido tu <strong>Certificado de Valoración Orientativa</strong>. Revisa tu bandeja de entrada (o carpeta de Spam) en los próximos segundos. También puedes abrir ya tu <button type='button' onclick="abrirConsolaPropietario('activacion')" class='underline font-bold text-amber-300 cursor-pointer'>Consola Propietario Vendedor</button>."
                 );
             } else if (confirmado === "error") {
                 mostrarBannerURL(
