@@ -42,6 +42,29 @@
             animation: spinOrbit 7s linear infinite; pointer-events: none;
         }
         @keyframes spinOrbit { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+        @keyframes ctaFlashSweep {
+            0%, 72%, 100% { transform: translateX(-140%) skewX(-20deg); opacity: 0; }
+            78% { opacity: 0.85; }
+            92% { transform: translateX(260%) skewX(-20deg); opacity: 0; }
+        }
+        @keyframes ctaPulseGlow {
+            0%, 70%, 100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.35); }
+            82% { box-shadow: 0 0 22px 4px rgba(52, 211, 153, 0.75); }
+        }
+        .btn-cta-flash {
+            position: relative;
+            overflow: hidden;
+            animation: ctaPulseGlow 4.2s infinite ease-in-out;
+        }
+        .btn-cta-flash::after {
+            content: "";
+            position: absolute;
+            top: 0; left: 0;
+            width: 45%; height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.65), transparent);
+            animation: ctaFlashSweep 4.2s infinite ease-in-out;
+            pointer-events: none;
+        }
         @media print {
             body * { visibility: hidden; }
             #btn-scroll-top { display: none !important; }
@@ -177,7 +200,7 @@
                                 <option value="+1">🇺🇸 +1</option>
                                 <option value="">🌍 Otro</option>
                             </select>
-                            <input type="tel" id="sol_telefono_1a" required value="+34 " class="input-dark w-full rounded-lg px-3 py-2.5 text-sm" placeholder="+34 600 000 000">
+                            <input type="tel" id="sol_telefono_1a" required value="" class="input-dark w-full rounded-lg px-3 py-2.5 text-sm" placeholder="600 000 000">
                         </div>
                     </div>
                     <div class="flex items-end">
@@ -217,7 +240,7 @@
                                     <option value="+1">🇺🇸 +1</option>
                                     <option value="">🌍 Otro</option>
                                 </select>
-                                <input type="tel" id="sol_telefono" value="+34 " class="input-dark w-full rounded-lg px-3 py-2 text-sm" placeholder="+34 600 000 000">
+                                <input type="tel" id="sol_telefono" value="" class="input-dark w-full rounded-lg px-3 py-2 text-sm" placeholder="600 000 000">
                             </div>
                         </div>
                     </div>
@@ -556,7 +579,7 @@
                 </label>
                 <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                     <div id="estado-envio" class="text-xs text-gray-400"></div>
-                    <button type="submit" id="btn-enviar" class="bg-emerald-500 hover:bg-emerald-400 text-gray-950 font-black px-6 py-3 rounded-xl text-sm cursor-pointer">
+                    <button type="submit" id="btn-enviar" class="btn-cta-flash bg-emerald-500 hover:bg-emerald-400 text-gray-950 font-black px-6 py-3 rounded-xl text-sm cursor-pointer">
                         Solicitar Valoración Ahora →
                     </button>
                 </div>
@@ -595,7 +618,11 @@
                     💳 Abonar 10 € + IVA →
                 </a>
             </div>
-            <div class="bg-emerald-950/35 border border-emerald-500/40 rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div id="res-aviso-verificar-email" class="hidden bg-amber-950/40 border border-amber-500/50 rounded-xl p-4 text-xs text-amber-100 space-y-1.5 leading-relaxed">
+                <div class="font-black text-amber-300 uppercase tracking-wider text-[11px]">📩 Acción requerida: verifica tu correo electrónico</div>
+                <p>Te hemos enviado un correo de confirmación a tu bandeja de entrada (revisa también la carpeta de <strong>Spam o Promociones</strong>). Haz clic en el botón del email para validar tu identidad y recibir automáticamente tu informe preliminar.</p>
+            </div>
+            <div id="res-cta-consola" class="hidden bg-emerald-950/35 border border-emerald-500/40 rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div class="text-xs text-emerald-200">
                     <strong>🔑 Consola de Propietario Vendedor:</strong> Puedes abrir tu consola para revisar tu historial, simular tu precio neto con honorarios, preparar documentación o gestionar tu mandato:
                 </div>
@@ -619,9 +646,9 @@
                     <span class="text-xs px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/40 font-bold">
                         Consola Propietario Vendedor · Modo Demo Activo
                     </span>
-                    <span id="badge-validez-existencial" class="text-xs px-2.5 py-1 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/40 font-bold">
-                        ✅ Validez Existencial Activada
-                    </span>
+                    <button type="button" id="btn-generar-acceso-consola" onclick="finalizarAccesoConsola()" class="text-xs px-3 py-1.5 rounded-full bg-amber-400 hover:bg-amber-300 text-gray-950 font-black cursor-pointer shadow-md shadow-amber-500/20">
+                        🔐 Finalizar y Generar Acceso →
+                    </button>
                 </div>
 
                 <div class="flex items-center gap-3">
@@ -1015,14 +1042,8 @@
             const el = document.getElementById(inputId);
             if (!sel || !el) return;
             const pref = sel.value;
-            const sinPref = String(el.value || "").trim().replace(/^\+\d{1,4}\s*/, "");
-            if (pref) {
-                el.value = sinPref ? `${pref} ${sinPref}` : `${pref} `;
-            } else {
-                el.value = sinPref ? `+${sinPref.replace(/^\+/, "")}` : "+";
-            }
+            el.placeholder = pref ? "600 000 000" : "Prefijo + número (ej. 34600000000)";
             el.focus();
-            el.setSelectionRange(el.value.length, el.value.length);
         }
 
         /* === SELLO QR OFICIAL API 4173 VERIFICABLE === */
@@ -1343,9 +1364,13 @@
         function construirUrlsCatastro(rc, del = ultimoDel, mun = ultimoMun, urbRus = ultimoUrbRus) {
             const cleanRc = (rc || "").trim().toUpperCase();
             if (cleanRc.length === 20) {
+                const rc1 = cleanRc.slice(0, 7);
+                const rc2 = cleanRc.slice(7, 14);
+                const rc3 = cleanRc.slice(14, 18);
+                const rc4 = cleanRc.slice(18, 20);
                 const extra = `${del ? `&del=${encodeURIComponent(del)}` : ""}${mun ? `&mun=${encodeURIComponent(mun)}` : ""}`;
                 return {
-                    ficha: `https://www1.sedecatastro.gob.es/CYCBienInmueble/OVCConCiud.aspx?UrbRus=${encodeURIComponent(urbRus || "U")}&RefC=${encodeURIComponent(cleanRc)}${extra}`,
+                    ficha: `https://www1.sedecatastro.gob.es/CYCBienInmueble/OVCListaBienes.aspx?RC1=${encodeURIComponent(rc1)}&RC2=${encodeURIComponent(rc2)}&RC3=${encodeURIComponent(rc3)}&RC4=${encodeURIComponent(rc4)}&esBice=&RCBice1=&RCBice2=&DenoBice=&from=OVCBusqueda&pest=rc`,
                     pdf: `https://www1.sedecatastro.gob.es/CYCBienInmueble/SECImprimirCroquisYDatos.aspx?refcat=${encodeURIComponent(cleanRc)}${extra}`
                 };
             }
@@ -1881,6 +1906,31 @@
             }
         }
 
+        function finalizarAccesoConsola() {
+            const st = obtenerEstadoConsola();
+            const emailPerf = document.getElementById("perf-email")?.value.trim().toLowerCase();
+            if (emailPerf) st.email = emailPerf;
+            st.validezActivada = true;
+            guardarEstadoConsola(st);
+
+            const btn = document.getElementById("btn-generar-acceso-consola");
+            if (btn) {
+                btn.className = "text-xs px-3 py-1.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400 font-bold cursor-pointer";
+                btn.textContent = "✅ Acceso Propietario Generado";
+            }
+            const fb = document.getElementById("cons-prop-feedback");
+            if (fb) {
+                fb.classList.remove("hidden");
+                fb.className = "text-xs font-semibold text-emerald-300 bg-emerald-950/40 border border-emerald-500/40 p-3 rounded-lg";
+                fb.textContent = `🔐 Acceso Propietario generado y vinculado a ${st.email} (RC: ${st.contrato.rc || "en contraste"}). Ya puedes gestionar tu expediente o preparar el mandato.`;
+            }
+            enviarEventoMakeConsola("generar_acceso_consola_propietario", {
+                email: st.email,
+                rol: st.rolActivo,
+                rc: st.contrato.rc
+            });
+        }
+
         function cerrarConsolaPropietario() {
             document.getElementById("modal-consola-propietario").classList.add("hidden");
         }
@@ -2052,7 +2102,6 @@
             box.innerHTML = `
                 <div class="flex justify-between"><span>Precio neto propietario (orientativo):</span><strong>${precio.toLocaleString("es-ES")} €</strong></div>
                 <div class="flex justify-between text-amber-300"><span>Honorarios LEVEL.immo (${precio >= 200000 ? "3 %" : "Mínimo"}):</span><strong>${honorarios.toLocaleString("es-ES")} € + IVA (${iva.toLocaleString("es-ES")} €)</strong></div>
-                <div class="text-[11px] text-emerald-300/90 pt-0.5">🎁 Detalle comercial Level.immo al formalizar encargo: obsequio / tarjeta regalo de 50 € – 100 €.</div>
                 <div class="flex justify-between text-emerald-400 border-t border-gray-800 pt-1 text-sm"><span>PVP Validado Publicación:</span><strong>${pvpFinal.toLocaleString("es-ES")} €</strong></div>
             `;
             const st = obtenerEstadoConsola();
@@ -2256,9 +2305,16 @@
 
             const formatearTel = (inputId, selectId) => {
                 const raw = (document.getElementById(inputId)?.value || "").trim();
-                const pref = (document.getElementById(selectId)?.value || "").trim();
-                if (!raw || raw === pref || raw === "+") return "";
-                return raw.startsWith("+") ? raw : (pref ? `${pref} ${raw}` : raw);
+                const prefDigits = (document.getElementById(selectId)?.value || "").replace(/\D+/g, "");
+                const numDigits = raw.replace(/\D+/g, "");
+                if (!numDigits) return "";
+                if (raw.startsWith("+")) return numDigits;
+                if (prefDigits) {
+                    return numDigits.startsWith(prefDigits) && numDigits.length > 9
+                        ? numDigits
+                        : `${prefDigits}${numDigits}`;
+                }
+                return numDigits;
             };
             const tel1a = formatearTel("sol_telefono_1a", "sol_prefijo_1a");
             const telFiscal = formatearTel("sol_telefono", "sol_prefijo_fiscal");
@@ -2340,8 +2396,12 @@
                 const pdfBox = document.getElementById("res-pdf-box");
                 const btnPdfRes = document.getElementById("btn-descargar-pdf-res");
 
+                const avisoEmail = document.getElementById("res-aviso-verificar-email");
+                const ctaConsola = document.getElementById("res-cta-consola");
                 ctaPago.classList.add("hidden");
                 pdfBox.classList.add("hidden");
+                if (avisoEmail) avisoEmail.classList.add("hidden");
+                if (ctaConsola) ctaConsola.classList.add("hidden");
 
                 if (urlPdfServidor && btnPdfRes) {
                     btnPdfRes.href = urlPdfServidor;
@@ -2361,16 +2421,19 @@
                     estado.textContent = "📩 Revisa tu correo y pulsa el botón de confirmación.";
                     resTitulo.textContent = "Último paso: confirma tu correo para recibir tu Certificado";
                     resPaso.textContent = dataRes.mensaje || "Te hemos enviado un correo de confirmación. Haz clic en el botón del email para verificar tu cuenta y recibir automáticamente tu 1.ª valoración gratuita.";
+                    if (avisoEmail) avisoEmail.classList.remove("hidden");
                 } else if (estadoMake === "valoracion_enviada") {
                     estado.className = "text-xs text-emerald-400 font-semibold";
                     estado.textContent = "✅ Certificado enviado a tu correo.";
                     resTitulo.textContent = "Tu Certificado de Valoración ya está en tu bandeja de entrada";
                     resPaso.textContent = dataRes.mensaje || "Hemos enviado tu Certificado de Valoración Orientativa a tu correo.";
+                    if (ctaConsola) ctaConsola.classList.remove("hidden");
                 } else {
                     estado.className = "text-xs text-emerald-400 font-semibold";
-                    estado.textContent = "✅ Solicitud enviada correctamente.";
-                    resTitulo.textContent = "Tu informe de inteligencia inmobiliaria está en marcha";
-                    resPaso.textContent = dataRes.mensaje || "Hemos registrado tu solicitud. Revisa tu bandeja de entrada en unos segundos.";
+                    estado.textContent = "📩 Revisa tu correo electrónico para confirmar tu solicitud.";
+                    resTitulo.textContent = "Solicitud recibida · Revisa tu bandeja de entrada";
+                    resPaso.textContent = dataRes.mensaje || "Hemos registrado tu solicitud. Revisa tu correo electrónico (y carpeta de Spam) para confirmar tu dirección y activar tu informe.";
+                    if (avisoEmail) avisoEmail.classList.remove("hidden");
                 }
 
                 const st = obtenerEstadoConsola();
@@ -2433,7 +2496,7 @@
                 mostrarBannerURL(
                     "ok",
                     "✅ ¡Correo confirmado correctamente!",
-                    `Ya hemos emitido tu <strong>Certificado de Valoración Orientativa</strong>. Revisa tu bandeja de entrada (o carpeta de Spam) en los próximos segundos. También puedes abrir ya tu <button type="button" onclick="abrirConsolaPropietario('activacion')" class="underline font-bold text-amber-300 cursor-pointer">Consola Propietario Vendedor</button>.`
+                    `Tu solicitud ha quedado validada y ha pasado a <strong>supervisión de Dirección Técnica (API 4173 · AICAT 14200)</strong>. En cuanto revisemos y demos el visto bueno a tu informe, lo recibirás en tu correo y podrás acceder a tu <button type="button" onclick="abrirConsolaPropietario('activacion')" class="underline font-bold text-amber-300 cursor-pointer">Consola Propietario Vendedor</button>.`
                 );
             } else if (confirmado === "error") {
                 mostrarBannerURL(
