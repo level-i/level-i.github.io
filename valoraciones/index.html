@@ -163,7 +163,22 @@
                     </div>
                     <div>
                         <label class="block text-xs font-semibold text-gray-300 mb-1">Teléfono Móvil / WhatsApp *</label>
-                        <input type="tel" id="sol_telefono_1a" required value="+34 " class="input-dark w-full rounded-lg px-3 py-2.5 text-sm" placeholder="+34 600 000 000">
+                        <div class="flex gap-1.5">
+                            <select id="sol_prefijo_1a" onchange="aplicarPrefijoTel('sol_prefijo_1a', 'sol_telefono_1a')" class="input-dark rounded-lg px-2 py-2.5 text-xs font-mono shrink-0" translate="no" aria-label="Prefijo internacional">
+                                <option value="+34" selected>🇪🇸 +34</option>
+                                <option value="+33">🇫🇷 +33</option>
+                                <option value="+44">🇬🇧 +44</option>
+                                <option value="+49">🇩🇪 +49</option>
+                                <option value="+39">🇮🇹 +39</option>
+                                <option value="+351">🇵🇹 +351</option>
+                                <option value="+32">🇧🇪 +32</option>
+                                <option value="+31">🇳🇱 +31</option>
+                                <option value="+41">🇨🇭 +41</option>
+                                <option value="+1">🇺🇸 +1</option>
+                                <option value="">🌍 Otro</option>
+                            </select>
+                            <input type="tel" id="sol_telefono_1a" required value="+34 " class="input-dark w-full rounded-lg px-3 py-2.5 text-sm" placeholder="+34 600 000 000">
+                        </div>
                     </div>
                     <div class="flex items-end">
                         <p class="text-xs text-gray-400 bg-black/25 border border-gray-800 rounded-lg p-2.5 w-full">
@@ -188,7 +203,22 @@
                         </div>
                         <div>
                             <label class="block text-xs font-semibold text-gray-300 mb-1">Teléfono / WhatsApp Facturación</label>
-                            <input type="tel" id="sol_telefono" value="+34 " class="input-dark w-full rounded-lg px-3 py-2 text-sm">
+                            <div class="flex gap-1.5">
+                                <select id="sol_prefijo_fiscal" onchange="aplicarPrefijoTel('sol_prefijo_fiscal', 'sol_telefono')" class="input-dark rounded-lg px-2 py-2 text-xs font-mono shrink-0" translate="no" aria-label="Prefijo internacional facturación">
+                                    <option value="+34" selected>🇪🇸 +34</option>
+                                    <option value="+33">🇫🇷 +33</option>
+                                    <option value="+44">🇬🇧 +44</option>
+                                    <option value="+49">🇩🇪 +49</option>
+                                    <option value="+39">🇮🇹 +39</option>
+                                    <option value="+351">🇵🇹 +351</option>
+                                    <option value="+32">🇧🇪 +32</option>
+                                    <option value="+31">🇳🇱 +31</option>
+                                    <option value="+41">🇨🇭 +41</option>
+                                    <option value="+1">🇺🇸 +1</option>
+                                    <option value="">🌍 Otro</option>
+                                </select>
+                                <input type="tel" id="sol_telefono" value="+34 " class="input-dark w-full rounded-lg px-3 py-2 text-sm" placeholder="+34 600 000 000">
+                            </div>
                         </div>
                     </div>
                     <div>
@@ -980,44 +1010,19 @@
         let resumenEntornoZona = null, resumenEntornoTexto = "";
 
 
-        function protegerPrefijo34(inputId) {
+        function aplicarPrefijoTel(selectId, inputId) {
+            const sel = document.getElementById(selectId);
             const el = document.getElementById(inputId);
-            if (!el) return;
-            const normalizar = () => {
-                const limpio = String(el.value || "").replace(/^\s*\+?34\s*/, "");
-                el.value = "+34 " + limpio;
-            };
-            normalizar();
-            const asegurarCursor = () => {
-                const start = el.selectionStart ?? 4;
-                const end = el.selectionEnd ?? 4;
-                if (start < 4) el.setSelectionRange(4, Math.max(4, end));
-            };
-            el.addEventListener("focus", () => setTimeout(asegurarCursor, 0));
-            el.addEventListener("click", asegurarCursor);
-            el.addEventListener("keydown", e => {
-                const start = el.selectionStart ?? 0;
-                const end = el.selectionEnd ?? 0;
-                if (e.key === "Backspace" && start <= 4 && end <= 4) {
-                    e.preventDefault();
-                    el.setSelectionRange(4, 4);
-                } else if (e.key === "Delete" && start < 4 && end <= 4) {
-                    e.preventDefault();
-                    el.setSelectionRange(4, 4);
-                } else if (e.key === "ArrowLeft" && start <= 4) {
-                    e.preventDefault();
-                    el.setSelectionRange(4, 4);
-                } else if (e.key === "Home") {
-                    e.preventDefault();
-                    el.setSelectionRange(4, 4);
-                }
-            });
-            el.addEventListener("input", () => {
-                if (!el.value.startsWith("+34 ")) {
-                    normalizar();
-                    el.setSelectionRange(el.value.length, el.value.length);
-                }
-            });
+            if (!sel || !el) return;
+            const pref = sel.value;
+            const sinPref = String(el.value || "").trim().replace(/^\+\d{1,4}\s*/, "");
+            if (pref) {
+                el.value = sinPref ? `${pref} ${sinPref}` : `${pref} `;
+            } else {
+                el.value = sinPref ? `+${sinPref.replace(/^\+/, "")}` : "+";
+            }
+            el.focus();
+            el.setSelectionRange(el.value.length, el.value.length);
         }
 
         /* === SELLO QR OFICIAL API 4173 VERIFICABLE === */
@@ -1423,6 +1428,15 @@
             if (rc.length < 14) {
                 if (ev) ev.preventDefault();
                 mostrarMensajeCatastro("ℹ️ Haz clic primero en una parcela del mapa para capturar la Referencia Catastral y abrir su ficha oficial.", true);
+                return false;
+            }
+            const boxUnidades = document.getElementById("box-unidades-catastro");
+            const selUnidades = document.getElementById("select-unidad-catastro");
+            if (rc.length === 14 && boxUnidades && !boxUnidades.classList.contains("hidden") && selUnidades && selUnidades.options.length > 1) {
+                if (ev) ev.preventDefault();
+                mostrarMensajeCatastro("🏢 Este edificio tiene varias unidades. Selecciona primero tu piso o puerta en el desplegable verde de abajo para cargar los 20 caracteres exactos y abrir la ficha oficial sin errores del Catastro.", true);
+                boxUnidades.scrollIntoView({ behavior: "smooth", block: "center" });
+                selUnidades.focus();
                 return false;
             }
             return true;
@@ -2240,9 +2254,15 @@
             const solicitaSeguro = document.getElementById("seg_solicitado").checked;
             const rcFinal = document.getElementById("inm_rc").value.trim().toUpperCase();
 
-            const tel1a = document.getElementById("sol_telefono_1a")?.value.trim() || "";
-            const telFiscal = document.getElementById("sol_telefono")?.value.trim() || "";
-            const telefonoFinal = (esSegunda && telFiscal && telFiscal !== "+34") ? telFiscal : tel1a;
+            const formatearTel = (inputId, selectId) => {
+                const raw = (document.getElementById(inputId)?.value || "").trim();
+                const pref = (document.getElementById(selectId)?.value || "").trim();
+                if (!raw || raw === pref || raw === "+") return "";
+                return raw.startsWith("+") ? raw : (pref ? `${pref} ${raw}` : raw);
+            };
+            const tel1a = formatearTel("sol_telefono_1a", "sol_prefijo_1a");
+            const telFiscal = formatearTel("sol_telefono", "sol_prefijo_fiscal");
+            const telefonoFinal = (esSegunda && telFiscal) ? telFiscal : tel1a;
 
             const payload = {
                 evento: "solicitud_valoracion_y_seguro",
@@ -2407,8 +2427,6 @@
 
             renderizarSellosQR();
             iniciarMapaCatastro();
-            protegerPrefijo34("sol_telefono_1a");
-            protegerPrefijo34("sol_telefono");
 
             const confirmado = params.get("confirmado");
             if (confirmado === "1") {
