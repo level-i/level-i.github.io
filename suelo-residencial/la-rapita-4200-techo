@@ -24,7 +24,11 @@
     .input-dark { background-color: #070b14; border: 1px solid #334155; color: #f8fafc; }
     .input-dark:focus { outline: none; border-color: #10b981; }
     .goog-te-banner-frame, .skiptranslate { display: none !important; }
-    #mapa-activo { height: 340px; width: 100%; border-radius: 12px; z-index: 10; border: 1px solid #334155; }
+    #mapa-activo { height: 380px; width: 100%; border-radius: 12px; z-index: 10; border: 1px solid #1e3a5f; background: #071226; }
+    #mapa-activo.modo-azul-oscuro .leaflet-tile-pane { filter: brightness(0.95) contrast(1.08) sepia(0.28) hue-rotate(185deg) saturate(1.9); }
+    #mapa-activo:fullscreen { height: 100vh; width: 100vw; border-radius: 0; }
+    .poi-chip { cursor: pointer; transition: all 0.15s ease; }
+    .poi-chip.is-off { opacity: 0.4; }
     #chat-box-wrap:fullscreen {
       background: #070b14; padding: 20px; display: flex; flex-direction: column; height: 100vh; width: 100vw;
     }
@@ -291,12 +295,34 @@
           </div>
 
           <div class="lg:col-span-5 space-y-2.5">
-            <div class="flex items-center justify-between text-xs">
-              <span class="font-bold text-sky-400 uppercase tracking-wider">🛰️ Mapa Satélite + Capa Catastro</span>
-              <span class="font-mono text-gray-400 text-[11px]" id="coords-badge">40.6203, 0.5912</span>
+            <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+              <span class="font-bold text-sky-400 uppercase tracking-wider">🗺️ Mapa Azul Oscuro · Entorno y Catastro</span>
+              <span class="font-mono text-emerald-300 text-[11px]" id="coords-badge">40.622322, 0.590372 · 13 m</span>
             </div>
-            <div id="mapa-activo"></div>
-            <p class="text-[11px] text-gray-400">Capa oficial WMS de la Dirección General del Catastro superpuesta sobre ortofoto satélite. Pulsa «Cómo llegar» para abrir la navegación GPS directa.</p>
+            <div class="flex flex-wrap items-center justify-between gap-1.5 text-[11px] no-print">
+              <div class="flex flex-wrap gap-1.5">
+                <button type="button" id="btn-capa-azul" onclick="cambiarCapaMapa('azul')" class="bg-sky-500/25 border border-sky-400 text-sky-200 font-bold px-2.5 py-1 rounded-lg cursor-pointer">
+                  🌌 Azul Oscuro + Comercios
+                </button>
+                <button type="button" id="btn-capa-sat" onclick="cambiarCapaMapa('satelite')" class="bg-gray-800 border border-gray-700 text-gray-300 hover:text-white font-bold px-2.5 py-1 rounded-lg cursor-pointer">
+                  🛰️ Satélite + Catastro
+                </button>
+              </div>
+              <button type="button" onclick="toggleMapaFullScreen()" class="bg-gray-800 hover:bg-gray-700 text-gray-200 border border-gray-700 font-bold px-2.5 py-1 rounded-lg cursor-pointer">
+                ⛶ Ampliar
+              </button>
+            </div>
+            <div id="mapa-activo" class="modo-azul-oscuro"></div>
+            <div class="flex flex-wrap gap-1.5 text-[10.5px] no-print" id="poi-filtros-bar">
+              <button type="button" data-cat="comercio" onclick="toggleCategoriaPOI('comercio', this)" class="poi-chip px-2 py-1 rounded-full bg-amber-500/15 border border-amber-400/50 text-amber-200 font-bold">🛒 Comercios (<span id="cnt-comercio">0</span>)</button>
+              <button type="button" data-cat="restauracion" onclick="toggleCategoriaPOI('restauracion', this)" class="poi-chip px-2 py-1 rounded-full bg-pink-500/15 border border-pink-400/50 text-pink-200 font-bold">🍽️ Restauración (<span id="cnt-restauracion">0</span>)</button>
+              <button type="button" data-cat="transporte" onclick="toggleCategoriaPOI('transporte', this)" class="poi-chip px-2 py-1 rounded-full bg-sky-500/15 border border-sky-400/50 text-sky-200 font-bold">🚌 Transporte (<span id="cnt-transporte">0</span>)</button>
+              <button type="button" data-cat="educacion" onclick="toggleCategoriaPOI('educacion', this)" class="poi-chip px-2 py-1 rounded-full bg-purple-500/15 border border-purple-400/50 text-purple-200 font-bold">🏫 Educación (<span id="cnt-educacion">0</span>)</button>
+              <button type="button" data-cat="salud" onclick="toggleCategoriaPOI('salud', this)" class="poi-chip px-2 py-1 rounded-full bg-emerald-500/15 border border-emerald-400/50 text-emerald-200 font-bold">🏥 Salud (<span id="cnt-salud">0</span>)</button>
+            </div>
+            <div id="entorno-pois-resumen" class="bg-[#090d16] border border-gray-800 rounded-xl p-3 text-[11px] text-gray-300 leading-relaxed">
+              ⏳ Cargando comercios, supermercados, restauración, transporte y servicios en radio de 600 m...
+            </div>
           </div>
         </div>
       </section>
@@ -649,8 +675,9 @@
       titulo: "Suelo Urbano Residencial · Antigua Panificadora · 4.200 m² Techo",
       direccion: "Av. dels Esports, 19 · Frente Estación de Autobuses · La Ràpita (Tarragona)",
       rc: "6298401BE9969G0001YS",
-      lat: 40.6203,
-      lng: 0.5912,
+      lat: 40.622322,
+      lng: 0.590372,
+      elev_m: 13,
       solar_m2: 1180,
       techo_m2: 4200,
       precio_salida: 700000,
@@ -807,21 +834,205 @@
       inicializarChatTripartito();
     }
 
-    /* === MAPA SATÉLITE + CATASTRO WMS === */
+    /* === MAPA AZUL OSCURO + COMERCIOS (OVERPASS) + CAPA SATÉLITE/CATASTRO === */
+    let capaAzulOscuro = null, capaSatelite = null, capaCatastroWms = null;
+    const poiLayerGroups = { comercio: null, restauracion: null, transporte: null, educacion: null, salud: null };
+    let poisCargados = false;
+
+    const POI_CONFIG = {
+      comercio:     { color: "#f59e0b", emoji: "🛒", label: "Comercio / Supermercado" },
+      restauracion: { color: "#ec4899", emoji: "🍽️", label: "Restauración / Café" },
+      transporte:   { color: "#38bdf8", emoji: "🚌", label: "Transporte / Bus" },
+      educacion:    { color: "#a855f7", emoji: "🏫", label: "Educación" },
+      salud:        { color: "#10b981", emoji: "🏥", label: "Salud / Farmacia" }
+    };
+
+    function distanciaMetros(lat1, lon1, lat2, lon2) {
+      const R = 6371000;
+      const dLat = (lat2 - lat1) * Math.PI / 180;
+      const dLon = (lon2 - lon1) * Math.PI / 180;
+      const a = Math.sin(dLat / 2) ** 2 + Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) * Math.sin(dLon / 2) ** 2;
+      return Math.round(R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)));
+    }
+
     function iniciarMapaActivo() {
       if (mapaActivo) {
         setTimeout(() => mapaActivo.invalidateSize(), 200);
         return;
       }
-      mapaActivo = L.map("mapa-activo", { scrollWheelZoom: false }).setView([ACTIVO.lat, ACTIVO.lng], 18);
-      L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", { maxZoom: 19 }).addTo(mapaActivo);
-      L.tileLayer.wms("https://ovc.catastro.meh.es/Cartografia/WMS/ServidorWMS.aspx", {
-        layers: "Catastro", format: "image/png", transparent: true, version: "1.1.1", maxZoom: 20
+      mapaActivo = L.map("mapa-activo", { scrollWheelZoom: false }).setView([ACTIVO.lat, ACTIVO.lng], 16);
+
+      // Capa 1: Azul Oscuro corporativo (CartoDB Dark Matter con tinte azul marino)
+      capaAzulOscuro = L.tileLayer("https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png", {
+        subdomains: "abcd",
+        maxZoom: 20,
+        attribution: "&copy; OpenStreetMap &copy; CARTO"
       }).addTo(mapaActivo);
-      L.marker([ACTIVO.lat, ACTIVO.lng]).addTo(mapaActivo)
-        .bindPopup("<strong>Antigua Panificadora · Av. dels Esports, 19</strong><br>Solar 1.180 m² · Techo 4.200 m² · Clave 1.2")
+
+      // Capa 2: Satélite + Catastro WMS (bajo demanda al cambiar pestaña)
+      capaSatelite = L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", { maxZoom: 19 });
+      capaCatastroWms = L.tileLayer.wms("https://ovc.catastro.meh.es/Cartografia/WMS/ServidorWMS.aspx", {
+        layers: "Catastro", format: "image/png", transparent: true, version: "1.1.1", maxZoom: 20
+      });
+
+      // Círculo de radio 500 m entorno inmediato
+      L.circle([ACTIVO.lat, ACTIVO.lng], {
+        radius: 500,
+        color: "#10b981",
+        weight: 1,
+        dashArray: "4 6",
+        fillColor: "#10b981",
+        fillOpacity: 0.05
+      }).addTo(mapaActivo);
+
+      // Marcador destacado del solar (pulso dorado + verde)
+      const iconoSolar = L.divIcon({
+        className: "",
+        html: `<div style="position:relative;width:22px;height:22px;display:flex;align-items:center;justify-content:center;">
+                 <span style="position:absolute;inset:-6px;border-radius:50%;background:rgba(16,185,129,0.35);border:2px solid #d4af37;"></span>
+                 <span style="width:12px;height:12px;border-radius:50%;background:#10b981;border:2px solid #ffffff;box-shadow:0 0 12px #10b981;"></span>
+               </div>`,
+        iconSize: [22, 22],
+        iconAnchor: [11, 11]
+      });
+
+      L.marker([ACTIVO.lat, ACTIVO.lng], { icon: iconoSolar, zIndexOffset: 1000 }).addTo(mapaActivo)
+        .bindPopup("<strong>🏗️ Suelo Urbano · 4.200 m² Techo</strong><br>Av. dels Esports, 19 · La Ràpita<br>Solar 1.180 m² · PB+3 · Clave 1.2<br><span style='font-family:monospace;font-size:11px;'>40.622322, 0.590372 (13 m)</span>")
         .openPopup();
-      document.getElementById("coords-badge").textContent = `${ACTIVO.lat.toFixed(4)}, ${ACTIVO.lng.toFixed(4)}`;
+
+      // Inicializar grupos de POIs
+      Object.keys(poiLayerGroups).forEach(cat => {
+        poiLayerGroups[cat] = L.layerGroup().addTo(mapaActivo);
+      });
+
+      document.getElementById("coords-badge").textContent = `${ACTIVO.lat.toFixed(6)}, ${ACTIVO.lng.toFixed(6)} · ${ACTIVO.elev_m} m`;
+      cargarComerciosYEntornoMapa();
+    }
+
+    function cambiarCapaMapa(modo) {
+      if (!mapaActivo) return;
+      const mapEl = document.getElementById("mapa-activo");
+      const btnAzul = document.getElementById("btn-capa-azul");
+      const btnSat = document.getElementById("btn-capa-sat");
+      if (modo === "satelite") {
+        if (mapaActivo.hasLayer(capaAzulOscuro)) mapaActivo.removeLayer(capaAzulOscuro);
+        if (!mapaActivo.hasLayer(capaSatelite)) capaSatelite.addTo(mapaActivo);
+        if (!mapaActivo.hasLayer(capaCatastroWms)) capaCatastroWms.addTo(mapaActivo);
+        mapEl.classList.remove("modo-azul-oscuro");
+        mapaActivo.setZoom(18);
+        btnSat.className = "bg-sky-500/25 border border-sky-400 text-sky-200 font-bold px-2.5 py-1 rounded-lg cursor-pointer";
+        btnAzul.className = "bg-gray-800 border border-gray-700 text-gray-300 hover:text-white font-bold px-2.5 py-1 rounded-lg cursor-pointer";
+      } else {
+        if (mapaActivo.hasLayer(capaSatelite)) mapaActivo.removeLayer(capaSatelite);
+        if (mapaActivo.hasLayer(capaCatastroWms)) mapaCatastroWms.removeLayer(capaCatastroWms);
+        if (!mapaActivo.hasLayer(capaAzulOscuro)) capaAzulOscuro.addTo(mapaActivo);
+        mapEl.classList.add("modo-azul-oscuro");
+        mapaActivo.setZoom(16);
+        btnAzul.className = "bg-sky-500/25 border border-sky-400 text-sky-200 font-bold px-2.5 py-1 rounded-lg cursor-pointer";
+        btnSat.className = "bg-gray-800 border border-gray-700 text-gray-300 hover:text-white font-bold px-2.5 py-1 rounded-lg cursor-pointer";
+      }
+    }
+
+    function toggleMapaFullScreen() {
+      const el = document.getElementById("mapa-activo");
+      if (!document.fullscreenElement) {
+        el.requestFullscreen().then(() => setTimeout(() => mapaActivo && mapaActivo.invalidateSize(), 250)).catch(() => {});
+      } else {
+        document.exitFullscreen().then(() => setTimeout(() => mapaActivo && mapaActivo.invalidateSize(), 250)).catch(() => {});
+      }
+    }
+
+    function toggleCategoriaPOI(cat, btn) {
+      const grp = poiLayerGroups[cat];
+      if (!grp || !mapaActivo) return;
+      if (mapaActivo.hasLayer(grp)) {
+        mapaActivo.removeLayer(grp);
+        btn.classList.add("is-off");
+      } else {
+        grp.addTo(mapaActivo);
+        btn.classList.remove("is-off");
+      }
+    }
+
+    async function cargarComerciosYEntornoMapa() {
+      if (poisCargados) return;
+      poisCargados = true;
+      const box = document.getElementById("entorno-pois-resumen");
+      const lat = ACTIVO.lat, lng = ACTIVO.lng;
+
+      const query = `[out:json][timeout:8];(
+        node(around:600,${lat},${lng})["shop"];
+        way(around:600,${lat},${lng})["shop"];
+        node(around:600,${lat},${lng})["amenity"~"restaurant|cafe|bar|school|kindergarten|clinic|hospital|pharmacy|bus_station|bank"];
+        way(around:600,${lat},${lng})["amenity"~"restaurant|cafe|bar|school|kindergarten|clinic|hospital|pharmacy|bus_station"];
+        node(around:600,${lat},${lng})["highway"="bus_stop"];
+      );out center tags;`;
+
+      try {
+        const res = await fetch("https://lz4.overpass-api.de/api/interpreter", {
+          method: "POST",
+          body: "data=" + encodeURIComponent(query)
+        });
+        if (!res.ok) throw new Error("Overpass HTTP " + res.status);
+        const data = await res.json();
+        const els = data.elements || [];
+        const vistos = new Set();
+        const listas = { comercio: [], restauracion: [], transporte: [], educacion: [], salud: [] };
+
+        els.forEach(el => {
+          const pLat = el.lat ?? el.center?.lat;
+          const pLon = el.lon ?? el.center?.lon;
+          if (!pLat || !pLon) return;
+          const t = el.tags || {};
+          let cat = null;
+          if (t.shop) cat = "comercio";
+          else if (["restaurant","cafe","bar"].includes(t.amenity)) cat = "restauracion";
+          else if (t.amenity === "bus_station" || t.highway === "bus_stop") cat = "transporte";
+          else if (["school","kindergarten"].includes(t.amenity)) cat = "educacion";
+          else if (["clinic","hospital","pharmacy"].includes(t.amenity)) cat = "salud";
+          if (!cat) return;
+
+          const nombre = t.name || t.shop || t.amenity || POI_CONFIG[cat].label;
+          const key = `${cat}-${nombre}-${Math.round(pLat*10000)}-${Math.round(pLon*10000)}`;
+          if (vistos.has(key)) return;
+          vistos.add(key);
+
+          const dist = distanciaMetros(lat, lng, pLat, pLon);
+          listas[cat].push({ nombre, dist, lat: pLat, lon: pLon });
+        });
+
+        Object.keys(listas).forEach(cat => {
+          listas[cat].sort((a, b) => a.dist - b.dist);
+          const cntEl = document.getElementById("cnt-" + cat);
+          if (cntEl) cntEl.textContent = String(listas[cat].length);
+          const cfg = POI_CONFIG[cat];
+          // Pintar hasta 25 puntos más cercanos por categoría para mantener fluidez
+          listas[cat].slice(0, 25).forEach(p => {
+            L.circleMarker([p.lat, p.lon], {
+              radius: 5.5,
+              color: "#ffffff",
+              weight: 1,
+              fillColor: cfg.color,
+              fillOpacity: 0.92
+            })
+            .bindPopup(`<strong>${cfg.emoji} ${escaparHtml(p.nombre)}</strong><br><span style="font-size:11px;color:#475569;">${cfg.label} · a ${p.dist} m del solar</span>`)
+            .addTo(poiLayerGroups[cat]);
+          });
+        });
+
+        const total = Object.values(listas).reduce((acc, a) => acc + a.length, 0);
+        const top = (arr, fallback) => arr[0] ? `${escaparHtml(arr[0].nombre)} (${arr[0].dist} m)` : fallback;
+        box.innerHTML = `
+          <div class="font-bold text-emerald-300 mb-1">📡 Radar Comercial y Servicios (600 m): ${total} puntos detectados en el mapa</div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-1 text-[11px]">
+            <div>🛒 <strong>Comercio más cercano:</strong> ${top(listas.comercio, "Zona urbana consolidada")}</div>
+            <div>🍽️ <strong>Restauración:</strong> ${top(listas.restauracion, "Varios en entorno")}</div>
+            <div>🚌 <strong>Transporte:</strong> ${top(listas.transporte, "Estación de autobuses enfrente")}</div>
+            <div>🏥 <strong>Salud / Farmacia:</strong> ${top(listas.salud, "Servicios en núcleo urbano")}</div>
+          </div>`;
+      } catch (_) {
+        box.innerHTML = "ℹ️ <strong>Entorno consolidado:</strong> Frente a la Estación de Autobuses, rodeado de comercios, supermercados, centros educativos y a pocos minutos del puerto y playas de La Ràpita.";
+      }
     }
 
     function comoLlegarActivo() {
@@ -1204,4 +1415,5 @@
   </script>
 </body>
 </html>
+
 
