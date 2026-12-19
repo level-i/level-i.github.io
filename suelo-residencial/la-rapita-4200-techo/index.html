@@ -1050,9 +1050,28 @@
     }
 
     function limpiarTelefonoZapi(tel) {
-      const digits = String(tel || "").replace(/\D/g, "");
+      let s = String(tel || "").trim();
+      if (!s) return "";
+
+      // Convierte 0034... o +34... -> 34...
+      if (s.startsWith("00")) s = s.slice(2);
+      if (s.startsWith("+")) s = s.slice(1);
+
+      // Deja solo dígitos
+      let digits = s.replace(/\D/g, "");
       if (!digits) return "";
-      return digits.length === 9 ? "34" + digits : digits;
+
+      // Si es un número local español de 9 dígitos (6/7/8/9...), antepone 34
+      if (/^[6789]\d{8}$/.test(digits)) {
+        digits = "34" + digits;
+      }
+
+      // Validación internacional E.164 (sin '+'): entre 8 y 15 dígitos y sin empezar por 0
+      if (!/^[1-9]\d{7,14}$/.test(digits)) {
+        return "";
+      }
+
+      return digits;
     }
 
     function construirUrlsCatastro(rc) {
@@ -1119,12 +1138,18 @@
         return;
       }
 
+      const whatsappLimpio = limpiarTelefonoZapi(tel);
+      if (!whatsappLimpio) {
+        errEl.textContent = "⚠️ Introduce el teléfono con prefijo internacional (ej. +34 624 954 344, +33 6..., +32 4...).";
+        return;
+      }
+
       btn.disabled = true;
       btn.textContent = "Enviando código de verificación...";
 
       pendienteInteresado = {
-        nombre, dni, tel,
-        whatsapp_limpio: limpiarTelefonoZapi(tel),
+        nombre, dni, tel: whatsappLimpio,
+        whatsapp_limpio: whatsappLimpio,
         email, empresa, perfil,
         rol_acceso: "Inversor",
         sala_id: `${ACTIVO.sala_chat_prefijo}-${dni}`,
@@ -1307,7 +1332,14 @@
 
       if (!email.includes("@") || !acepto) return;
 
-      propPendiente = { email, tel, tipo, fecha: new Date().toISOString() };
+      const whatsappLimpio = tipo === "alta" ? limpiarTelefonoZapi(tel) : "";
+      if (tipo === "alta" && !whatsappLimpio) {
+        fb.textContent = "⚠️ Introduce tu WhatsApp con prefijo internacional (ej. +34 600 000 000, +33 6..., +32 4...).";
+        fb.className = "text-xs font-bold rounded-lg px-3 py-2 bg-red-950/50 border border-red-500/40 text-red-300";
+        return;
+      }
+
+      propPendiente = { email, tel: whatsappLimpio || tel, tipo, fecha: new Date().toISOString() };
       const demoPill = document.getElementById("prop-otp-demo-pill");
       demoPill.classList.add("hidden");
 
@@ -1323,8 +1355,8 @@
               precio_orientativo: ACTIVO.precio_salida,
               premisa_aceptada: tipo === "alta" ? "Autorización gestión y acceso a sala de interesados Av. dels Esports 19 (700.000 EUR + honorarios 3% + IVA aparte)" : "Ya aceptada",
               email,
-              whatsapp: tel,
-              whatsapp_limpio: limpiarTelefonoZapi(tel)
+              whatsapp: whatsappLimpio || tel,
+              whatsapp_limpio: whatsappLimpio
             })
           });
           const data = await res.json().catch(() => ({}));
@@ -1349,7 +1381,7 @@
               activo_id: ACTIVO.id_inmueble,
               rc: ACTIVO.rc,
               email,
-              whatsapp: tel,
+              whatsapp: whatsappLimpio || tel,
               premisa: "700.000 EUR orientativo + 3% + IVA honorarios aparte del precio",
               fecha_iso: new Date().toISOString()
             })
@@ -1669,7 +1701,7 @@
         btnAzul.className = "bg-gray-800 border border-gray-700 text-gray-300 hover:text-white font-bold px-2.5 py-1 rounded-lg cursor-pointer";
       } else {
         if (mapaActivo.hasLayer(capaSatelite)) mapaActivo.removeLayer(capaSatelite);
-        if (mapaActivo.hasLayer(capaCatastroWms)) mapaCatastroWms.removeLayer(capaCatastroWms);
+        if (mapaActivo.hasLayer(capaCatastroWms)) mapaActivo.removeLayer(capaCatastroWms);
         if (!mapaActivo.hasLayer(capaAzulOscuro)) capaAzulOscuro.addTo(mapaActivo);
         mapEl.classList.add("modo-azul-oscuro");
         mapaActivo.setZoom(16);
@@ -1732,7 +1764,7 @@
         node(around:650,${lat},${lng})["shop"];
         way(around:650,${lat},${lng})["shop"];
         node(around:650,${lat},${lng})["amenity"~"restaurant|cafe|bar|school|kindergarten|clinic|hospital|pharmacy|bus_station|bank|marketplace"];
-        way(around:650,${lat},${lng})["amenity"~"restaurant|cafe|bar|school|kindergarten|clinic|hospital|pharmacy|bus_station|marketplace"];
+        way(around:650,${lat},${lng})["amenity"~"restaurant|cafe|bar|school|kindergarten|clinic|hospital|pharmacy|bus_station|bank|marketplace"];
         node(around:650,${lat},${lng})["highway"="bus_stop"];
       );out center tags;`;
 
@@ -2493,9 +2525,9 @@
       errEl.classList.add("hidden");
       const contacto = (contactoInp?.value || "").trim();
       const esEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contacto);
-      const digitosTel = contacto.replace(/\D/g, "");
-      if (!esEmail && digitosTel.length < 9) {
-        errEl.textContent = "⚠️ Introduce un email válido o un número de WhatsApp (mín. 9 dígitos) para poder avisarte si hay premio.";
+      const whatsappLimpio = esEmail ? "" : limpiarTelefonoZapi(contacto);
+      if (!esEmail && !whatsappLimpio) {
+        errEl.textContent = "⚠️ Introduce un email válido o un WhatsApp con prefijo internacional (ej. +34 600 000 000).";
         errEl.classList.remove("hidden");
         return;
       }
@@ -2516,7 +2548,7 @@
       const record = {
         ref: refCode,
         contacto,
-        whatsapp_limpio: esEmail ? "" : limpiarTelefonoZapi(contacto),
+        whatsapp_limpio: whatsappLimpio,
         email: esEmail ? contacto.toLowerCase() : "",
         createdAt,
         expiresAt,
