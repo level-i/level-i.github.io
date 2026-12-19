@@ -1,1 +1,1417 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Level.immo | Suelo Urbano Residencial 4.200 m² Techo · La Ràpita · API 4173</title>
+  <meta name="description" content="Suelo urbano consolidado en La Ràpita (Tarragona): 1.180 m² de solar, 4.200 m² de techo edificable (PB + 3, hasta 3 sótanos). Simulador técnico-financiero promotor, chat directo con gerencia y reserva online. API 4173 · AICAT 14200.">
+  <meta property="og:title" content="Level.immo · Suelo Urbano 4.200 m² Techo · La Ràpita (700.000 €)">
+  <meta property="og:description" content="Solar de 1.180 m² · Edificabilidad PB+3 (Clave 1.2) · Simulador financiero promotor y chat directo con gerencia bajo protocolo API 4173.">
+  <meta property="og:image" content="https://app.level-i.com/suelo-residencial/la-rapita-4200-techo/fachada.jpg">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      background-color: #070b14;
+      color: #f8fafc;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
+      top: 0 !important;
+      -webkit-font-smoothing: antialiased;
+    }
+    .card-dark { background-color: #111827; border: 1px solid #263248; }
+    .input-dark { background-color: #070b14; border: 1px solid #334155; color: #f8fafc; }
+    .input-dark:focus { outline: none; border-color: #10b981; }
+    .goog-te-banner-frame, .skiptranslate { display: none !important; }
+    #mapa-activo { height: 380px; width: 100%; border-radius: 12px; z-index: 10; border: 1px solid #1e3a5f; background: #071226; }
+    #mapa-activo.modo-azul-oscuro .leaflet-tile-pane { filter: brightness(0.95) contrast(1.08) sepia(0.28) hue-rotate(185deg) saturate(1.9); }
+    #mapa-activo:fullscreen { height: 100vh; width: 100vw; border-radius: 0; }
+    .poi-chip { cursor: pointer; transition: all 0.15s ease; }
+    .poi-chip.is-off { opacity: 0.4; }
+    #chat-box-wrap:fullscreen {
+      background: #070b14; padding: 20px; display: flex; flex-direction: column; height: 100vh; width: 100vw;
+    }
+    #chat-box-wrap:fullscreen #chat-mensajes { flex: 1; max-height: none; }
+    .blur-locked { filter: blur(8px); user-select: none; pointer-events: none; opacity: 0.35; }
+    @media print {
+      @page { size: A4 portrait; margin: 12mm; }
+      * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+      body { background: #ffffff !important; color: #0f172a !important; }
+      .no-print { display: none !important; }
+      body.printing-reserva > *:not(#modal-reserva) { display: none !important; }
+      body.printing-reserva #modal-reserva {
+        display: block !important; position: static !important; background: #ffffff !important; padding: 0 !important;
+      }
+      body.printing-reserva #reserva-sheet { box-shadow: none !important; max-width: 100% !important; border: 0 !important; }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
 
+  <div id="google_translate_element" style="display:none;"></div>
+
+  <!-- CABECERA -->
+  <header class="sticky top-0 z-40 bg-[#0b1120]/95 backdrop-blur border-b border-gray-800 px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3 no-print">
+    <div class="flex items-center gap-3 flex-wrap">
+      <a href="https://level.immo" class="text-xl font-black tracking-tight text-white flex items-center" translate="no">
+        L<span class="w-2.5 h-2.5 rounded-full bg-emerald-400 mx-1.5 inline-block"></span>Level.immo
+      </a>
+      <span class="text-[11px] px-2.5 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/40 font-bold">
+        Suelo Urbano · 4.200 m² Techo
+      </span>
+      <span class="hidden md:inline-flex items-center gap-1.5 text-[11px] px-2.5 py-0.5 rounded-full bg-emerald-500/10 text-emerald-300 border border-emerald-500/30 font-bold" translate="no">
+        🏛️ API n.º 4.173 · AICAT 14200
+      </span>
+    </div>
+
+    <div class="flex flex-wrap items-center gap-2 text-xs">
+      <a href="https://level.immo" class="bg-gray-800 hover:bg-gray-700 text-gray-200 border border-gray-700 px-3 py-1.5 rounded-lg font-bold">
+        ← level.immo
+      </a>
+      <a href="https://app.level-i.com/valoraciones" class="bg-amber-400 hover:bg-amber-300 text-gray-950 px-3 py-1.5 rounded-lg font-black">
+        🔑 Acceso Consolas
+      </a>
+      <button type="button" onclick="abrirModalSimpatizantes()" class="bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/40 text-emerald-300 px-3 py-1.5 rounded-lg font-bold cursor-pointer">
+        🤝 Colaborar (500 €)
+      </button>
+      <select id="level-lang-picker" onchange="cambiarIdiomaLevel(this.value)" class="bg-black/40 border border-gray-700 text-gray-200 px-2.5 py-1.5 rounded-lg font-bold cursor-pointer" translate="no">
+        <option value="es">🇪🇸 ES</option>
+        <option value="ca">🇪🇸 CA</option>
+        <option value="en">🇬🇧 EN</option>
+        <option value="fr">🇫🇷 FR</option>
+        <option value="de">🇩🇪 DE</option>
+        <option value="it">🇮🇹 IT</option>
+        <option value="pt">🇵🇹 PT</option>
+      </select>
+    </div>
+  </header>
+
+  <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-7 space-y-6">
+
+    <!-- HERO RESUMEN (SIEMPRE VISIBLE · FICHA CIEGA HASTA ACEPTACIÓN LEGAL) -->
+    <section class="card-dark rounded-2xl p-6 sm:p-7 space-y-5 relative overflow-hidden">
+      <div class="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-5">
+        <div class="space-y-2.5 max-w-3xl">
+          <div class="flex flex-wrap items-center gap-2 text-[11px] font-black uppercase tracking-wider">
+            <span class="px-2.5 py-1 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/40">🔒 Ficha Ciega · Acceso Regulado</span>
+            <span class="px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/40">Venta sujeta a IVA · Se admiten ofertas</span>
+            <span id="badge-chats-hero" class="px-2.5 py-1 rounded-full bg-sky-500/15 text-sky-300 border border-sky-500/40">
+              🟢 3 chats activos con otros interesados
+            </span>
+          </div>
+          <h1 class="text-2xl sm:text-4xl font-black text-white leading-tight">
+            Suelo Urbano Residencial · 4.200 m² de Techo Edificable en La Ràpita
+          </h1>
+          <p class="text-sm text-gray-300 leading-relaxed">
+            Manzana exenta de <strong>1.180 m² de solar</strong> (antigua edificación industrial para derribo y nueva promoción residencial + planta baja comercial/restauración/oficinas + hasta 3 sótanos). Acceso a dossier urbanístico completo, simulador financiero promotor y <strong>chat corporativo directo con gerencia de la propiedad (Camilo) y Level.immo</strong>.
+          </p>
+        </div>
+
+        <div class="bg-[#070b14] border border-amber-500/40 rounded-2xl p-5 min-w-[265px] space-y-3 shrink-0">
+          <div class="text-[11px] font-bold uppercase tracking-wider text-amber-300">Precio de Salida Orientativo</div>
+          <div class="text-3xl font-black text-white">700.000 €</div>
+          <div class="text-xs text-emerald-300 font-bold">+ 3 % + IVA honorarios comprador (venta sujeta a IVA)</div>
+          <div class="grid grid-cols-2 gap-2 pt-2 border-t border-gray-800 text-[11px]">
+            <div class="bg-[#111827] rounded-lg p-2"><span class="text-gray-400 block">Solar</span><strong class="text-white">1.180 m²</strong></div>
+            <div class="bg-[#111827] rounded-lg p-2"><span class="text-gray-400 block">Techo</span><strong class="text-emerald-400">4.200 m²</strong></div>
+            <div class="bg-[#111827] rounded-lg p-2"><span class="text-gray-400 block">Altura / Clave</span><strong class="text-white">PB+3 · Cl. 1.2</strong></div>
+            <div class="bg-[#111827] rounded-lg p-2"><span class="text-gray-400 block">Repercusión</span><strong class="text-amber-300">167 €/m²t</strong></div>
+          </div>
+          <div class="flex items-center gap-2.5 pt-2 border-t border-gray-800" translate="no">
+            <a href="https://apiplataforma.com/endpoint/check_certificate_api?id=R46D___VOpFLvxVeiil10wVA==&lic=kkU3x---221UjbF3kaKFBojw==" target="_blank" rel="noopener noreferrer" class="bg-white p-1 rounded shrink-0">
+              <img src="https://level.immo/branding/qr-api-4173.png" alt="QR API 4173" width="38" height="38" class="block">
+            </a>
+            <div class="text-[10.5px] leading-tight">
+              <div class="font-black text-amber-300">API N.º 4.173 · AICAT 14200</div>
+              <div class="text-gray-400">LEVEL PUNTO IMMO 24365 SLU</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- PUERTA LEGAL OBLIGATORIA (SIN ACEPTAR, NO SE VE EL CONTENIDO)         -->
+    <!-- ===================================================================== -->
+    <section id="puerta-legal-gate" class="card-dark rounded-2xl p-6 sm:p-8 border-2 border-amber-500/60 shadow-2xl space-y-5 no-print">
+      <div class="flex flex-wrap items-center justify-between gap-3 border-b border-gray-800 pb-4">
+        <div>
+          <span class="text-[11px] font-black uppercase tracking-wider text-amber-300">Protocolo Obligatorio de Confidencialidad y Reconocimiento</span>
+          <h2 class="text-xl sm:text-2xl font-black text-white mt-0.5">Identifícate para desbloquear el Dossier, el Simulador Promotor y el Chat con Gerencia</h2>
+        </div>
+        <span class="text-xs px-3 py-1 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/40 font-bold">
+          Acceso inmediato tras validación
+        </span>
+      </div>
+
+      <p class="text-xs sm:text-sm text-gray-300 leading-relaxed">
+        Para proteger a la propiedad y habilitar la conversación directa con <strong>Camilo (Gerente de la sociedad propietaria)</strong> y <strong>Level.immo</strong>, completa tus datos identificativos y acepta las condiciones de intermediación. <strong>Si no se aceptan legalmente, el contenido técnico, la ubicación exacta, el simulador y el chat permanecen bloqueados.</strong>
+      </p>
+
+      <form id="form-gate-legal" class="space-y-4">
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 text-xs">
+          <div>
+            <label for="gate-nombre" class="block font-bold text-gray-200 mb-1">Nombre y apellidos *</label>
+            <input type="text" id="gate-nombre" required class="input-dark w-full rounded-lg px-3 py-2.5 text-sm" placeholder="Nombre completo">
+          </div>
+          <div>
+            <label for="gate-dni" class="block font-bold text-amber-200 mb-1">DNI / NIE / CIF * (Obligatorio)</label>
+            <input type="text" id="gate-dni" required minlength="8" class="input-dark w-full rounded-lg px-3 py-2.5 text-sm uppercase font-mono border-amber-500/50" placeholder="Ej. 12345678A o B12345678">
+          </div>
+          <div>
+            <label for="gate-tel" class="block font-bold text-gray-200 mb-1">Teléfono / WhatsApp *</label>
+            <input type="tel" id="gate-tel" required class="input-dark w-full rounded-lg px-3 py-2.5 text-sm" placeholder="+34 600 000 000">
+          </div>
+          <div>
+            <label for="gate-email" class="block font-bold text-gray-200 mb-1">Correo electrónico *</label>
+            <input type="email" id="gate-email" required class="input-dark w-full rounded-lg px-3 py-2.5 text-sm" placeholder="tu@empresa.com">
+          </div>
+          <div>
+            <label for="gate-empresa" class="block font-bold text-gray-200 mb-1">Empresa / Sociedad a la que representa <span class="text-gray-500 font-normal">(opcional)</span></label>
+            <input type="text" id="gate-empresa" class="input-dark w-full rounded-lg px-3 py-2.5 text-sm" placeholder="Nombre de la promotora / patrimonial">
+          </div>
+          <div>
+            <label for="gate-perfil" class="block font-bold text-gray-200 mb-1">Condición de comprador *</label>
+            <select id="gate-perfil" required class="input-dark w-full rounded-lg px-3 py-2.5 text-sm">
+              <option value="sociedad">Sociedad / Promotora / Inversor Jurídico</option>
+              <option value="fisica">Persona Física / Inversor Particular</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="bg-amber-950/30 border border-amber-500/50 rounded-xl p-4 space-y-2.5 text-xs text-amber-100 leading-relaxed">
+          <div class="font-black text-amber-300 uppercase tracking-wider text-[11px]">
+            ⚖️ Declaración Legal Vinculante de Reconocimiento de Precio y Honorarios (Obligatoria)
+          </div>
+          <label class="flex items-start gap-2.5 cursor-pointer">
+            <input type="checkbox" id="gate-acepto-honorarios" required class="mt-0.5 w-4 h-4 accent-emerald-500 shrink-0">
+            <span>
+              Declaro conocer el activo a través de <strong>LEVEL PUNTO IMMO 24365 SLU (NIF B-26745430 · API n.º 4.173 · AICAT 14200)</strong> y acepto expresamente que, en caso de adquisición de la propiedad —ya sea a mi favor personal, a favor de la sociedad indicada o de <strong>cualquier otra sociedad, grupo empresarial, familiar o tercero vinculado del que forme parte directa o indirectamente</strong>—, quedan reconocidos el precio y unos <strong>honorarios profesionales del 3 % + IVA sobre el precio final de compraventa</strong>, que irán íntegramente a cargo de la parte compradora. Asimismo, acepto la Política de Privacidad (RGPD) y el registro de trazabilidad del acceso y del chat corporativo.
+            </span>
+          </label>
+        </div>
+
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1">
+          <div id="gate-error" class="text-xs text-red-400 font-semibold"></div>
+          <button type="submit" id="btn-desbloquear-activo" class="bg-emerald-500 hover:bg-emerald-400 text-gray-950 font-black px-6 py-3.5 rounded-xl text-sm cursor-pointer shadow-lg shadow-emerald-500/25">
+            🔓 Aceptar Legalmente y Desbloquear Dossier + Simulador + Chat →
+          </button>
+        </div>
+      </form>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- CONTENIDO DESBLOQUEADO (OCULTO HASTA ACEPTACIÓN LEGAL)                -->
+    <!-- ===================================================================== -->
+    <div id="contenido-desbloqueado" class="hidden space-y-6">
+
+      <!-- BARRA DE SESIÓN VERIFICADA + BOTÓN VERDE RESERVA 1.000 € -->
+      <section class="bg-emerald-950/40 border border-emerald-500/50 rounded-2xl p-4 sm:p-5 flex flex-wrap items-center justify-between gap-4 no-print">
+        <div class="text-xs space-y-0.5">
+          <div class="text-emerald-300 font-black uppercase tracking-wider text-[11px]">✅ Acceso Legal Verificado y Trazado</div>
+          <div class="text-gray-200">
+            Titular: <strong id="usr-verificado-nombre" class="text-white">---</strong> ·
+            DNI/CIF: <strong id="usr-verificado-dni" class="font-mono text-amber-300">---</strong>
+            <span id="usr-verificado-empresa-wrap" class="hidden"> · Empresa: <strong id="usr-verificado-empresa" class="text-white">---</strong></span>
+          </div>
+          <div class="text-[11px] text-gray-400">Honorarios reconocidos: <strong>3 % + IVA del precio final de venta a cargo del comprador</strong>.</div>
+        </div>
+        <div class="flex flex-wrap items-center gap-2.5">
+          <a href="#seccion-chat-directo" class="bg-sky-500/20 hover:bg-sky-500/30 text-sky-200 border border-sky-400/50 font-bold px-3.5 py-2.5 rounded-xl text-xs">
+            💬 Ir al Chat con Gerencia (Camilo)
+          </a>
+          <button type="button" onclick="abrirModalReserva()" class="bg-emerald-500 hover:bg-emerald-400 text-gray-950 font-black px-5 py-2.5 rounded-xl text-xs cursor-pointer shadow-lg shadow-emerald-500/30">
+            🟢 Reservar Propiedad (Señal 1.000 €) →
+          </button>
+        </div>
+      </section>
+
+      <!-- BLOQUE 1: GALERÍA + FICHA URBANÍSTICA OFICIAL + MAPA CATASTRAL / GPS -->
+      <section class="card-dark rounded-2xl p-6 space-y-6">
+        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-gray-800 pb-4">
+          <div>
+            <span class="text-[11px] font-black uppercase tracking-wider text-emerald-400">1. Identificación Oficial, Material Gráfico y Normativa Urbanística</span>
+            <h2 class="text-xl font-black text-white mt-0.5">Av. dels Esports, 19 · Frente a Estación de Autobuses · La Ràpita (Tarragona)</h2>
+          </div>
+          <div class="flex flex-wrap gap-2 text-xs no-print">
+            <a id="btn-catastro-ficha" href="#" target="_blank" rel="noopener noreferrer" class="bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/40 font-bold px-3 py-2 rounded-lg">
+              🏛️ Ficha Catastro ↗
+            </a>
+            <a id="btn-catastro-pdf" href="#" target="_blank" rel="noopener noreferrer" class="bg-purple-500/15 hover:bg-purple-500/25 text-purple-300 border border-purple-500/40 font-bold px-3 py-2 rounded-lg">
+              📄 Hoja Catastro PDF ↗
+            </a>
+            <button type="button" onclick="comoLlegarActivo()" class="bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/40 font-bold px-3 py-2 rounded-lg cursor-pointer">
+              🧭 Cómo llegar (GPS)
+            </button>
+            <a href="https://app.level-i.com/valoraciones" target="_blank" rel="noopener noreferrer" class="bg-gray-800 hover:bg-gray-700 text-gray-200 border border-gray-600 font-bold px-3 py-2 rounded-lg">
+              📐 Valorar con Catastro ↗
+            </a>
+          </div>
+        </div>
+
+        <!-- Galería 4 imágenes (clic para ampliar) -->
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+          <figure class="group cursor-pointer rounded-xl overflow-hidden border border-gray-800 bg-black relative h-44" onclick="ampliarImagen(this.querySelector('img').src, 'Fachada principal · Antigua Panificadora (Av. dels Esports, 19)')">
+            <img src="fachada.jpg" onerror="this.onerror=null;this.src='https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?auto=format&fit=crop&w=900&q=80';" alt="Fachada Antigua Panificadora La Ràpita" class="w-full h-full object-cover group-hover:scale-105 transition duration-300">
+            <figcaption class="absolute bottom-0 inset-x-0 bg-gradient-to-t from-black/90 to-transparent px-3 py-2 text-[11px] font-bold text-white">Fachada · Edificio a derribar</figcaption>
+          </figure>
+          <figure class="group cursor-pointer rounded-xl overflow-hidden border border-gray-800 bg-black relative h-44" onclick="ampliarImagen(this.querySelector('img').src, 'Vista aérea general · Proximidad al Puerto y Mar')">
+            <img src="aerea1.jpg" onerror="this.onerror=null;this.src='https://images.unsplash.com/photo-1500382017468-9049fed747ef?auto=format&fit=crop&w=900&q=80';" alt="Vista aérea La Ràpita y Puerto" class="w-full h-full object-cover group-hover:scale-105 transition duration-300">
+            <figcaption class="absolute bottom-0 inset-x-0 bg-gradient-to-t from-black/90 to-transparent px-3 py-2 text-[11px] font-bold text-white">Vista aérea · Cerca del Puerto</figcaption>
+          </figure>
+          <figure class="group cursor-pointer rounded-xl overflow-hidden border border-gray-800 bg-black relative h-44" onclick="ampliarImagen(this.querySelector('img').src, 'Vista aérea detalle · Manzana exenta a 4 calles')">
+            <img src="aerea2.jpg" onerror="this.onerror=null;this.src='https://images.unsplash.com/photo-1477959858617-67f85cf4f1df?auto=format&fit=crop&w=900&q=80';" alt="Vista aérea parcela manzana exenta" class="w-full h-full object-cover group-hover:scale-105 transition duration-300">
+            <figcaption class="absolute bottom-0 inset-x-0 bg-gradient-to-t from-black/90 to-transparent px-3 py-2 text-[11px] font-bold text-white">Detalle manzana exenta</figcaption>
+          </figure>
+          <figure class="group cursor-pointer rounded-xl overflow-hidden border border-gray-800 bg-white relative h-44" onclick="ampliarImagen(this.querySelector('img').src, 'Plano urbanístico · Clave 1.2 / IV (SUC)')">
+            <img src="plano.jpg" onerror="this.onerror=null;this.src='https://images.unsplash.com/photo-1503387762-592deb58ef4e?auto=format&fit=crop&w=900&q=80';" alt="Plano urbanístico Clave 1.2 IV" class="w-full h-full object-cover group-hover:scale-105 transition duration-300">
+            <figcaption class="absolute bottom-0 inset-x-0 bg-gradient-to-t from-black/90 to-transparent px-3 py-2 text-[11px] font-bold text-white">Plano urbanístico · Clave 1.2</figcaption>
+          </figure>
+        </div>
+
+        <!-- Ficha urbanística + Mapa Catastro -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <div class="lg:col-span-7 bg-[#090d16] border border-gray-800 rounded-xl p-5 space-y-4 text-xs">
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-gray-800 pb-2.5">
+              <h3 class="text-sm font-black text-amber-300 uppercase tracking-wider">Parámetros Urbanísticos Oficiales</h3>
+              <span class="font-mono text-emerald-400 font-bold">RC: 6298401BE9969G0001YS</span>
+            </div>
+
+            <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+              <div class="bg-[#111827] border border-gray-800 rounded-lg p-2.5"><span class="text-gray-400 block">Superficie Solar</span><strong class="text-white text-sm">1.180 m²</strong></div>
+              <div class="bg-[#111827] border border-gray-800 rounded-lg p-2.5"><span class="text-gray-400 block">Techo Edificable</span><strong class="text-emerald-400 text-sm">4.200 m²</strong></div>
+              <div class="bg-[#111827] border border-gray-800 rounded-lg p-2.5"><span class="text-gray-400 block">Ocupación Máx.</span><strong class="text-white text-sm">100 %</strong></div>
+              <div class="bg-[#111827] border border-gray-800 rounded-lg p-2.5"><span class="text-gray-400 block">Edificabilidad</span><strong class="text-white">PB + 3 plantas</strong></div>
+              <div class="bg-[#111827] border border-gray-800 rounded-lg p-2.5"><span class="text-gray-400 block">Altura Máxima</span><strong class="text-white">14,20 m</strong></div>
+              <div class="bg-[#111827] border border-gray-800 rounded-lg p-2.5"><span class="text-gray-400 block">Subsuelo Parking</span><strong class="text-amber-300">Hasta 3 sótanos</strong></div>
+            </div>
+
+            <div class="space-y-1.5 text-gray-300 leading-relaxed">
+              <div><strong class="text-white">Calificación:</strong> Clave 1.2 · Núcleo Urbano Compacto (SUC) · Ordenación: Edificación alineada a vial.</div>
+              <div><strong class="text-white">Usos admitidos:</strong> Vivienda (unifamiliar y plurifamiliar), residencia, pequeños establecimientos comerciales (PEC) y almacén en planta baja, restauración (PB y planta piso vinculada o edificio exclusivo), oficinas y administrativo, hotelero, educativo/cultural, deportivo, sanitario (pequeños dispensarios) y recreativo (excepto actividades musicales).</div>
+              <div><strong class="text-white">Situación actual:</strong> Antigua Panificadora para derribo y desarrollo de promoción integral de obra nueva.</div>
+            </div>
+          </div>
+
+          <div class="lg:col-span-5 space-y-2.5">
+            <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+              <span class="font-bold text-sky-400 uppercase tracking-wider">🗺️ Mapa Azul Oscuro · Entorno y Catastro</span>
+              <span class="font-mono text-emerald-300 text-[11px]" id="coords-badge">40.622322, 0.590372 · 13 m</span>
+            </div>
+            <div class="flex flex-wrap items-center justify-between gap-1.5 text-[11px] no-print">
+              <div class="flex flex-wrap gap-1.5">
+                <button type="button" id="btn-capa-azul" onclick="cambiarCapaMapa('azul')" class="bg-sky-500/25 border border-sky-400 text-sky-200 font-bold px-2.5 py-1 rounded-lg cursor-pointer">
+                  🌌 Azul Oscuro + Comercios
+                </button>
+                <button type="button" id="btn-capa-sat" onclick="cambiarCapaMapa('satelite')" class="bg-gray-800 border border-gray-700 text-gray-300 hover:text-white font-bold px-2.5 py-1 rounded-lg cursor-pointer">
+                  🛰️ Satélite + Catastro
+                </button>
+              </div>
+              <button type="button" onclick="toggleMapaFullScreen()" class="bg-gray-800 hover:bg-gray-700 text-gray-200 border border-gray-700 font-bold px-2.5 py-1 rounded-lg cursor-pointer">
+                ⛶ Ampliar
+              </button>
+            </div>
+            <div id="mapa-activo" class="modo-azul-oscuro"></div>
+            <div class="flex flex-wrap gap-1.5 text-[10.5px] no-print" id="poi-filtros-bar">
+              <button type="button" data-cat="comercio" onclick="toggleCategoriaPOI('comercio', this)" class="poi-chip px-2 py-1 rounded-full bg-amber-500/15 border border-amber-400/50 text-amber-200 font-bold">🛒 Comercios (<span id="cnt-comercio">0</span>)</button>
+              <button type="button" data-cat="restauracion" onclick="toggleCategoriaPOI('restauracion', this)" class="poi-chip px-2 py-1 rounded-full bg-pink-500/15 border border-pink-400/50 text-pink-200 font-bold">🍽️ Restauración (<span id="cnt-restauracion">0</span>)</button>
+              <button type="button" data-cat="transporte" onclick="toggleCategoriaPOI('transporte', this)" class="poi-chip px-2 py-1 rounded-full bg-sky-500/15 border border-sky-400/50 text-sky-200 font-bold">🚌 Transporte (<span id="cnt-transporte">0</span>)</button>
+              <button type="button" data-cat="educacion" onclick="toggleCategoriaPOI('educacion', this)" class="poi-chip px-2 py-1 rounded-full bg-purple-500/15 border border-purple-400/50 text-purple-200 font-bold">🏫 Educación (<span id="cnt-educacion">0</span>)</button>
+              <button type="button" data-cat="salud" onclick="toggleCategoriaPOI('salud', this)" class="poi-chip px-2 py-1 rounded-full bg-emerald-500/15 border border-emerald-400/50 text-emerald-200 font-bold">🏥 Salud (<span id="cnt-salud">0</span>)</button>
+            </div>
+            <div id="entorno-pois-resumen" class="bg-[#090d16] border border-gray-800 rounded-xl p-3 text-[11px] text-gray-300 leading-relaxed">
+              ⏳ Cargando comercios, supermercados, restauración, transporte y servicios en radio de 600 m...
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===================================================================== -->
+      <!-- BLOQUE 2: ÁREA TÉCNICO-FINANCIERA · SIMULADOR PROMOTOR                -->
+      <!-- ===================================================================== -->
+      <section id="simulador-promotor" class="card-dark rounded-2xl p-6 space-y-6">
+        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-gray-800 pb-4">
+          <div>
+            <span class="text-[11px] font-black uppercase tracking-wider text-amber-300">2. Área Técnico-Financiera · Estudio de Viabilidad Promotora</span>
+            <h2 class="text-xl sm:text-2xl font-black text-white mt-0.5">Simulador de Derribo, Obra Nueva, Fiscalidad y Apalancamiento</h2>
+            <p class="text-xs text-gray-400 mt-1">Ajusta costes de derribo, €/m² de construcción, planta baja comercial, plantas de parking, precio de venta y financiación para calcular el beneficio neto y ROE al instante.</p>
+          </div>
+          <button type="button" onclick="window.print()" class="no-print bg-gray-800 hover:bg-gray-700 text-white border border-gray-600 font-bold px-3.5 py-2 rounded-lg text-xs cursor-pointer">
+            🖨️ Imprimir Estudio
+          </button>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <!-- CONTROLES EDITABLES -->
+          <div class="lg:col-span-7 space-y-5 text-xs">
+
+            <!-- 2.1 Adquisición y Fiscalidad -->
+            <div class="bg-[#090d16] border border-gray-800 rounded-xl p-4 space-y-3">
+              <div class="font-black text-emerald-400 uppercase tracking-wider text-[11px]">A) Compra del Suelo y Fiscalidad (Cataluña · Venta sujeta a IVA)</div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label class="block text-gray-300 font-semibold mb-1">Condición fiscal del comprador</label>
+                  <select id="sim-perfil" onchange="recalcularSimulador()" class="input-dark w-full rounded-lg px-3 py-2 text-xs">
+                    <option value="sociedad_isp" selected>Empresa / Promotor (IVA Inv. Sujeto Pasivo + AJD 1,5%)</option>
+                    <option value="sociedad_iva">Empresa sin ISP (IVA 21% deducible + AJD 1,5%)</option>
+                    <option value="fisica_iva">Persona Física (IVA 21% no deducible + AJD 1,5%)</option>
+                    <option value="fisica_itp">Persona Física (Escenario ITP 10% Cataluña)</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="block text-gray-300 font-semibold mb-1">Precio oferta compra suelo (€)</label>
+                  <input type="number" id="sim-precio-suelo" value="700000" step="10000" min="100000" oninput="recalcularSimulador()" class="input-dark w-full rounded-lg px-3 py-2 text-sm font-bold text-amber-300">
+                </div>
+              </div>
+              <div class="text-[11px] text-gray-400">
+                Incluye automáticamente <strong>3 % + IVA</strong> de honorarios de compra (`Level.immo`) y provisión orientativa de Notaría/Registro de compra (1,2 %).
+              </div>
+            </div>
+
+            <!-- 2.2 Distribución de Techo y Parkings -->
+            <div class="bg-[#090d16] border border-gray-800 rounded-xl p-4 space-y-3">
+              <div class="font-black text-sky-400 uppercase tracking-wider text-[11px]">B) Distribución del Proyecto (4.200 m² sobre rasante + Sótanos)</div>
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div>
+                  <label class="block text-gray-300 font-semibold mb-1">Planta Baja comercial / oficinas / rest. + comunes (m²)</label>
+                  <input type="number" id="sim-m2-pb" value="1050" min="0" max="1180" step="10" oninput="recalcularSimulador()" class="input-dark w-full rounded-lg px-3 py-2 text-sm font-bold">
+                </div>
+                <div>
+                  <label class="block text-gray-300 font-semibold mb-1">Techo Viviendas (auto = 4.200 - PB)</label>
+                  <input type="number" id="sim-m2-viv" readonly value="3150" class="input-dark w-full rounded-lg px-3 py-2 text-sm font-bold text-emerald-400">
+                </div>
+                <div>
+                  <label class="block text-gray-300 font-semibold mb-1">Plantas de Parking sótano (geotécnico)</label>
+                  <select id="sim-plantas-pk" onchange="recalcularSimulador()" class="input-dark w-full rounded-lg px-3 py-2 text-xs font-bold">
+                    <option value="0">0 plantas sótano (sin parking)</option>
+                    <option value="1" selected>1 planta sótano (1.180 m² · ~36 plazas)</option>
+                    <option value="2">2 plantas sótano (2.360 m² · ~72 plazas)</option>
+                    <option value="3">3 plantas sótano (3.540 m² · ~108 plazas)</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+
+            <!-- 2.3 Costes de Derribo, Obra y Gastos Técnicos -->
+            <div class="bg-[#090d16] border border-gray-800 rounded-xl p-4 space-y-3">
+              <div class="font-black text-amber-300 uppercase tracking-wider text-[11px]">C) Derribo, Obra Nueva, Licencias, Acometidas y Comercialización</div>
+              <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                <div>
+                  <label class="block text-gray-300 font-semibold mb-1">Derribo + residuos (€)</label>
+                  <input type="number" id="sim-derribo" value="95000" step="5000" min="0" oninput="recalcularSimulador()" class="input-dark w-full rounded-lg px-3 py-2 text-sm">
+                </div>
+                <div>
+                  <label class="block text-gray-300 font-semibold mb-1">Obra sobre rasante (€/m²)</label>
+                  <input type="number" id="sim-obra-m2" value="1350" step="25" min="600" oninput="recalcularSimulador()" class="input-dark w-full rounded-lg px-3 py-2 text-sm">
+                </div>
+                <div>
+                  <label class="block text-gray-300 font-semibold mb-1">Obra sótano parking (€/m²)</label>
+                  <input type="number" id="sim-pk-m2" value="650" step="25" min="300" oninput="recalcularSimulador()" class="input-dark w-full rounded-lg px-3 py-2 text-sm">
+                </div>
+                <div>
+                  <label class="block text-gray-300 font-semibold mb-1">Proyecto + Arq. + Geotéc. (%)</label>
+                  <input type="number" id="sim-pct-arq" value="7" step="0.5" min="0" max="20" oninput="recalcularSimulador()" class="input-dark w-full rounded-lg px-3 py-2 text-sm">
+                </div>
+                <div>
+                  <label class="block text-gray-300 font-semibold mb-1">Licencias + ICIO + Tasas (%)</label>
+                  <input type="number" id="sim-pct-lic" value="5" step="0.5" min="0" max="15" oninput="recalcularSimulador()" class="input-dark w-full rounded-lg px-3 py-2 text-sm">
+                </div>
+                <div>
+                  <label class="block text-gray-300 font-semibold mb-1">Altas, acometidas y OCT (€)</label>
+                  <input type="number" id="sim-acometidas" value="65000" step="5000" min="0" oninput="recalcularSimulador()" class="input-dark w-full rounded-lg px-3 py-2 text-sm">
+                </div>
+              </div>
+              <div class="text-[11px] text-gray-400">
+                Se incluyen además automáticamente: <strong>Escritura obra nueva, división horizontal y decenal (2,5 % s/ PEM)</strong> y <strong>Comercialización/venta 3 % + IVA</strong> sobre ventas totales.
+              </div>
+            </div>
+
+            <!-- 2.4 Precios de Venta y Financiación -->
+            <div class="bg-[#090d16] border border-gray-800 rounded-xl p-4 space-y-3">
+              <div class="font-black text-purple-300 uppercase tracking-wider text-[11px]">D) Precios de Venta Estimados y Apalancamiento Financiero</div>
+              <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                <div>
+                  <label class="block text-gray-300 font-semibold mb-1">Venta Viviendas (€/m²)</label>
+                  <input type="number" id="sim-vta-viv" value="2350" step="50" min="1000" oninput="recalcularSimulador()" class="input-dark w-full rounded-lg px-3 py-2 text-sm font-bold text-emerald-300">
+                </div>
+                <div>
+                  <label class="block text-gray-300 font-semibold mb-1">Venta PB Comercial (€/m²)</label>
+                  <input type="number" id="sim-vta-pb" value="1450" step="50" min="400" oninput="recalcularSimulador()" class="input-dark w-full rounded-lg px-3 py-2 text-sm">
+                </div>
+                <div>
+                  <label class="block text-gray-300 font-semibold mb-1">Venta Plaza Parking (€/ud)</label>
+                  <input type="number" id="sim-vta-pk" value="18000" step="1000" min="5000" oninput="recalcularSimulador()" class="input-dark w-full rounded-lg px-3 py-2 text-sm">
+                </div>
+                <div>
+                  <label class="block text-gray-300 font-semibold mb-1">Financiación Promotor: <strong id="lbl-fin-pct" class="text-sky-300">65 %</strong></label>
+                  <input type="range" id="sim-fin-pct" min="0" max="80" step="5" value="65" oninput="recalcularSimulador()" class="w-full accent-emerald-500 mt-2">
+                </div>
+                <div>
+                  <label class="block text-gray-300 font-semibold mb-1">Interés anual (%)</label>
+                  <input type="number" id="sim-fin-int" value="4.25" step="0.25" min="0" max="15" oninput="recalcularSimulador()" class="input-dark w-full rounded-lg px-3 py-2 text-sm">
+                </div>
+                <div>
+                  <label class="block text-gray-300 font-semibold mb-1">Plazo obra + ventas (meses)</label>
+                  <input type="number" id="sim-fin-meses" value="24" step="3" min="12" max="48" oninput="recalcularSimulador()" class="input-dark w-full rounded-lg px-3 py-2 text-sm">
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- PANEL DE RESULTADOS EN VIVO -->
+          <div class="lg:col-span-5 space-y-4">
+            <div class="bg-gradient-to-br from-emerald-950/60 via-[#0d1526] to-[#090d16] border-2 border-emerald-500/50 rounded-2xl p-5 space-y-4">
+              <div class="text-[11px] font-black uppercase tracking-wider text-emerald-300">Cuenta de Resultados Estimada</div>
+              <div class="grid grid-cols-2 gap-3">
+                <div class="bg-black/40 border border-gray-800 rounded-xl p-3">
+                  <div class="text-[10px] text-gray-400 uppercase font-bold">Beneficio Neto Est.</div>
+                  <div id="kpi-beneficio" class="text-xl sm:text-2xl font-black text-emerald-400 mt-0.5">---</div>
+                </div>
+                <div class="bg-black/40 border border-gray-800 rounded-xl p-3">
+                  <div class="text-[10px] text-gray-400 uppercase font-bold">ROE / Apalancamiento</div>
+                  <div id="kpi-roe" class="text-xl sm:text-2xl font-black text-amber-300 mt-0.5">---</div>
+                </div>
+                <div class="bg-black/40 border border-gray-800 rounded-xl p-3">
+                  <div class="text-[10px] text-gray-400 uppercase font-bold">Margen s/ Ventas</div>
+                  <div id="kpi-margen" class="text-lg font-black text-white mt-0.5">---</div>
+                </div>
+                <div class="bg-black/40 border border-gray-800 rounded-xl p-3">
+                  <div class="text-[10px] text-gray-400 uppercase font-bold">ROI s/ Coste Total</div>
+                  <div id="kpi-roi" class="text-lg font-black text-sky-300 mt-0.5">---</div>
+                </div>
+              </div>
+
+              <div class="bg-black/40 border border-gray-800 rounded-xl p-3.5 space-y-1.5 text-xs">
+                <div class="flex justify-between"><span class="text-gray-400">Facturación Total Estimada:</span><strong id="out-ingresos" class="text-emerald-300">---</strong></div>
+                <div class="flex justify-between"><span class="text-gray-400">Coste Total Promoción:</span><strong id="out-coste-total" class="text-white">---</strong></div>
+                <div class="flex justify-between border-t border-gray-800 pt-1.5"><span class="text-gray-400">Préstamo Promotor Estimado:</span><strong id="out-prestamo" class="text-sky-300">---</strong></div>
+                <div class="flex justify-between"><span class="text-gray-400">Capital Propio Aportado:</span><strong id="out-capital-propio" class="text-amber-300">---</strong></div>
+              </div>
+
+              <!-- Desglose detallado de costes -->
+              <div class="bg-black/30 border border-gray-800 rounded-xl p-3.5 space-y-1 text-[11px] text-gray-300" id="out-desglose-costes"></div>
+
+              <div class="pt-1 no-print">
+                <button type="button" onclick="abrirModalReserva()" class="w-full bg-emerald-500 hover:bg-emerald-400 text-gray-950 font-black py-3 px-4 rounded-xl text-xs cursor-pointer shadow-lg shadow-emerald-500/25">
+                  🟢 Me encajan los números · Reservar Estudio Preferente (1.000 €) →
+                </button>
+              </div>
+              <p class="text-[10px] text-gray-500 leading-relaxed">
+                Simulación orientativa no contractual. Los impuestos (IVA/ISP/AJD/ITP), costes de derribo, cimentación/geotécnico y condiciones bancarias deberán validarse por el equipo técnico y fiscal del comprador.
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===================================================================== -->
+      <!-- BLOQUE 3: CHAT CORPORATIVO TRIPARTITO EN DIRECTO (CAMILO + LEVEL)     -->
+      <!-- ===================================================================== -->
+      <section id="seccion-chat-directo" class="card-dark rounded-2xl p-6 space-y-4 no-print">
+        <div id="chat-box-wrap" class="space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-3 border-b border-gray-800 pb-4">
+            <div>
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="text-[11px] font-black uppercase tracking-wider text-sky-400">3. Sala Corporativa Directa · Conversación Tripartita</span>
+                <span id="badge-chats-sala" class="text-[11px] px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/40 font-bold">
+                  🟢 3 chats abiertos con otros interesados
+                </span>
+              </div>
+              <h2 class="text-xl font-black text-white mt-0.5">Habla directamente con Gerencia (Camilo) y Dirección Técnica Level.immo</h2>
+              <p class="text-xs text-gray-400">Participantes en tu sala privada: <strong class="text-white" id="chat-participante-tu">Interesado</strong> · <strong class="text-amber-300">Camilo (Gerencia Propiedad)</strong> · <strong class="text-emerald-400">Level.immo (API 4173)</strong>.</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2 text-xs">
+              <button type="button" onclick="toggleModoGerencia()" id="btn-modo-gerencia" class="bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/40 font-bold px-3 py-2 rounded-lg cursor-pointer">
+                👔 Acceso Gerencia (Camilo)
+              </button>
+              <button type="button" onclick="toggleChatFullScreen()" class="bg-gray-800 hover:bg-gray-700 text-white border border-gray-600 font-bold px-3 py-2 rounded-lg cursor-pointer">
+                ⛶ Pantalla completa
+              </button>
+            </div>
+          </div>
+
+          <!-- Aviso filtro anti-teléfonos -->
+          <div class="bg-amber-950/25 border border-amber-500/35 rounded-xl px-4 py-2.5 text-[11px] text-amber-200">
+            🛡️ <strong>Norma de sala corporativa:</strong> Para garantizar la trazabilidad y protección de todas las partes, el chat bloquea automáticamente teléfonos (en cifra o en texto en cualquier idioma), correos y enlaces externos. Todas las consultas, visitas y ofertas quedan registradas en expediente.
+          </div>
+
+          <!-- Mensajes -->
+          <div id="chat-mensajes" class="bg-[#070b14] border border-gray-800 rounded-xl p-4 space-y-3 max-h-[360px] overflow-y-auto text-xs"></div>
+
+          <!-- Input de envío -->
+          <form id="form-chat-activo" onsubmit="enviarMensajeChat(event)" class="flex flex-col sm:flex-row gap-2.5">
+            <input type="text" id="chat-input" autocomplete="off" class="input-dark flex-1 rounded-xl px-4 py-3 text-sm" placeholder="Escribe tu consulta técnica, propuesta de visita u oferta para Camilo y Level.immo...">
+            <button type="submit" class="bg-emerald-500 hover:bg-emerald-400 text-gray-950 font-black px-6 py-3 rounded-xl text-xs cursor-pointer whitespace-nowrap">
+              Enviar a Sala →
+            </button>
+          </form>
+          <div id="chat-alerta-filtro" class="hidden text-xs font-bold text-red-300 bg-red-950/40 border border-red-500/40 rounded-lg px-3.5 py-2"></div>
+        </div>
+      </section>
+
+    </div>
+  </main>
+
+  <!-- PIE CORPORATIVO -->
+  <footer class="border-t border-gray-800 bg-[#04070d] py-5 px-4 text-center text-xs text-gray-400 no-print">
+    <strong class="text-gray-200">LEVEL PUNTO IMMO 24365 SLU</strong> · NIF B-26745430 · API n.º 4.173 · AICAT 14200 · Travessera de Gràcia, 56, 3-1a, 08006 Barcelona ·
+    <a href="mailto:level@level.immo" class="text-emerald-400 hover:underline font-semibold">level@level.immo</a>
+  </footer>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL BOTÓN VERDE: RESERVA DE ESTUDIO PREFERENTE (1.000 €) + DOC A4   -->
+  <!-- ===================================================================== -->
+  <div id="modal-reserva" onclick="if(event.target===this) cerrarModalReserva()" class="hidden fixed inset-0 z-50 bg-black/90 backdrop-blur-md overflow-y-auto p-3 sm:p-6">
+    <div id="reserva-sheet" class="max-w-3xl mx-auto bg-white text-slate-900 rounded-2xl shadow-2xl overflow-hidden my-4">
+      <div class="bg-[#0A192F] text-white px-6 py-5 border-b-4 border-[#D99B26] flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <div class="text-xl font-black">L<span class="text-emerald-400">•</span> Level.immo</div>
+          <div class="text-[11px] font-bold text-[#D99B26] uppercase tracking-wider">Documento de Reserva de Estudio Preferente · 1.000 €</div>
+          <div class="text-[11px] text-slate-300">API Colegiado n.º 4.173 · AICAT 14200</div>
+        </div>
+        <div class="flex items-center gap-3">
+          <div class="text-right text-[11px]">
+            <div class="text-slate-400">EXPEDIENTE RESERVA</div>
+            <div id="res-doc-codigo" class="font-mono font-black text-emerald-400">RES-RAPITA-4200</div>
+            <div id="res-doc-fecha" class="text-slate-300">--/--/----</div>
+          </div>
+          <button type="button" onclick="cerrarModalReserva()" class="no-print w-9 h-9 rounded-full bg-white/10 hover:bg-red-600 text-white font-black cursor-pointer">✕</button>
+        </div>
+      </div>
+
+      <div class="p-6 sm:p-7 space-y-5 text-xs leading-relaxed">
+        <div class="bg-emerald-50 border border-emerald-300 rounded-xl p-4 space-y-1">
+          <div class="font-black text-emerald-900 uppercase text-[11px]">1. Objeto de la Reserva Preferente</div>
+          <p class="text-slate-800">
+            Mediante la presente reserva de <strong>1.000,00 € (mil euros)</strong>, la parte interesada bloquea un periodo de <strong>estudio técnico-urbanístico preferente de 15 días naturales</strong> sobre el suelo urbano consolidado sito en <strong>Av. dels Esports, 19, La Ràpita (Tarragona)</strong>, Referencia Catastral <strong>6298401BE9969G0001YS</strong> (Solar 1.180 m² · Techo edificable 4.200 m² · Clave 1.2), con precio orientativo de salida de <strong id="res-doc-precio">700.000 €</strong> (venta sujeta a IVA).
+          </p>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 bg-slate-50 border border-slate-200 rounded-xl p-4">
+          <div><span class="text-slate-500">Interesado / Solicitante:</span><br><strong id="res-doc-nombre" class="text-slate-900">---</strong></div>
+          <div><span class="text-slate-500">DNI / NIE / CIF:</span><br><strong id="res-doc-dni" class="font-mono text-slate-900">---</strong></div>
+          <div><span class="text-slate-500">Empresa / Sociedad:</span><br><strong id="res-doc-empresa" class="text-slate-900">---</strong></div>
+          <div><span class="text-slate-500">Contacto (Email / Teléfono):</span><br><strong id="res-doc-contacto" class="text-slate-900">---</strong></div>
+        </div>
+
+        <div class="space-y-2 text-slate-700">
+          <div class="font-black text-slate-900 uppercase text-[11px]">2. Condiciones Económicas y de Intermediación</div>
+          <ul class="list-disc pl-5 space-y-1">
+            <li><strong>Imputación:</strong> Los 1.000 € entregados en concepto de reserva de estudio preferente quedarán imputados a cuenta de la operación a la firma del contrato de arras o compraventa.</li>
+            <li><strong>Vigencia:</strong> La reserva quedará sujeta a confirmación de recepción de fondos y aceptación de la propiedad (sociedad titular representada por su Gerencia). Si no se formalizan arras en el plazo de 15 días naturales sin causa imputable a la propiedad, la reserva expirará automáticamente liberando el inmueble para otros interesados.</li>
+            <li><strong>Honorarios de Intermediación:</strong> Quedan reconocidos expresamente unos honorarios a favor de <strong>LEVEL PUNTO IMMO 24365 SLU (API 4173 · AICAT 14200)</strong> equivalentes al <strong>3 % + IVA sobre el precio final de compraventa</strong>, a cargo de la parte compradora, aplicables tanto a la compra personal como a través de cualquier sociedad o tercero vinculado.</li>
+          </ul>
+        </div>
+
+        <div class="no-print bg-slate-100 border border-slate-300 rounded-xl p-4 space-y-3">
+          <div class="font-black text-slate-900 text-xs">3. Formalizar y Emitir Documento de Reserva (1.000 €)</div>
+          <div class="flex flex-wrap gap-2.5">
+            <button type="button" onclick="confirmarYRegistrarReserva()" class="bg-emerald-600 hover:bg-emerald-500 text-white font-black px-5 py-2.5 rounded-lg text-xs cursor-pointer">
+              ✅ Registrar Reserva y Guardar / Imprimir PDF →
+            </button>
+            <a id="btn-stripe-reserva" href="mailto:level@level.immo?subject=Reserva%201.000%20EUR%20Suelo%20La%20Rapita%204200m2" class="bg-[#0A192F] hover:bg-slate-800 text-white font-bold px-4 py-2.5 rounded-lg text-xs">
+              💳 Solicitar Enlace Tarjeta / IBAN Depósito
+            </a>
+          </div>
+          <div id="reserva-feedback" class="hidden text-xs font-bold text-emerald-700"></div>
+        </div>
+
+        <div class="border-t border-slate-200 pt-3 flex flex-wrap justify-between gap-2 text-[10px] text-slate-500">
+          <span>LEVEL PUNTO IMMO 24365 SLU · NIF B-26745430 · API n.º 4.173 · AICAT 14200</span>
+          <span>Travessera de Gràcia, 56, 3-1a, 08006 Barcelona · level@level.immo</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL CLUB DE COLABORADORES SIMPATIZANTES (500 €) -->
+  <div id="modal-simpatizantes" onclick="if(event.target===this) cerrarModalSimpatizantes()" class="hidden fixed inset-0 z-50 bg-black/85 backdrop-blur-md items-center justify-center p-4 no-print">
+    <div class="bg-[#0d1322] border border-amber-500/50 rounded-2xl max-w-xl w-full p-6 space-y-4 shadow-2xl">
+      <div class="flex items-center justify-between border-b border-gray-800 pb-3">
+        <div>
+          <div class="text-[11px] font-black uppercase text-amber-300">Club de Colaboradores Simpatizantes · Level.immo</div>
+          <h3 class="text-lg font-black text-white">🤝 Comparte este activo y recibe 500 € en caso de venta</h3>
+        </div>
+        <button type="button" onclick="cerrarModalSimpatizantes()" class="w-8 h-8 rounded-full bg-gray-800 hover:bg-red-600 text-white font-black cursor-pointer">✕</button>
+      </div>
+      <p class="text-xs text-gray-300 leading-relaxed">
+        Introduce tu código de colaborador o tu email para generar tu enlace rastreable de este suelo de 4.200 m² en La Ràpita. Si un promotor entra con tu enlace y cierra la operación (&lt;90 días), recibes tu tarjeta regalo de <strong>500 €</strong> (máximo legal vigente).
+      </p>
+      <div class="flex gap-2">
+        <input type="text" id="simp-code-input" class="input-dark flex-1 rounded-lg px-3 py-2 text-xs font-mono" placeholder="Tu código (ej. SIMP-RAP-001) o email">
+        <button type="button" onclick="generarEnlaceSimpatizante()" class="bg-amber-400 hover:bg-amber-300 text-gray-950 font-black px-4 py-2 rounded-lg text-xs cursor-pointer">
+          Generar enlace
+        </button>
+      </div>
+      <div id="simp-link-box" class="hidden bg-black/50 border border-emerald-500/40 rounded-xl p-3 space-y-2 text-xs">
+        <div class="text-emerald-300 font-bold">✅ Tu enlace trazable listo para compartir por WhatsApp:</div>
+        <div id="simp-link-txt" class="font-mono text-[11px] text-white break-all bg-gray-900 p-2 rounded"></div>
+        <button type="button" onclick="copiarEnlaceSimpatizante()" class="bg-emerald-500 hover:bg-emerald-400 text-gray-950 font-black px-3 py-1.5 rounded-lg text-xs cursor-pointer">
+          📋 Copiar enlace
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL LIGHTBOX GALERÍA -->
+  <div id="modal-lightbox" onclick="this.classList.add('hidden')" class="hidden fixed inset-0 z-50 bg-black/95 flex items-center justify-center p-4 cursor-pointer no-print">
+    <div class="max-w-5xl w-full space-y-3 text-center" onclick="event.stopPropagation()">
+      <img id="lightbox-img" src="" alt="" class="max-h-[82vh] mx-auto rounded-xl border border-gray-700 shadow-2xl">
+      <div class="flex items-center justify-between max-w-2xl mx-auto text-xs text-gray-300">
+        <span id="lightbox-cap" class="font-bold"></span>
+        <button type="button" onclick="document.getElementById('modal-lightbox').classList.add('hidden')" class="bg-gray-800 hover:bg-red-600 text-white font-bold px-3 py-1.5 rounded-lg cursor-pointer">✕ Cerrar</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /* =========================================================================
+       CONFIGURACIÓN DEL ACTIVO (LISTA PARA HIDRATARSE DESDE TABLA INMUEBLES)
+       ========================================================================= */
+    const ACTIVO = {
+      id_inmueble: "INM-RAPITA-4200",
+      sala_chat_id: "CHAT-INM-RAPITA-4200",
+      titulo: "Suelo Urbano Residencial · Antigua Panificadora · 4.200 m² Techo",
+      direccion: "Av. dels Esports, 19 · Frente Estación de Autobuses · La Ràpita (Tarragona)",
+      rc: "6298401BE9969G0001YS",
+      lat: 40.622322,
+      lng: 0.590372,
+      elev_m: 13,
+      solar_m2: 1180,
+      techo_m2: 4200,
+      precio_salida: 700000,
+      gerente_nombre: "Camilo (Gerencia Propiedad)",
+      pin_gerencia: "4200", // PIN provisional para que Camilo entre a responder en modo gerencia
+      chats_activos_otros: 3, // Se alimentará en directo desde la tabla CHATS
+      webhook_leads: "https://hook.eu1.make.com/loy5kvv4qmnvo748fmxo2qvt48mbf986",
+      webhook_chats: "", // Conectar aquí tu escenario único de la tabla CHATS
+      url_stripe_reserva_1000: "" // Pegar aquí mañana el Payment Link de Stripe de 1.000 €
+    };
+
+    let mapaActivo = null;
+    let usuarioVerificado = null;
+    let modoGerenciaActivo = false;
+    let refColaborador = "";
+
+    /* === UTILIDADES === */
+    const eur = n => new Intl.NumberFormat("es-ES", { style: "currency", currency: "EUR", maximumFractionDigits: 0 }).format(Math.round(n || 0));
+    const pct = n => `${(Number(n) || 0).toFixed(1).replace(".", ",")} %`;
+
+    function escaparHtml(str) {
+      return String(str || "").replace(/[&<>"']/g, m => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[m]));
+    }
+
+    function construirUrlsCatastro(rc) {
+      const c = String(rc || "").trim().toUpperCase();
+      return {
+        ficha: `https://www1.sedecatastro.gob.es/CYCBienInmueble/OVCListaBienes.aspx?RC1=${c.slice(0,7)}&RC2=${c.slice(7,14)}&RC3=${c.slice(14,18)}&RC4=${c.slice(18,20)}&from=OVCBusqueda&pest=rc`,
+        pdf: `https://www1.sedecatastro.gob.es/CYCBienInmueble/SECImprimirCroquisYDatos.aspx?refcat=${encodeURIComponent(c)}`
+      };
+    }
+
+    /* === FILTRO ESTRICTO ANTI-TELÉFONOS (CIFRAS Y LETRAS MULTI-IDIOMA) === */
+    const PALABRAS_DIGITOS = new Set([
+      // ES / CA
+      "cero","zero","uno","un","una","dos","dues","tres","cuatro","quatre","cinco","cinc","seis","sis","siete","set","ocho","vuit","huit","nueve","nou",
+      // EN
+      "one","two","three","four","five","six","seven","eight","nine","oh",
+      // FR
+      "deux","trois","cinq","sept","neuf",
+      // DE
+      "null","eins","zwei","drei","vier","funf","fünf","sechs","sieben","acht","neun",
+      // IT / PT
+      "quattro","cinque","sei","sette","otto","nove","um","dois","quatro","sete","oito","nove"
+    ]);
+
+    function detectarFugaContacto(texto) {
+      const s = String(texto || "");
+      // 1. Correos o enlaces externos
+      if (/[a-z0-9._%+-]+\s*@\s*[a-z0-9.-]+\.[a-z]{2,}/i.test(s) || /(https?:\/\/|www\.|wa\.me|whatsapp|telegram|t\.me)/i.test(s)) {
+        return "No está permitido compartir correos, redes o enlaces externos en la sala.";
+      }
+      // 2. Secuencias de 6 o más dígitos (incluso separados por espacios, puntos o guiones)
+      const soloDigitos = s.replace(/[^0-9]/g, "");
+      if (soloDigitos.length >= 6 && !/^\d{3,7}$/.test(s.trim())) {
+        // Permitimos mencionar importes como 700000 o 700.000 € si van acompañados de € o "euros" o "m2"
+        const sinImportes = s.replace(/\b\d{1,3}(?:[.,]\d{3})+(?:\s*(?:€|eur|euros|m2|m²))?\b/gi, "");
+        if (sinImportes.replace(/[^0-9]/g, "").length >= 6) {
+          return "Por normativa de sala no se pueden enviar números de teléfono ni códigos de contacto.";
+        }
+      }
+      // 3. Dígitos escritos con letra (4 o más palabras-dígito en el mismo mensaje)
+      const tokens = s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9\s]/g, " ").split(/\s+/).filter(Boolean);
+      let contadorPalabrasNum = 0;
+      tokens.forEach(t => { if (PALABRAS_DIGITOS.has(t)) contadorPalabrasNum++; });
+      if (contadorPalabrasNum >= 4) {
+        return "Bloqueado: no se permiten números de teléfono dictados en texto (en ningún idioma).";
+      }
+      return null;
+    }
+
+    /* === PUERTA LEGAL OBLIGATORIA === */
+    document.getElementById("form-gate-legal").addEventListener("submit", async function(e) {
+      e.preventDefault();
+      const errEl = document.getElementById("gate-error");
+      const btn = document.getElementById("btn-desbloquear-activo");
+      errEl.textContent = "";
+
+      const nombre = document.getElementById("gate-nombre").value.trim();
+      const dni = document.getElementById("gate-dni").value.trim().toUpperCase().replace(/\s+/g, "");
+      const tel = document.getElementById("gate-tel").value.trim();
+      const email = document.getElementById("gate-email").value.trim().toLowerCase();
+      const empresa = document.getElementById("gate-empresa").value.trim();
+      const perfil = document.getElementById("gate-perfil").value;
+      const acepto = document.getElementById("gate-acepto-honorarios").checked;
+
+      if (!nombre || dni.length < 8 || !tel || !email.includes("@") || !acepto) {
+        errEl.textContent = "⚠️ Debes completar todos los campos obligatorios (incluido DNI/NIE/CIF) y aceptar la cláusula legal de reconocimiento.";
+        return;
+      }
+
+      btn.disabled = true;
+      btn.textContent = "Validando y registrando acceso...";
+
+      usuarioVerificado = {
+        nombre, dni, tel, email, empresa, perfil,
+        fecha_aceptacion: new Date().toISOString(),
+        ref_colaborador: refColaborador,
+        activo_id: ACTIVO.id_inmueble
+      };
+
+      try {
+        sessionStorage.setItem("level_activo_rapita4200_user", JSON.stringify(usuarioVerificado));
+      } catch (_) {}
+
+      // Registro en Make (CONTACTOS / LEAD + reconocimiento legal)
+      try {
+        await fetch(ACTIVO.webhook_leads, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            evento: "acceso_legal_suelo_rapita_4200",
+            origen: window.location.href,
+            activo_id: ACTIVO.id_inmueble,
+            rc: ACTIVO.rc,
+            precio_salida: ACTIVO.precio_salida,
+            honorarios_reconocidos: "3% + IVA precio final de venta a cargo del comprador (personal o sociedad vinculada)",
+            ref_colaborador: refColaborador,
+            interesado: usuarioVerificado
+          })
+        });
+      } catch (_) {}
+
+      desbloquearContenido(usuarioVerificado);
+      btn.disabled = false;
+      btn.textContent = "🔓 Aceptar Legalmente y Desbloquear Dossier + Simulador + Chat →";
+    });
+
+    function desbloquearContenido(usr) {
+      document.getElementById("puerta-legal-gate").classList.add("hidden");
+      document.getElementById("contenido-desbloqueado").classList.remove("hidden");
+
+      document.getElementById("usr-verificado-nombre").textContent = usr.nombre;
+      document.getElementById("usr-verificado-dni").textContent = usr.dni;
+      document.getElementById("chat-participante-tu").textContent = usr.nombre + (usr.empresa ? ` (${usr.empresa})` : "");
+      if (usr.empresa) {
+        document.getElementById("usr-verificado-empresa").textContent = usr.empresa;
+        document.getElementById("usr-verificado-empresa-wrap").classList.remove("hidden");
+      }
+
+      // Ajustar perfil fiscal del simulador según lo elegido en la puerta
+      const selPerfil = document.getElementById("sim-perfil");
+      if (selPerfil) {
+        selPerfil.value = usr.perfil === "fisica" ? "fisica_iva" : "sociedad_isp";
+      }
+
+      // Enlaces Catastro
+      const urls = construirUrlsCatastro(ACTIVO.rc);
+      document.getElementById("btn-catastro-ficha").href = urls.ficha;
+      document.getElementById("btn-catastro-pdf").href = urls.pdf;
+
+      iniciarMapaActivo();
+      recalcularSimulador();
+      inicializarChatTripartito();
+    }
+
+    /* === MAPA AZUL OSCURO + COMERCIOS (OVERPASS) + CAPA SATÉLITE/CATASTRO === */
+    let capaAzulOscuro = null, capaSatelite = null, capaCatastroWms = null;
+    const poiLayerGroups = { comercio: null, restauracion: null, transporte: null, educacion: null, salud: null };
+    let poisCargados = false;
+
+    const POI_CONFIG = {
+      comercio:     { color: "#f59e0b", emoji: "🛒", label: "Comercio / Supermercado" },
+      restauracion: { color: "#ec4899", emoji: "🍽️", label: "Restauración / Café" },
+      transporte:   { color: "#38bdf8", emoji: "🚌", label: "Transporte / Bus" },
+      educacion:    { color: "#a855f7", emoji: "🏫", label: "Educación" },
+      salud:        { color: "#10b981", emoji: "🏥", label: "Salud / Farmacia" }
+    };
+
+    function distanciaMetros(lat1, lon1, lat2, lon2) {
+      const R = 6371000;
+      const dLat = (lat2 - lat1) * Math.PI / 180;
+      const dLon = (lon2 - lon1) * Math.PI / 180;
+      const a = Math.sin(dLat / 2) ** 2 + Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) * Math.sin(dLon / 2) ** 2;
+      return Math.round(R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)));
+    }
+
+    function iniciarMapaActivo() {
+      if (mapaActivo) {
+        setTimeout(() => mapaActivo.invalidateSize(), 200);
+        return;
+      }
+      mapaActivo = L.map("mapa-activo", { scrollWheelZoom: false }).setView([ACTIVO.lat, ACTIVO.lng], 16);
+
+      // Capa 1: Azul Oscuro corporativo (CartoDB Dark Matter con tinte azul marino)
+      capaAzulOscuro = L.tileLayer("https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png", {
+        subdomains: "abcd",
+        maxZoom: 20,
+        attribution: "&copy; OpenStreetMap &copy; CARTO"
+      }).addTo(mapaActivo);
+
+      // Capa 2: Satélite + Catastro WMS (bajo demanda al cambiar pestaña)
+      capaSatelite = L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", { maxZoom: 19 });
+      capaCatastroWms = L.tileLayer.wms("https://ovc.catastro.meh.es/Cartografia/WMS/ServidorWMS.aspx", {
+        layers: "Catastro", format: "image/png", transparent: true, version: "1.1.1", maxZoom: 20
+      });
+
+      // Círculo de radio 500 m entorno inmediato
+      L.circle([ACTIVO.lat, ACTIVO.lng], {
+        radius: 500,
+        color: "#10b981",
+        weight: 1,
+        dashArray: "4 6",
+        fillColor: "#10b981",
+        fillOpacity: 0.05
+      }).addTo(mapaActivo);
+
+      // Marcador destacado del solar (pulso dorado + verde)
+      const iconoSolar = L.divIcon({
+        className: "",
+        html: `<div style="position:relative;width:22px;height:22px;display:flex;align-items:center;justify-content:center;">
+                 <span style="position:absolute;inset:-6px;border-radius:50%;background:rgba(16,185,129,0.35);border:2px solid #d4af37;"></span>
+                 <span style="width:12px;height:12px;border-radius:50%;background:#10b981;border:2px solid #ffffff;box-shadow:0 0 12px #10b981;"></span>
+               </div>`,
+        iconSize: [22, 22],
+        iconAnchor: [11, 11]
+      });
+
+      L.marker([ACTIVO.lat, ACTIVO.lng], { icon: iconoSolar, zIndexOffset: 1000 }).addTo(mapaActivo)
+        .bindPopup("<strong>🏗️ Suelo Urbano · 4.200 m² Techo</strong><br>Av. dels Esports, 19 · La Ràpita<br>Solar 1.180 m² · PB+3 · Clave 1.2<br><span style='font-family:monospace;font-size:11px;'>40.622322, 0.590372 (13 m)</span>")
+        .openPopup();
+
+      // Inicializar grupos de POIs
+      Object.keys(poiLayerGroups).forEach(cat => {
+        poiLayerGroups[cat] = L.layerGroup().addTo(mapaActivo);
+      });
+
+      document.getElementById("coords-badge").textContent = `${ACTIVO.lat.toFixed(6)}, ${ACTIVO.lng.toFixed(6)} · ${ACTIVO.elev_m} m`;
+      cargarComerciosYEntornoMapa();
+    }
+
+    function cambiarCapaMapa(modo) {
+      if (!mapaActivo) return;
+      const mapEl = document.getElementById("mapa-activo");
+      const btnAzul = document.getElementById("btn-capa-azul");
+      const btnSat = document.getElementById("btn-capa-sat");
+      if (modo === "satelite") {
+        if (mapaActivo.hasLayer(capaAzulOscuro)) mapaActivo.removeLayer(capaAzulOscuro);
+        if (!mapaActivo.hasLayer(capaSatelite)) capaSatelite.addTo(mapaActivo);
+        if (!mapaActivo.hasLayer(capaCatastroWms)) capaCatastroWms.addTo(mapaActivo);
+        mapEl.classList.remove("modo-azul-oscuro");
+        mapaActivo.setZoom(18);
+        btnSat.className = "bg-sky-500/25 border border-sky-400 text-sky-200 font-bold px-2.5 py-1 rounded-lg cursor-pointer";
+        btnAzul.className = "bg-gray-800 border border-gray-700 text-gray-300 hover:text-white font-bold px-2.5 py-1 rounded-lg cursor-pointer";
+      } else {
+        if (mapaActivo.hasLayer(capaSatelite)) mapaActivo.removeLayer(capaSatelite);
+        if (mapaActivo.hasLayer(capaCatastroWms)) mapaCatastroWms.removeLayer(capaCatastroWms);
+        if (!mapaActivo.hasLayer(capaAzulOscuro)) capaAzulOscuro.addTo(mapaActivo);
+        mapEl.classList.add("modo-azul-oscuro");
+        mapaActivo.setZoom(16);
+        btnAzul.className = "bg-sky-500/25 border border-sky-400 text-sky-200 font-bold px-2.5 py-1 rounded-lg cursor-pointer";
+        btnSat.className = "bg-gray-800 border border-gray-700 text-gray-300 hover:text-white font-bold px-2.5 py-1 rounded-lg cursor-pointer";
+      }
+    }
+
+    function toggleMapaFullScreen() {
+      const el = document.getElementById("mapa-activo");
+      if (!document.fullscreenElement) {
+        el.requestFullscreen().then(() => setTimeout(() => mapaActivo && mapaActivo.invalidateSize(), 250)).catch(() => {});
+      } else {
+        document.exitFullscreen().then(() => setTimeout(() => mapaActivo && mapaActivo.invalidateSize(), 250)).catch(() => {});
+      }
+    }
+
+    function toggleCategoriaPOI(cat, btn) {
+      const grp = poiLayerGroups[cat];
+      if (!grp || !mapaActivo) return;
+      if (mapaActivo.hasLayer(grp)) {
+        mapaActivo.removeLayer(grp);
+        btn.classList.add("is-off");
+      } else {
+        grp.addTo(mapaActivo);
+        btn.classList.remove("is-off");
+      }
+    }
+
+    async function cargarComerciosYEntornoMapa() {
+      if (poisCargados) return;
+      poisCargados = true;
+      const box = document.getElementById("entorno-pois-resumen");
+      const lat = ACTIVO.lat, lng = ACTIVO.lng;
+
+      const query = `[out:json][timeout:8];(
+        node(around:600,${lat},${lng})["shop"];
+        way(around:600,${lat},${lng})["shop"];
+        node(around:600,${lat},${lng})["amenity"~"restaurant|cafe|bar|school|kindergarten|clinic|hospital|pharmacy|bus_station|bank"];
+        way(around:600,${lat},${lng})["amenity"~"restaurant|cafe|bar|school|kindergarten|clinic|hospital|pharmacy|bus_station"];
+        node(around:600,${lat},${lng})["highway"="bus_stop"];
+      );out center tags;`;
+
+      try {
+        const res = await fetch("https://lz4.overpass-api.de/api/interpreter", {
+          method: "POST",
+          body: "data=" + encodeURIComponent(query)
+        });
+        if (!res.ok) throw new Error("Overpass HTTP " + res.status);
+        const data = await res.json();
+        const els = data.elements || [];
+        const vistos = new Set();
+        const listas = { comercio: [], restauracion: [], transporte: [], educacion: [], salud: [] };
+
+        els.forEach(el => {
+          const pLat = el.lat ?? el.center?.lat;
+          const pLon = el.lon ?? el.center?.lon;
+          if (!pLat || !pLon) return;
+          const t = el.tags || {};
+          let cat = null;
+          if (t.shop) cat = "comercio";
+          else if (["restaurant","cafe","bar"].includes(t.amenity)) cat = "restauracion";
+          else if (t.amenity === "bus_station" || t.highway === "bus_stop") cat = "transporte";
+          else if (["school","kindergarten"].includes(t.amenity)) cat = "educacion";
+          else if (["clinic","hospital","pharmacy"].includes(t.amenity)) cat = "salud";
+          if (!cat) return;
+
+          const nombre = t.name || t.shop || t.amenity || POI_CONFIG[cat].label;
+          const key = `${cat}-${nombre}-${Math.round(pLat*10000)}-${Math.round(pLon*10000)}`;
+          if (vistos.has(key)) return;
+          vistos.add(key);
+
+          const dist = distanciaMetros(lat, lng, pLat, pLon);
+          listas[cat].push({ nombre, dist, lat: pLat, lon: pLon });
+        });
+
+        Object.keys(listas).forEach(cat => {
+          listas[cat].sort((a, b) => a.dist - b.dist);
+          const cntEl = document.getElementById("cnt-" + cat);
+          if (cntEl) cntEl.textContent = String(listas[cat].length);
+          const cfg = POI_CONFIG[cat];
+          // Pintar hasta 25 puntos más cercanos por categoría para mantener fluidez
+          listas[cat].slice(0, 25).forEach(p => {
+            L.circleMarker([p.lat, p.lon], {
+              radius: 5.5,
+              color: "#ffffff",
+              weight: 1,
+              fillColor: cfg.color,
+              fillOpacity: 0.92
+            })
+            .bindPopup(`<strong>${cfg.emoji} ${escaparHtml(p.nombre)}</strong><br><span style="font-size:11px;color:#475569;">${cfg.label} · a ${p.dist} m del solar</span>`)
+            .addTo(poiLayerGroups[cat]);
+          });
+        });
+
+        const total = Object.values(listas).reduce((acc, a) => acc + a.length, 0);
+        const top = (arr, fallback) => arr[0] ? `${escaparHtml(arr[0].nombre)} (${arr[0].dist} m)` : fallback;
+        box.innerHTML = `
+          <div class="font-bold text-emerald-300 mb-1">📡 Radar Comercial y Servicios (600 m): ${total} puntos detectados en el mapa</div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-1 text-[11px]">
+            <div>🛒 <strong>Comercio más cercano:</strong> ${top(listas.comercio, "Zona urbana consolidada")}</div>
+            <div>🍽️ <strong>Restauración:</strong> ${top(listas.restauracion, "Varios en entorno")}</div>
+            <div>🚌 <strong>Transporte:</strong> ${top(listas.transporte, "Estación de autobuses enfrente")}</div>
+            <div>🏥 <strong>Salud / Farmacia:</strong> ${top(listas.salud, "Servicios en núcleo urbano")}</div>
+          </div>`;
+      } catch (_) {
+        box.innerHTML = "ℹ️ <strong>Entorno consolidado:</strong> Frente a la Estación de Autobuses, rodeado de comercios, supermercados, centros educativos y a pocos minutos del puerto y playas de La Ràpita.";
+      }
+    }
+
+    function comoLlegarActivo() {
+      window.open(`https://www.google.com/maps/dir/?api=1&destination=${ACTIVO.lat},${ACTIVO.lng}`, "_blank", "noopener,noreferrer");
+    }
+
+    function ampliarImagen(src, cap) {
+      document.getElementById("lightbox-img").src = src;
+      document.getElementById("lightbox-cap").textContent = cap;
+      document.getElementById("modal-lightbox").classList.remove("hidden");
+    }
+
+    /* === SIMULADOR TÉCNICO-FINANCIERO PROMOTOR === */
+    function recalcularSimulador() {
+      const perfil = document.getElementById("sim-perfil").value;
+      const precioSuelo = Number(document.getElementById("sim-precio-suelo").value) || 0;
+      const m2Pb = Math.min(1180, Math.max(0, Number(document.getElementById("sim-m2-pb").value) || 0));
+      const m2Viv = Math.max(0, ACTIVO.techo_m2 - m2Pb);
+      document.getElementById("sim-m2-viv").value = m2Viv;
+
+      const plantasPk = Number(document.getElementById("sim-plantas-pk").value) || 0;
+      const m2Pk = plantasPk * ACTIVO.solar_m2;
+      const plazasPk = plantasPk * 36;
+
+      const derribo = Number(document.getElementById("sim-derribo").value) || 0;
+      const costeObraM2 = Number(document.getElementById("sim-obra-m2").value) || 0;
+      const costePkM2 = Number(document.getElementById("sim-pk-m2").value) || 0;
+      const pctArq = (Number(document.getElementById("sim-pct-arq").value) || 0) / 100;
+      const pctLic = (Number(document.getElementById("sim-pct-lic").value) || 0) / 100;
+      const acometidas = Number(document.getElementById("sim-acometidas").value) || 0;
+
+      const vtaVivM2 = Number(document.getElementById("sim-vta-viv").value) || 0;
+      const vtaPbM2 = Number(document.getElementById("sim-vta-pb").value) || 0;
+      const vtaPkUd = Number(document.getElementById("sim-vta-pk").value) || 0;
+
+      const finPct = (Number(document.getElementById("sim-fin-pct").value) || 0) / 100;
+      const finInt = (Number(document.getElementById("sim-fin-int").value) || 0) / 100;
+      const finMeses = Number(document.getElementById("sim-fin-meses").value) || 24;
+      document.getElementById("lbl-fin-pct").textContent = `${Math.round(finPct * 100)} %`;
+
+      // Fiscalidad de compra del suelo (orientativa en Cataluña)
+      let impCompra = 0;
+      let labelImp = "";
+      if (perfil === "sociedad_isp") {
+        impCompra = precioSuelo * 0.015; // AJD 1,5% Cataluña (IVA ISP neutro)
+        labelImp = "AJD Cataluña (1,5 % · IVA Inv. Sujeto Pasivo)";
+      } else if (perfil === "sociedad_iva") {
+        impCompra = precioSuelo * 0.015; // IVA 21% deducible en coste; AJD 1,5% coste real
+        labelImp = "AJD Cataluña (1,5 % · IVA 21% deducible)";
+      } else if (perfil === "fisica_iva") {
+        impCompra = precioSuelo * 0.225; // IVA 21% + AJD 1,5%
+        labelImp = "IVA 21 % + AJD 1,5 % (Persona Física)";
+      } else {
+        impCompra = precioSuelo * 0.10; // ITP 10%
+        labelImp = "ITP Cataluña 10 % (Escenario alternativo)";
+      }
+
+      const honCompra = precioSuelo * 0.03 * 1.21; // 3% + IVA a cargo del comprador
+      const notariaCompra = precioSuelo * 0.012;
+
+      // Construcción y técnicos
+      const pemSobreRasante = ACTIVO.techo_m2 * costeObraM2;
+      const pemParking = m2Pk * costePkM2;
+      const pemTotal = pemSobreRasante + pemParking;
+      const costeArq = pemTotal * pctArq;
+      const costeLic = pemTotal * pctLic;
+      const costeObraNuevaDecenal = pemTotal * 0.025;
+
+      // Ingresos (asumiendo ~85% superficie vendible sobre techo de PB por zonas comunes/portales)
+      const m2PbVendible = Math.round(m2Pb * 0.85);
+      const ingViv = m2Viv * vtaVivM2;
+      const ingPb = m2PbVendible * vtaPbM2;
+      const ingPk = plazasPk * vtaPkUd;
+      const ingresosTotales = ingViv + ingPb + ingPk;
+
+      // Comercialización ventas (3% + IVA)
+      const costeVenta = ingresosTotales * 0.03 * 1.21;
+
+      // Subtotal antes de intereses financieros
+      const costeSinFin = precioSuelo + impCompra + honCompra + notariaCompra + derribo + pemTotal + costeArq + costeLic + acometidas + costeObraNuevaDecenal + costeVenta;
+
+      // Financiación (disposición media 55% durante plazo obra + ventas + 1% apertura/AJD hipoteca)
+      const prestamo = costeSinFin * finPct;
+      const interesesFin = prestamo * finInt * (finMeses / 12) * 0.55 + (prestamo * 0.01);
+      const costeTotal = costeSinFin + interesesFin;
+      const capitalPropio = Math.max(1, costeTotal - prestamo);
+
+      const beneficio = ingresosTotales - costeTotal;
+      const margenVentas = ingresosTotales > 0 ? (beneficio / ingresosTotales) * 100 : 0;
+      const roiCoste = costeTotal > 0 ? (beneficio / costeTotal) * 100 : 0;
+      const roeCapital = (beneficio / capitalPropio) * 100;
+
+      document.getElementById("kpi-beneficio").textContent = eur(beneficio);
+      document.getElementById("kpi-beneficio").className = `text-xl sm:text-2xl font-black mt-0.5 ${beneficio >= 0 ? "text-emerald-400" : "text-red-400"}`;
+      document.getElementById("kpi-roe").textContent = pct(roeCapital);
+      document.getElementById("kpi-margen").textContent = pct(margenVentas);
+      document.getElementById("kpi-roi").textContent = pct(roiCoste);
+
+      document.getElementById("out-ingresos").textContent = eur(ingresosTotales);
+      document.getElementById("out-coste-total").textContent = eur(costeTotal);
+      document.getElementById("out-prestamo").textContent = eur(prestamo);
+      document.getElementById("out-capital-propio").textContent = eur(capitalPropio);
+
+      document.getElementById("out-desglose-costes").innerHTML = `
+        <div class="font-bold text-gray-200 border-b border-gray-800 pb-1 mb-1">Desglose estimado de partidas</div>
+        <div class="flex justify-between"><span>1. Compra solar:</span><strong>${eur(precioSuelo)}</strong></div>
+        <div class="flex justify-between"><span>2. ${labelImp}:</span><strong>${eur(impCompra)}</strong></div>
+        <div class="flex justify-between"><span>3. Honorarios compra (3% + IVA) + Notaría:</span><strong>${eur(honCompra + notariaCompra)}</strong></div>
+        <div class="flex justify-between"><span>4. Derribo Antigua Panificadora:</span><strong>${eur(derribo)}</strong></div>
+        <div class="flex justify-between"><span>5. Obra sobre rasante (4.200 m²):</span><strong>${eur(pemSobreRasante)}</strong></div>
+        <div class="flex justify-between"><span>6. Obra sótanos (${plantasPk} pl. · ${m2Pk.toLocaleString("es-ES")} m² · ~${plazasPk} pl.):</span><strong>${eur(pemParking)}</strong></div>
+        <div class="flex justify-between"><span>7. Arquitectura, Licencias, Acometidas y Decenal:</span><strong>${eur(costeArq + costeLic + acometidas + costeObraNuevaDecenal)}</strong></div>
+        <div class="flex justify-between"><span>8. Comercialización ventas (3% + IVA):</span><strong>${eur(costeVenta)}</strong></div>
+        <div class="flex justify-between"><span>9. Costes financieros préstamo (${Math.round(finPct*100)}%):</span><strong>${eur(interesesFin)}</strong></div>
+        <div class="flex justify-between border-t border-gray-800 pt-1 text-emerald-300"><span>Ingresos (${m2Viv} m² viv. + ${m2PbVendible} m² PB + ${plazasPk} pk):</span><strong>${eur(ingresosTotales)}</strong></div>
+      `;
+    }
+
+    /* === CHAT CORPORATIVO TRIPARTITO (INTERESADO + CAMILO + LEVEL.IMMO) === */
+    function getChatStorageKey() {
+      const dni = usuarioVerificado?.dni || "ANON";
+      return `level_chat_${ACTIVO.sala_chat_id}_${dni}`;
+    }
+
+    function obtenerMensajesChat() {
+      try {
+        const raw = localStorage.getItem(getChatStorageKey());
+        if (raw) return JSON.parse(raw);
+      } catch (_) {}
+      const nom = usuarioVerificado?.nombre || "Inversor";
+      return [
+        {
+          autor: "Dirección Técnica · Level.immo (API 4173)",
+          rol: "level",
+          hora: new Date().toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit" }),
+          texto: `Bienvenido/a ${nom}. Sala privada activada para el suelo de 4.200 m² en La Ràpita. Tanto Camilo (Gerencia de la propiedad) como nuestro equipo técnico estamos conectados aquí para resolver dudas urbanísticas, coordinar visita o recibir tu oferta.`
+        },
+        {
+          autor: ACTIVO.gerente_nombre,
+          rol: "gerente",
+          hora: new Date().toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit" }),
+          texto: "Hola, soy Camilo, gerente de la sociedad propietaria. Conozco bien la finca y su encaje urbanístico; si necesitas aclarar algún detalle del derribo, plazos de entrega o estudiar una propuesta, escríbeme directamente por aquí."
+        }
+      ];
+    }
+
+    function guardarMensajesChat(lista) {
+      try { localStorage.setItem(getChatStorageKey(), JSON.stringify(lista)); } catch (_) {}
+    }
+
+    function renderizarChat() {
+      const cont = document.getElementById("chat-mensajes");
+      const lista = obtenerMensajesChat();
+      cont.innerHTML = lista.map(m => {
+        const esYo = m.rol === "comprador";
+        const esGerente = m.rol === "gerente";
+        const estilo = esYo
+          ? "bg-emerald-950/50 border-emerald-500/40 ml-auto"
+          : esGerente
+            ? "bg-amber-950/35 border-amber-500/40 mr-auto"
+            : "bg-[#111827] border-sky-500/40 mr-auto";
+        const colorAutor = esYo ? "text-emerald-300" : esGerente ? "text-amber-300" : "text-sky-300";
+        return `
+          <div class="max-w-[85%] rounded-xl border p-3 space-y-1 ${estilo}">
+            <div class="flex items-center justify-between gap-4 text-[10.5px]">
+              <strong class="${colorAutor}">${escaparHtml(m.autor)}</strong>
+              <span class="text-gray-500 font-mono">${escaparHtml(m.hora)}</span>
+            </div>
+            <p class="text-gray-100 leading-relaxed text-xs">${escaparHtml(m.texto)}</p>
+          </div>`;
+      }).join("");
+      cont.scrollTop = cont.scrollHeight;
+    }
+
+    function inicializarChatTripartito() {
+      const txtBadge = `🟢 ${ACTIVO.chats_activos_otros} chats abiertos con otros interesados`;
+      document.getElementById("badge-chats-hero").textContent = txtBadge;
+      document.getElementById("badge-chats-sala").textContent = txtBadge;
+      renderizarChat();
+    }
+
+    function toggleModoGerencia() {
+      if (modoGerenciaActivo) {
+        modoGerenciaActivo = false;
+        document.getElementById("btn-modo-gerencia").textContent = "👔 Acceso Gerencia (Camilo)";
+        return;
+      }
+      const pin = prompt("Introduce el PIN de Gerencia (Camilo / Dirección Level.immo):");
+      if (pin === ACTIVO.pin_gerencia) {
+        modoGerenciaActivo = true;
+        document.getElementById("btn-modo-gerencia").textContent = "✅ Respondiendo como Camilo (Salir)";
+      } else if (pin !== null) {
+        alert("PIN incorrecto.");
+      }
+    }
+
+    function toggleChatFullScreen() {
+      const el = document.getElementById("chat-box-wrap");
+      if (!document.fullscreenElement) el.requestFullscreen().catch(() => {});
+      else document.exitFullscreen().catch(() => {});
+    }
+
+    async function enviarMensajeChat(e) {
+      e.preventDefault();
+      const input = document.getElementById("chat-input");
+      const alerta = document.getElementById("chat-alerta-filtro");
+      const texto = input.value.trim();
+      alerta.classList.add("hidden");
+      if (!texto) return;
+
+      const bloqueo = detectarFugaContacto(texto);
+      if (bloqueo) {
+        alerta.textContent = "⛔ " + bloqueo;
+        alerta.classList.remove("hidden");
+        return;
+      }
+
+      const lista = obtenerMensajesChat();
+      const msgObj = {
+        autor: modoGerenciaActivo ? ACTIVO.gerente_nombre : `${usuarioVerificado?.nombre || "Interesado"}${usuarioVerificado?.empresa ? " (" + usuarioVerificado.empresa + ")" : ""}`,
+        rol: modoGerenciaActivo ? "gerente" : "comprador",
+        hora: new Date().toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit" }),
+        texto
+      };
+      lista.push(msgObj);
+      guardarMensajesChat(lista);
+      renderizarChat();
+      input.value = "";
+
+      // Envío preparado para tabla unificada CHATS vía Make
+      const destinoWebhook = ACTIVO.webhook_chats || ACTIVO.webhook_leads;
+      if (destinoWebhook) {
+        try {
+          await fetch(destinoWebhook, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              evento: "mensaje_chat_level",
+              sala_id: ACTIVO.sala_chat_id,
+              area: "Inmueble",
+              activo_id: ACTIVO.id_inmueble,
+              autor_nombre: msgObj.autor,
+              autor_rol: msgObj.rol,
+              autor_dni: usuarioVerificado?.dni || "",
+              autor_email: usuarioVerificado?.email || "",
+              mensaje: texto,
+              fecha_iso: new Date().toISOString()
+            })
+          });
+        } catch (_) {}
+      }
+    }
+
+    /* === MODAL RESERVA PREFERENTE 1.000 € + PDF A4 === */
+    function abrirModalReserva() {
+      const precioActual = Number(document.getElementById("sim-precio-suelo")?.value) || ACTIVO.precio_salida;
+      const cod = "RES-RAP-" + String(Math.floor(1000 + Math.random() * 8999));
+      document.getElementById("res-doc-codigo").textContent = cod;
+      document.getElementById("res-doc-fecha").textContent = new Date().toLocaleDateString("es-ES");
+      document.getElementById("res-doc-precio").textContent = eur(precioActual);
+      document.getElementById("res-doc-nombre").textContent = usuarioVerificado?.nombre || "---";
+      document.getElementById("res-doc-dni").textContent = usuarioVerificado?.dni || "---";
+      document.getElementById("res-doc-empresa").textContent = usuarioVerificado?.empresa || "A título personal / sociedad por designar";
+      document.getElementById("res-doc-contacto").textContent = `${usuarioVerificado?.email || ""} · ${usuarioVerificado?.tel || ""}`;
+
+      if (ACTIVO.url_stripe_reserva_1000) {
+        const bStripe = document.getElementById("btn-stripe-reserva");
+        bStripe.href = ACTIVO.url_stripe_reserva_1000;
+        bStripe.target = "_blank";
+        bStripe.textContent = "💳 Abonar Señal 1.000 € con Tarjeta (Stripe) →";
+      }
+
+      document.getElementById("reserva-feedback").classList.add("hidden");
+      document.getElementById("modal-reserva").classList.remove("hidden");
+      document.body.style.overflow = "hidden";
+    }
+
+    function cerrarModalReserva() {
+      document.getElementById("modal-reserva").classList.add("hidden");
+      document.body.style.overflow = "";
+    }
+
+    async function confirmarYRegistrarReserva() {
+      const fb = document.getElementById("reserva-feedback");
+      const cod = document.getElementById("res-doc-codigo").textContent;
+      const precioActual = Number(document.getElementById("sim-precio-suelo")?.value) || ACTIVO.precio_salida;
+      try {
+        await fetch(ACTIVO.webhook_leads, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            evento: "solicitud_reserva_1000_activo",
+            codigo_reserva: cod,
+            activo_id: ACTIVO.id_inmueble,
+            rc: ACTIVO.rc,
+            importe_reserva: 1000,
+            precio_ofertado: precioActual,
+            ref_colaborador: refColaborador,
+            interesado: usuarioVerificado,
+            fecha_iso: new Date().toISOString()
+          })
+        });
+      } catch (_) {}
+
+      fb.textContent = `✅ Reserva ${cod} registrada para Dirección Level.immo y Gerencia (Camilo). Abriendo vista de impresión PDF...`;
+      fb.classList.remove("hidden");
+
+      document.body.classList.add("printing-reserva");
+      setTimeout(() => window.print(), 250);
+    }
+
+    window.addEventListener("afterprint", () => {
+      document.body.classList.remove("printing-reserva");
+    });
+
+    /* === CLUB COLABORADORES SIMPATIZANTES === */
+    function abrirModalSimpatizantes() {
+      const m = document.getElementById("modal-simpatizantes");
+      m.classList.remove("hidden");
+      m.classList.add("flex");
+    }
+    function cerrarModalSimpatizantes() {
+      const m = document.getElementById("modal-simpatizantes");
+      m.classList.add("hidden");
+      m.classList.remove("flex");
+    }
+    function generarEnlaceSimpatizante() {
+      const raw = document.getElementById("simp-code-input").value.trim();
+      if (!raw) return;
+      const clean = raw.replace(/[^a-zA-Z0-9._@-]/g, "");
+      const url = `https://app.level-i.com/suelo-residencial/la-rapita-4200-techo/?ref=${encodeURIComponent(clean)}`;
+      document.getElementById("simp-link-txt").textContent = url;
+      document.getElementById("simp-link-box").classList.remove("hidden");
+    }
+    function copiarEnlaceSimpatizante() {
+      const txt = document.getElementById("simp-link-txt").textContent;
+      navigator.clipboard?.writeText(txt).catch(() => {});
+      alert("✅ Enlace trazable copiado al portapapeles.");
+    }
+
+    /* === TRADUCTOR + ARRANQUE === */
+    function googleTranslateElementInit() {
+      new google.translate.TranslateElement({ pageLanguage: "es", includedLanguages: "es,ca,en,fr,de,it,pt", autoDisplay: false }, "google_translate_element");
+    }
+    (function() {
+      const s = document.createElement("script");
+      s.src = "//translate.google.com/translate_a/element.js?cb=googleTranslateElementInit";
+      document.body.appendChild(s);
+    })();
+    function cambiarIdiomaLevel(lang) {
+      sessionStorage.setItem("level_lang", lang);
+      const val = lang === "es" ? "/es/es" : `/es/${lang}`;
+      document.cookie = `googtrans=${val}; path=/`;
+      location.reload();
+    }
+
+    window.addEventListener("DOMContentLoaded", () => {
+      const params = new URLSearchParams(location.search);
+      const lang = params.get("lang") || sessionStorage.getItem("level_lang") || "es";
+      sessionStorage.setItem("level_lang", lang);
+      document.getElementById("level-lang-picker").value = lang;
+      if (lang !== "es" && !document.cookie.includes(`googtrans=/es/${lang}`)) {
+        document.cookie = `googtrans=/es/${lang}; path=/`;
+        location.reload();
+      }
+
+      const refUrl = (params.get("ref") || "").trim();
+      if (refUrl) sessionStorage.setItem("level_ref", refUrl);
+      refColaborador = refUrl || sessionStorage.getItem("level_ref") || "";
+
+      // Restaurar sesión legal verificada si ya aceptó en esta sesión
+      try {
+        const saved = sessionStorage.getItem("level_activo_rapita4200_user");
+        if (saved) {
+          usuarioVerificado = JSON.parse(saved);
+          if (usuarioVerificado?.dni) desbloquearContenido(usuarioVerificado);
+        }
+      } catch (_) {}
+    });
+  </script>
+</body>
+</html
