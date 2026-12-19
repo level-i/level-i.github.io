@@ -937,7 +937,8 @@
         Acceso privado para profesionales acreditados
       </h2>
       <p style="font-size:12.5px;color:var(--text-secondary);line-height:1.55;">
-        Para consultar la Biblioteca Viva, entrenar en la Arena de Tests y participar en las Salas de Colegas debes tener sesión iniciada con rol autorizado: <strong>Advisor</strong>, <strong>Advisor de Zona</strong> o <strong>Colaborador de 1.er Nivel</strong> (entrevistado por Dirección).
+        Acceso exclusivo para usuarios acreditados en <strong>CONTACTOS LEVEL-i</strong> con cualquiera de estos roles activos (si tienes varios, prevalece el de mayor rango):
+        <strong>1. Director Campus</strong> · <strong>2. Gestor Senior</strong> · <strong>3. Advisor</strong> · <strong>4. Captador Verificador</strong> · <strong>5. Colaborador</strong>.
       </p>
 
       <div class="gate-tabs">
@@ -955,10 +956,11 @@
           <div class="form-group">
             <label class="form-label">Rol acreditado *</label>
             <select id="gl-role" class="form-select" required>
-              <option value="Advisor">Advisor</option>
-              <option value="Advisor de Zona">Advisor de Zona</option>
-              <option value="Colaborador 1.er Nivel">Colaborador 1.er Nivel</option>
-              <option value="Dirección">Dirección Level.immo</option>
+              <option value="Director Campus">1 · Director Campus</option>
+              <option value="Gestor Senior">2 · Gestor Senior</option>
+              <option value="Advisor" selected>3 · Advisor</option>
+              <option value="Captador Verificador">4 · Captador Verificador</option>
+              <option value="Colaborador">5 · Colaborador</option>
             </select>
           </div>
           <div class="form-group">
@@ -998,8 +1000,9 @@
           <label class="form-label">Perfil al que optas (entrevista previa con Dirección) *</label>
           <select id="ga-role" class="form-select" required>
             <option value="Advisor">Advisor (Comercialización y consultoría)</option>
-            <option value="Advisor de Zona">Advisor de Zona (Responsable territorial)</option>
-            <option value="Colaborador de 1.er Nivel">Colaborador de 1.er Nivel (Aprendizaje + Red)</option>
+            <option value="Captador Verificador">Captador Verificador (Captación y verificación técnica)</option>
+            <option value="Colaborador">Colaborador (Aprendizaje, red y referencias)</option>
+            <option value="Gestor Senior">Gestor Senior (Gestión de equipos y zonas)</option>
           </select>
         </div>
         <button type="submit" id="btn-ga-submit" class="btn btn-emerald" style="width:100%;padding:11px;margin-top:4px;font-weight:700;">
@@ -1154,7 +1157,7 @@
             </div>
             <div class="card">
               <div class="kpi-label"><span>Rol Acreditado</span><span class="tag tag-emerald">Activo</span></div>
-              <div class="kpi-value" style="font-size:18px;padding-top:6px;" id="kpi-rol-activo">Dirección</div>
+              <div class="kpi-value" style="font-size:18px;padding-top:6px;" id="kpi-rol-activo">Director Campus</div>
               <div class="kpi-sub">Acceso a aprendizaje y chat entre colegas</div>
             </div>
             <div class="card">
@@ -1859,7 +1862,7 @@
         if (raw) return JSON.parse(raw);
       } catch (e) {}
       return {
-        profile: { name: "Joan · Dirección / Advisor", city: "España", role: "Dirección", email: "level@level.immo" },
+        profile: { name: "Joan", city: "España", role: "Director Campus", rolesActivos: ["Director Campus"], email: "level@level.immo" },
         readFichas: [],
         customFichas: [],
         ranking: [],
@@ -1878,6 +1881,57 @@
       try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
     }
 
+    /* =========================================================================
+       JERARQUÍA OFICIAL DE ROLES EN "Roles Activos" (CONTACTOS LEVEL-i)
+       Prevalece siempre el de mayor rango (1 = máximo, 5 = base).
+       ========================================================================= */
+    const CAMPUS_ROLE_HIERARCHY = [
+      "Director Campus",
+      "Gestor Senior",
+      "Advisor",
+      "Captador Verificador",
+      "Colaborador"
+    ];
+
+    function normalizarTextoRol(str) {
+      return String(str || "")
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .replace(/[^a-zA-Z0-9\s]/g, " ")
+        .replace(/\s+/g, " ")
+        .trim()
+        .toLowerCase();
+    }
+
+    /**
+     * Recibe un array de roles (campo "Roles Activos" de CONTACTOS LEVEL-i)
+     * o un string separado por comas, y devuelve el rol autorizado de MAYOR rango.
+     * Devuelve null si el usuario no tiene ninguno de los 5 roles permitidos.
+     */
+    function resolverRolMayorRango(rolesInput) {
+      let lista = [];
+      if (Array.isArray(rolesInput)) {
+        lista = rolesInput;
+      } else if (typeof rolesInput === "string" && rolesInput.trim()) {
+        lista = rolesInput.split(/[,;|]+/);
+      }
+      const normalizados = lista.map(normalizarTextoRol).filter(Boolean);
+      if (!normalizados.length) return null;
+
+      for (const rolOficial of CAMPUS_ROLE_HIERARCHY) {
+        const objetivo = normalizarTextoRol(rolOficial);
+        if (normalizados.some(r => r === objetivo || r.includes(objetivo))) {
+          return rolOficial;
+        }
+      }
+      return null;
+    }
+
+    function obtenerRangoRol(rol) {
+      const idx = CAMPUS_ROLE_HIERARCHY.indexOf(rol);
+      return idx === -1 ? 99 : idx + 1;
+    }
+
     function checkAuthLock() {
       let auth = null;
       try {
@@ -1885,12 +1939,14 @@
         if (raw) auth = JSON.parse(raw);
       } catch (_) {}
 
-      const rolesValidos = ["Advisor", "Advisor de Zona", "Colaborador 1.er Nivel", "Dirección"];
-      if (auth && auth.email && rolesValidos.includes(auth.role)) {
+      const rolResuelto = auth ? resolverRolMayorRango(auth.rolesActivos || auth.role) : null;
+      if (auth && auth.email && rolResuelto) {
         document.body.classList.remove("is-locked");
-        state.profile.role = auth.role;
+        state.profile.role = rolResuelto;
+        state.profile.rolesActivos = Array.isArray(auth.rolesActivos) ? auth.rolesActivos : [rolResuelto];
         state.profile.email = auth.email;
         if (auth.name) state.profile.name = auth.name;
+        if (auth.city) state.profile.city = auth.city;
         saveState();
         renderProfileAndKPIs();
       } else {
@@ -1908,7 +1964,7 @@
     async function handleCampusLogin(e) {
       e.preventDefault();
       const email = document.getElementById("gl-email").value.trim().toLowerCase();
-      const role = document.getElementById("gl-role").value;
+      const roleSeleccionado = document.getElementById("gl-role").value;
       const code = document.getElementById("gl-code").value.trim().toUpperCase();
       const fb = document.getElementById("gl-feedback");
       fb.className = "gate-feedback";
@@ -1919,17 +1975,61 @@
         return;
       }
 
+      // Si hay webhook de autenticación real conectado contra CONTACTOS LEVEL-i:
+      if (CAMPUS_CONFIG.WEBHOOK_AUTH) {
+        try {
+          const res = await fetch(CAMPUS_CONFIG.WEBHOOK_AUTH, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ evento: "login_campus", email, clave: code })
+          });
+          const data = await res.json().catch(() => ({}));
+          const rolesSrv = data.roles_activos || data["Roles Activos"] || data.role || [];
+          const rolMayor = resolverRolMayorRango(rolesSrv);
+          if (!res.ok || !data.ok || !rolMayor) {
+            fb.className = "gate-feedback err";
+            fb.textContent = data.mensaje || "Tu cuenta no dispone de un rol autorizado en CONTACTOS LEVEL-i (Director Campus, Gestor Senior, Advisor, Captador Verificador o Colaborador).";
+            return;
+          }
+          const nombreSrv = data.nombre || email.split("@")[0].replace(/[._-]+/g, " ").replace(/\b\w/g, c => c.toUpperCase());
+          const sessionObj = {
+            email,
+            role: rolMayor,
+            rolesActivos: Array.isArray(rolesSrv) ? rolesSrv : [rolMayor],
+            name: nombreSrv,
+            city: data.ciudad || state.profile.city || "España",
+            ts: Date.now()
+          };
+          try { sessionStorage.setItem(AUTH_SESSION_KEY, JSON.stringify(sessionObj)); } catch (_) {}
+          checkAuthLock();
+          showToast(`Acceso verificado · Rango ${obtenerRangoRol(rolMayor)}: ${rolMayor}`);
+          return;
+        } catch (_) {
+          fb.className = "gate-feedback err";
+          fb.textContent = "Error temporal al validar tus credenciales. Inténtalo de nuevo en unos segundos.";
+          return;
+        }
+      }
+
+      // Modo provisional con clave antes de conectar el escenario de login real
       if (!CAMPUS_CONFIG.CLAVES_VALIDAS_DEMO.includes(code)) {
         fb.className = "gate-feedback err";
         fb.textContent = "Clave de acceso no válida. Si aún no tienes acceso acreditado, solicita entrevista en la pestaña 'Solicitar Entrevista'.";
         return;
       }
 
+      const rolResuelto = resolverRolMayorRango(roleSeleccionado);
+      if (!rolResuelto) {
+        fb.className = "gate-feedback err";
+        fb.textContent = "Rol no autorizado para acceder al Campus.";
+        return;
+      }
+
       const displayName = email.split("@")[0].replace(/[._-]+/g, " ").replace(/\b\w/g, c => c.toUpperCase());
-      const sessionObj = { email, role, name: `${displayName} · ${role}`, ts: Date.now() };
+      const sessionObj = { email, role: rolResuelto, rolesActivos: [rolResuelto], name: displayName, ts: Date.now() };
       try { sessionStorage.setItem(AUTH_SESSION_KEY, JSON.stringify(sessionObj)); } catch (_) {}
       checkAuthLock();
-      showToast(`Bienvenido al Campus (${role})`);
+      showToast(`Bienvenido al Campus · ${rolResuelto} (Rango ${obtenerRangoRol(rolResuelto)})`);
     }
 
     async function handleCampusInterview(e) {
@@ -2133,10 +2233,12 @@
       const role = state.profile.role || "Advisor";
       const initials = name.split(" ").map(w => w[0]).join("").substring(0, 2).toUpperCase();
 
+      const rangoNum = obtenerRangoRol(role);
+      const nombreLimpio = name.split("·")[0].trim();
       document.getElementById("topbar-avatar").textContent = initials;
-      document.getElementById("topbar-name").textContent = name;
-      document.getElementById("topbar-city").textContent = `${city} · ${role}`;
-      document.getElementById("welcome-title").textContent = "Bienvenido, " + name.split("·")[0].trim();
+      document.getElementById("topbar-name").textContent = `${nombreLimpio} · ${role}`;
+      document.getElementById("topbar-city").textContent = `${city} · Rango ${rangoNum <= 5 ? rangoNum : "—"}`;
+      document.getElementById("welcome-title").textContent = "Bienvenido, " + nombreLimpio;
       const kpiRol = document.getElementById("kpi-rol-activo");
       if (kpiRol) kpiRol.textContent = role;
 
@@ -2595,7 +2697,7 @@
       const now = new Date();
       const time = `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
       if (!state.chats[currentChannel]) state.chats[currentChannel] = [];
-      const autor = `${state.profile.name} (${state.profile.city})`;
+      const autor = `${state.profile.name.split("·")[0].trim()} · ${state.profile.role || "Colaborador"} (${state.profile.city})`;
       state.chats[currentChannel].push({
         author: autor,
         time,
@@ -2656,3 +2758,4 @@
   </script>
 </body>
 </html>
+
