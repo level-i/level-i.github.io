@@ -3,44 +3,40 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>LEVEL-i CAMPUS · Campus de Formación y Reciclaje de Talento · 2027</title>
+  <title>LEVEL.immo · Compra / Venta Entre Particulares · Checking, Fiscalidad IVA/ITP, Arras y Post-Venta · API 4173</title>
+  <meta name="description" content="Servicio independiente para propietarios que buscan comprador por su cuenta: checking documental previo, análisis fiscal (Persona Física vs. Sociedad, IVA, ITP, AJD e Inversión del Sujeto Pasivo), arras notariales o telemáticas, firma en Notaría y post-venta integral. Tarifa plana 2.490 € + IVA. API 4173 · AICAT 14200." />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <style>
-    /* ==========================================================================
-       DESIGN TOKENS · EXECUTIVE PRIVATE CAMPUS (LEVEL-i)
-       ========================================================================== */
     :root {
       --bg-main: #090C12;
       --bg-surface: #111622;
       --bg-surface-2: #161D2D;
       --bg-elevated: #1C2538;
       --border-subtle: rgba(255, 255, 255, 0.08);
-      --border-strong: rgba(255, 255, 255, 0.15);
+      --border-strong: rgba(255, 255, 255, 0.16);
       --gold: #D4AF37;
       --gold-bright: #F3D06B;
       --gold-soft: rgba(212, 175, 55, 0.12);
       --gold-border: rgba(212, 175, 55, 0.35);
       --emerald: #10B981;
       --emerald-soft: rgba(16, 185, 129, 0.12);
+      --sky: #38BDF8;
+      --sky-soft: rgba(56, 189, 248, 0.12);
       --coral: #EF4444;
-      --coral-soft: rgba(239, 68, 68, 0.12);
       --text-primary: #F3F4F6;
       --text-secondary: #9CA3AF;
       --text-muted: #6B7280;
       --radius-sm: 8px;
       --radius-md: 12px;
       --radius-lg: 16px;
-      --sidebar-w: 272px;
-      --header-h: 64px;
       --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
       --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
       --transition: 0.18s cubic-bezier(0.4, 0, 0.2, 1);
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
-
     html, body {
       background-color: var(--bg-main);
       color: var(--text-primary);
@@ -51,2608 +47,863 @@
       overflow-x: hidden;
       top: 0 !important;
     }
-
     .goog-te-banner-frame, .skiptranslate { display: none !important; }
-
-    button, input, select, textarea {
-      font-family: inherit;
-      color: inherit;
-    }
-
+    button, input, select, textarea { font-family: inherit; color: inherit; }
     button { cursor: pointer; border: none; background: none; }
     a { color: inherit; text-decoration: none; }
 
-    ::-webkit-scrollbar { width: 6px; height: 6px; }
-    ::-webkit-scrollbar-track { background: var(--bg-main); }
-    ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.14); border-radius: 999px; }
-    ::-webkit-scrollbar-thumb:hover { background: rgba(212,175,55,0.4); }
-
-    /* ==========================================================================
-       BLOQUEO DIFUMINADO (MODO DEMO BLOQUEADO SIN SESIÓN AUTORIZADA)
-       ========================================================================== */
-    .app-shell {
-      display: flex;
-      min-height: 100vh;
-      transition: filter 0.35s ease, opacity 0.35s ease;
-    }
-
-    body.is-locked {
-      overflow: hidden;
-    }
-
-    body.is-locked .app-shell {
-      filter: blur(10px) brightness(0.55);
-      pointer-events: none;
-      user-select: none;
-      -webkit-user-select: none;
-    }
-
-    #campus-auth-gate {
-      position: fixed;
-      inset: 0;
-      z-index: 120;
-      display: none;
-      align-items: center;
-      justify-content: center;
-      padding: 20px;
-      overflow-y: auto;
-      background: radial-gradient(circle at 20% 20%, rgba(212, 175, 55, 0.12), transparent 45%),
-                  radial-gradient(circle at 80% 80%, rgba(16, 185, 129, 0.12), transparent 45%),
-                  rgba(6, 9, 15, 0.72);
-      backdrop-filter: blur(4px);
-    }
-
-    body.is-locked #campus-auth-gate {
-      display: flex;
-    }
-
-    .gate-card {
-      width: 100%;
-      max-width: 560px;
-      background: rgba(17, 22, 34, 0.96);
-      border: 1px solid var(--gold-border);
-      border-radius: 20px;
-      padding: 28px;
-      box-shadow: 0 28px 80px rgba(0, 0, 0, 0.85);
-      margin: auto;
-    }
-
-    .gate-tabs {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 8px;
-      background: var(--bg-main);
-      padding: 5px;
-      border-radius: 12px;
-      border: 1px solid var(--border-subtle);
-      margin: 18px 0;
-    }
-
-    .gate-tab {
-      padding: 10px 12px;
-      border-radius: 9px;
-      font-size: 12.5px;
-      font-weight: 700;
-      color: var(--text-secondary);
-      transition: all var(--transition);
-    }
-
-    .gate-tab.active {
-      background: var(--gold-soft);
-      color: var(--gold-bright);
-      border: 1px solid var(--gold-border);
-    }
-
-    .gate-feedback {
-      margin-top: 10px;
-      padding: 10px 12px;
-      border-radius: 9px;
-      font-size: 12px;
-      font-weight: 600;
-      display: none;
-    }
-    .gate-feedback.ok { display: block; background: var(--emerald-soft); border: 1px solid rgba(16,185,129,0.4); color: var(--emerald); }
-    .gate-feedback.err { display: block; background: var(--coral-soft); border: 1px solid rgba(239,68,68,0.4); color: #fca5a5; }
-
-    /* ==========================================================================
-       SIDEBAR & SHELL
-       ========================================================================== */
-    .sidebar {
-      width: var(--sidebar-w);
-      background: var(--bg-surface);
-      border-right: 1px solid var(--border-subtle);
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      position: fixed;
-      top: 0; left: 0; bottom: 0;
-      z-index: 40;
-      transition: transform var(--transition);
-    }
-
-    .sidebar-brand {
-      height: var(--header-h);
-      padding: 0 20px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      border-bottom: 1px solid var(--border-subtle);
-    }
-
-    .brand-lockup {
-      display: flex;
-      align-items: center;
-      gap: 11px;
-    }
-
-    .brand-mark {
-      width: 34px;
-      height: 34px;
-      border-radius: 10px;
-      background: linear-gradient(135deg, var(--gold-bright), var(--gold));
-      color: #090C12;
-      font-weight: 800;
-      font-size: 14px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      letter-spacing: -0.04em;
-      box-shadow: 0 4px 14px rgba(212, 175, 55, 0.25);
-    }
-
-    .brand-title {
-      font-weight: 800;
-      font-size: 14px;
-      letter-spacing: 0.02em;
-      color: #fff;
-      line-height: 1.1;
-    }
-    .brand-title span { color: var(--gold-bright); }
-    .brand-sub {
-      font-family: var(--font-mono);
-      font-size: 10px;
-      color: var(--text-muted);
-      margin-top: 2px;
-    }
-
-    .sidebar-nav {
-      padding: 16px 12px;
-      flex: 1;
-      overflow-y: auto;
-    }
-
-    .nav-group-label {
-      font-family: var(--font-mono);
-      font-size: 10px;
-      text-transform: uppercase;
-      letter-spacing: 0.08em;
-      color: var(--text-muted);
-      padding: 12px 12px 6px;
-    }
-
-    .nav-item {
-      width: 100%;
-      display: flex;
-      align-items: center;
-      gap: 11px;
-      padding: 10px 12px;
-      border-radius: var(--radius-md);
-      font-size: 13.5px;
-      font-weight: 500;
-      color: var(--text-secondary);
-      border: 1px solid transparent;
-      transition: all var(--transition);
-      margin-bottom: 3px;
-      text-align: left;
-    }
-
-    .nav-item:hover {
-      background: var(--bg-surface-2);
-      color: var(--text-primary);
-    }
-
-    .nav-item.active {
-      background: var(--gold-soft);
-      color: var(--gold-bright);
-      border-color: var(--gold-border);
-      font-weight: 600;
-    }
-
-    .nav-badge {
-      margin-left: auto;
-      font-family: var(--font-mono);
-      font-size: 10px;
-      padding: 2px 6px;
-      border-radius: 6px;
-      background: rgba(255,255,255,0.06);
-      color: var(--text-secondary);
-    }
-    .nav-item.active .nav-badge {
-      background: rgba(212, 175, 55, 0.22);
-      color: var(--gold-bright);
-    }
-
-    .sidebar-footer {
-      padding: 14px;
-      border-top: 1px solid var(--border-subtle);
-    }
-
-    .season-pill {
-      background: var(--bg-main);
-      border: 1px solid var(--border-subtle);
-      border-radius: var(--radius-md);
-      padding: 12px;
-    }
-
-    .season-pill-top {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      font-size: 11px;
-      color: var(--text-secondary);
-      margin-bottom: 6px;
-    }
-
-    .progress-track {
-      width: 100%;
-      height: 5px;
-      background: var(--bg-surface-2);
-      border-radius: 999px;
-      overflow: hidden;
-    }
-
-    .progress-fill {
-      height: 100%;
-      background: linear-gradient(90deg, var(--gold), var(--gold-bright));
-      border-radius: 999px;
-      transition: width 0.35s ease;
-    }
-
-    /* Main Column */
-    .main-col {
-      flex: 1;
-      margin-left: var(--sidebar-w);
-      display: flex;
-      flex-direction: column;
-      min-width: 0;
-    }
-
-    /* Topbar */
     .topbar {
-      height: var(--header-h);
-      background: rgba(9, 12, 18, 0.88);
+      position: sticky; top: 0; z-index: 30;
+      background: rgba(9, 12, 18, 0.92);
       backdrop-filter: blur(14px);
       border-bottom: 1px solid var(--border-subtle);
-      padding: 0 24px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 16px;
-      position: sticky;
-      top: 0;
-      z-index: 30;
+      padding: 12px 24px;
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;
     }
 
-    .topbar-left {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      flex: 1;
-      max-width: 480px;
+    .brand-lockup { display: flex; align-items: center; gap: 11px; }
+    .brand-mark {
+      width: 34px; height: 34px; border-radius: 10px;
+      background: linear-gradient(135deg, var(--gold-bright), var(--gold));
+      color: #090C12; font-weight: 800; font-size: 14px;
+      display: flex; align-items: center; justify-content: center;
     }
+    .brand-title { font-weight: 800; font-size: 14px; color: #fff; line-height: 1.1; }
+    .brand-title span { color: var(--gold-bright); }
+    .brand-sub { font-family: var(--font-mono); font-size: 10px; color: var(--text-muted); margin-top: 2px; }
 
-    .menu-toggle {
-      display: none;
-      width: 36px;
-      height: 36px;
-      border-radius: var(--radius-sm);
-      background: var(--bg-surface);
-      border: 1px solid var(--border-subtle);
-      color: var(--text-primary);
-      align-items: center;
-      justify-content: center;
-      font-size: 16px;
-      flex-shrink: 0;
-    }
-
-    .global-search {
-      position: relative;
-      flex: 1;
-    }
-
-    .global-search input {
-      width: 100%;
-      background: var(--bg-surface);
-      border: 1px solid var(--border-subtle);
-      border-radius: var(--radius-md);
-      padding: 8px 12px 8px 34px;
-      font-size: 13px;
-      color: var(--text-primary);
-      outline: none;
-      transition: border-color var(--transition);
-    }
-
-    .global-search input:focus {
-      border-color: var(--gold-border);
-    }
-
-    .global-search-icon {
-      position: absolute;
-      left: 11px;
-      top: 50%;
-      transform: translateY(-50%);
-      color: var(--text-muted);
-      font-size: 13px;
-      pointer-events: none;
-    }
-
-    .topbar-right {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-    }
+    .container { max-width: 1240px; width: 100%; margin: 0 auto; padding: 28px 22px 56px; }
 
     .btn {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 7px;
-      padding: 8px 14px;
-      border-radius: var(--radius-sm);
-      font-size: 12.5px;
-      font-weight: 600;
-      transition: all var(--transition);
-      white-space: nowrap;
+      display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+      padding: 9px 15px; border-radius: var(--radius-sm);
+      font-size: 12.5px; font-weight: 600; transition: all var(--transition); white-space: nowrap;
     }
-
-    .btn-gold {
-      background: linear-gradient(135deg, var(--gold-bright), var(--gold));
-      color: #090C12;
-    }
+    .btn-gold { background: linear-gradient(135deg, var(--gold-bright), var(--gold)); color: #090C12; font-weight: 700; }
     .btn-gold:hover { filter: brightness(1.07); transform: translateY(-1px); }
-
-    .btn-outline {
-      background: var(--bg-surface);
-      border: 1px solid var(--border-subtle);
-      color: var(--text-primary);
-    }
+    .btn-emerald { background: var(--emerald); color: #042f2e; font-weight: 800; }
+    .btn-emerald:hover { filter: brightness(1.08); transform: translateY(-1px); }
+    .btn-outline { background: var(--bg-surface); border: 1px solid var(--border-subtle); color: var(--text-primary); }
     .btn-outline:hover { border-color: var(--gold-border); color: var(--gold-bright); }
-
-    .btn-emerald {
-      background: var(--emerald-soft);
-      border: 1px solid rgba(16, 185, 129, 0.35);
-      color: var(--emerald);
-    }
-    .btn-emerald:hover { background: rgba(16, 185, 129, 0.22); }
-
     .btn-sm { padding: 6px 11px; font-size: 12px; }
 
     .lang-select {
-      background: var(--bg-surface);
-      border: 1px solid var(--border-subtle);
-      border-radius: var(--radius-sm);
-      padding: 7px 10px;
-      font-family: var(--font-mono);
-      font-size: 12px;
-      color: var(--text-primary);
-      outline: none;
-      cursor: pointer;
-    }
-    .lang-select:focus { border-color: var(--gold-border); }
-
-    .profile-chip {
-      display: flex;
-      align-items: center;
-      gap: 9px;
-      padding: 4px 10px 4px 5px;
-      border-radius: 999px;
-      background: var(--bg-surface);
-      border: 1px solid var(--border-subtle);
-      transition: border-color var(--transition);
-    }
-    .profile-chip:hover { border-color: var(--gold-border); }
-
-    .avatar {
-      width: 28px;
-      height: 28px;
-      border-radius: 50%;
-      background: var(--gold-soft);
-      border: 1px solid var(--gold-border);
-      color: var(--gold-bright);
-      font-family: var(--font-mono);
-      font-weight: 700;
-      font-size: 11px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-    }
-
-    .profile-meta {
-      text-align: left;
-      line-height: 1.15;
-    }
-    .profile-name { font-size: 12px; font-weight: 600; color: #fff; }
-    .profile-city { font-size: 10px; color: var(--text-muted); font-family: var(--font-mono); }
-
-    /* ==========================================================================
-       CONTENT CONTAINER & COMMON COMPONENTS
-       ========================================================================== */
-    .content {
-      padding: 26px 28px 48px;
-      max-width: 1320px;
-      width: 100%;
-      margin: 0 auto;
-    }
-
-    .section { display: none; animation: fadeIn 0.2s ease; }
-    .section.active { display: block; }
-    @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
-
-    .page-header {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: flex-end;
-      justify-content: space-between;
-      gap: 16px;
-      margin-bottom: 24px;
-    }
-
-    .page-kicker {
-      font-family: var(--font-mono);
-      font-size: 11px;
-      text-transform: uppercase;
-      letter-spacing: 0.08em;
-      color: var(--gold);
-      margin-bottom: 4px;
-    }
-
-    .page-title {
-      font-size: 24px;
-      font-weight: 800;
-      letter-spacing: -0.02em;
-      color: #fff;
-    }
-
-    .page-desc {
-      font-size: 13.5px;
-      color: var(--text-secondary);
-      margin-top: 4px;
-      max-width: 720px;
+      background: var(--bg-surface); border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-sm); padding: 7px 10px;
+      font-family: var(--font-mono); font-size: 12px; color: var(--text-primary); cursor: pointer;
     }
 
     .card {
       background: var(--bg-surface);
       border: 1px solid var(--border-subtle);
       border-radius: var(--radius-lg);
-      padding: 20px;
+      padding: 22px;
     }
-
     .card-elevated {
       background: var(--bg-surface-2);
       border: 1px solid var(--border-subtle);
       border-radius: var(--radius-md);
-      padding: 16px;
+      padding: 14px 16px;
     }
 
-    .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
-    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
-    .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 18px; }
     .grid-12 { display: grid; grid-template-columns: repeat(12, 1fr); gap: 18px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
     .col-4 { grid-column: span 4; }
     .col-5 { grid-column: span 5; }
+    .col-6 { grid-column: span 6; }
     .col-7 { grid-column: span 7; }
     .col-8 { grid-column: span 8; }
 
-    .kpi-label {
-      font-size: 12px;
-      color: var(--text-secondary);
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 10px;
+    .kicker {
+      font-family: var(--font-mono); font-size: 11px; text-transform: uppercase;
+      letter-spacing: 0.08em; color: var(--gold); margin-bottom: 6px;
     }
-
-    .kpi-value {
-      font-family: var(--font-mono);
-      font-size: 26px;
-      font-weight: 700;
-      color: #fff;
-      letter-spacing: -0.03em;
-    }
-    .kpi-value.gold { color: var(--gold-bright); }
-    .kpi-sub {
-      font-size: 11.5px;
-      color: var(--text-muted);
-      margin-top: 6px;
-    }
+    .hero-title { font-size: clamp(24px, 3.2vw, 34px); font-weight: 800; color: #fff; letter-spacing: -0.025em; line-height: 1.15; }
+    .hero-desc { font-size: 14px; color: var(--text-secondary); margin-top: 8px; max-width: 720px; }
 
     .tag {
-      display: inline-flex;
-      align-items: center;
-      gap: 4px;
-      padding: 3px 8px;
-      border-radius: 6px;
-      font-family: var(--font-mono);
-      font-size: 10.5px;
-      font-weight: 600;
+      display: inline-flex; align-items: center; gap: 4px; padding: 3px 9px;
+      border-radius: 6px; font-family: var(--font-mono); font-size: 10.5px; font-weight: 600;
     }
     .tag-gold { background: var(--gold-soft); color: var(--gold-bright); border: 1px solid var(--gold-border); }
     .tag-emerald { background: var(--emerald-soft); color: var(--emerald); border: 1px solid rgba(16,185,129,0.3); }
-    .tag-coral { background: var(--coral-soft); color: var(--coral); border: 1px solid rgba(239,68,68,0.3); }
+    .tag-sky { background: var(--sky-soft); color: var(--sky); border: 1px solid rgba(56,189,248,0.35); }
     .tag-neutral { background: rgba(255,255,255,0.06); color: var(--text-secondary); border: 1px solid var(--border-subtle); }
 
-    .pills-row {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      margin-bottom: 18px;
-    }
-
-    .pill-btn {
-      padding: 7px 13px;
-      border-radius: 999px;
-      font-size: 12.5px;
-      font-weight: 500;
-      background: var(--bg-surface);
-      border: 1px solid var(--border-subtle);
-      color: var(--text-secondary);
-      transition: all var(--transition);
-    }
-    .pill-btn:hover { border-color: var(--border-strong); color: #fff; }
-    .pill-btn.active {
-      background: var(--gold-soft);
-      border-color: var(--gold-border);
-      color: var(--gold-bright);
-      font-weight: 600;
-    }
-
-    /* Form Controls */
-    .form-group { margin-bottom: 12px; }
-    .form-label {
-      display: block;
-      font-size: 11.5px;
-      font-weight: 600;
-      color: var(--text-secondary);
-      margin-bottom: 5px;
-    }
-    .form-input, .form-select, .form-textarea {
-      width: 100%;
-      background: var(--bg-main);
-      border: 1px solid var(--border-subtle);
-      border-radius: var(--radius-sm);
-      padding: 9px 12px;
-      font-size: 13px;
-      color: var(--text-primary);
-      outline: none;
-      transition: border-color var(--transition);
-    }
-    .form-input:focus, .form-select:focus, .form-textarea:focus {
-      border-color: var(--gold-border);
-    }
-
-    /* Tables */
-    .table-wrap { overflow-x: auto; }
-    table {
-      width: 100%;
-      border-collapse: collapse;
-      font-size: 12.5px;
-    }
-    th {
-      text-align: left;
-      font-family: var(--font-mono);
-      font-size: 10.5px;
-      text-transform: uppercase;
-      color: var(--text-muted);
-      padding: 10px 12px;
-      border-bottom: 1px solid var(--border-subtle);
-    }
-    td {
-      padding: 11px 12px;
-      border-bottom: 1px solid var(--border-subtle);
-      color: var(--text-primary);
-      vertical-align: top;
-    }
-    tr:last-child td { border-bottom: none; }
-
-    /* Specific Module Styles */
     .ficha-item {
-      width: 100%;
-      text-align: left;
-      padding: 13px 14px;
-      border-radius: var(--radius-md);
-      background: var(--bg-surface);
-      border: 1px solid var(--border-subtle);
-      margin-bottom: 8px;
-      transition: all var(--transition);
-      display: block;
+      width: 100%; text-align: left; padding: 13px 14px; border-radius: var(--radius-md);
+      background: var(--bg-surface); border: 1px solid var(--border-subtle);
+      margin-bottom: 8px; transition: all var(--transition); display: block;
     }
     .ficha-item:hover { border-color: var(--border-strong); background: var(--bg-surface-2); }
-    .ficha-item.active {
-      border-color: var(--gold-border);
-      background: var(--gold-soft);
-    }
+    .ficha-item.active { border-color: var(--gold-border); background: var(--gold-soft); }
 
-    .reader-box h3 { font-size: 20px; font-weight: 800; color: #fff; margin: 10px 0 8px; }
-    .reader-box .summary { color: var(--text-secondary); font-size: 13.5px; margin-bottom: 16px; }
-    .reader-box ul { padding-left: 18px; margin-bottom: 16px; }
-    .reader-box li { margin-bottom: 8px; color: var(--text-primary); }
-    .alert-box {
-      padding: 13px 15px;
+    .progress-track { width: 100%; height: 6px; background: var(--bg-surface-2); border-radius: 999px; overflow: hidden; }
+    .progress-fill { height: 100%; background: linear-gradient(90deg, var(--gold), var(--emerald)); border-radius: 999px; transition: width 0.3s ease; }
+
+    .form-group { margin-bottom: 12px; }
+    .form-label { display: block; font-size: 11.5px; font-weight: 600; color: var(--text-secondary); margin-bottom: 5px; }
+    .form-input, .form-select, .form-textarea {
+      width: 100%; background: var(--bg-main); border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-sm); padding: 9px 12px; font-size: 13px; color: var(--text-primary); outline: none;
+    }
+    .form-input:focus, .form-select:focus { border-color: var(--gold-border); }
+
+    .fiscal-banner {
       border-radius: var(--radius-md);
+      padding: 13px 16px;
+      margin-bottom: 16px;
+      font-size: 12.5px;
+      line-height: 1.5;
+      border: 1px solid var(--gold-border);
       background: rgba(212, 175, 55, 0.08);
-      border: 1px solid var(--gold-border);
-      font-size: 12.5px;
-      color: var(--text-primary);
-      margin-top: 14px;
+    }
+    .fiscal-banner.is-iva {
+      border-color: rgba(56, 189, 248, 0.45);
+      background: rgba(56, 189, 248, 0.09);
+    }
+    .fiscal-banner.is-isp {
+      border-color: rgba(16, 185, 129, 0.45);
+      background: rgba(16, 185, 129, 0.09);
     }
 
-    /* Phonetics */
-    .phonetic-card {
-      background: var(--bg-surface);
-      border: 1px solid var(--border-subtle);
-      border-radius: var(--radius-lg);
-      padding: 18px;
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      gap: 14px;
-    }
-    .phonetic-highlight {
-      background: var(--bg-main);
-      border: 1px solid var(--gold-border);
-      border-radius: var(--radius-md);
-      padding: 12px 14px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-    }
-    .phonetic-text {
-      font-size: 18px;
-      font-weight: 800;
-      color: var(--gold-bright);
-      letter-spacing: -0.01em;
-    }
-    .audio-btn {
-      width: 36px;
-      height: 36px;
-      border-radius: 9px;
-      background: var(--gold-soft);
-      border: 1px solid var(--gold-border);
-      color: var(--gold-bright);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      flex-shrink: 0;
-      transition: all var(--transition);
-    }
-    .audio-btn:hover { background: var(--gold); color: #090C12; }
-
-    /* Quiz */
-    .quiz-opt {
-      width: 100%;
-      text-align: left;
-      padding: 13px 15px;
-      border-radius: var(--radius-md);
-      background: var(--bg-main);
-      border: 1px solid var(--border-subtle);
-      color: var(--text-primary);
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      margin-bottom: 9px;
-      transition: all var(--transition);
-    }
-    .quiz-opt:hover { border-color: var(--gold-border); background: var(--bg-surface-2); }
-    .quiz-opt.selected {
-      border-color: var(--gold);
-      background: var(--gold-soft);
-      color: #fff;
-    }
-    .opt-letter {
-      width: 26px;
-      height: 26px;
-      border-radius: 7px;
-      background: var(--bg-surface-2);
-      border: 1px solid var(--border-subtle);
-      font-family: var(--font-mono);
-      font-size: 11.5px;
-      font-weight: 700;
-      color: var(--gold-bright);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      flex-shrink: 0;
-    }
-
-    /* Sliders */
-    input[type="range"] {
-      -webkit-appearance: none;
-      appearance: none;
-      width: 100%;
-      height: 6px;
-      border-radius: 999px;
-      background: var(--bg-elevated);
-      outline: none;
-    }
-    input[type="range"]::-webkit-slider-thumb {
-      -webkit-appearance: none;
-      width: 18px;
-      height: 18px;
-      border-radius: 50%;
-      background: var(--gold-bright);
-      border: 2px solid var(--bg-main);
-      cursor: pointer;
-    }
-
-    /* Chat + Fullscreen */
-    #chat-card-wrap:fullscreen {
-      background: var(--bg-main);
-      padding: 24px;
-      display: flex;
-      flex-direction: column;
-      height: 100vh;
-      width: 100vw;
-      border-radius: 0;
-    }
-    #chat-card-wrap:fullscreen .chat-box {
-      flex: 1;
-      height: auto;
-    }
-    .chat-box {
-      height: 330px;
-      overflow-y: auto;
-      padding: 12px;
-      background: var(--bg-main);
-      border: 1px solid var(--border-subtle);
-      border-radius: var(--radius-md);
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-    }
-    .chat-msg {
-      padding: 10px 12px;
+    .renuncia-box {
+      display: none;
+      padding: 11px 13px;
       border-radius: var(--radius-sm);
-      background: var(--bg-surface);
-      border: 1px solid var(--border-subtle);
-      font-size: 12.5px;
-    }
-    .chat-msg.mine {
-      background: var(--gold-soft);
-      border-color: var(--gold-border);
-    }
-    .chat-filter-alert {
-      display: none;
-      padding: 9px 12px;
-      border-radius: 8px;
-      background: var(--coral-soft);
-      border: 1px solid rgba(239,68,68,0.45);
-      color: #fca5a5;
+      background: rgba(16, 185, 129, 0.09);
+      border: 1px solid rgba(16, 185, 129, 0.38);
+      margin-bottom: 12px;
       font-size: 12px;
-      font-weight: 600;
+      color: #d1fae5;
     }
+    .renuncia-box.show { display: block; }
 
-    /* Modal */
     .modal-backdrop {
-      position: fixed;
-      inset: 0;
-      background: rgba(0,0,0,0.72);
-      backdrop-filter: blur(6px);
-      z-index: 60;
-      display: none;
-      align-items: center;
-      justify-content: center;
-      padding: 20px;
+      position: fixed; inset: 0; background: rgba(0,0,0,0.75); backdrop-filter: blur(6px);
+      z-index: 60; display: none; align-items: center; justify-content: center; padding: 20px;
     }
     .modal-backdrop.open { display: flex; }
     .modal-card {
-      width: 100%;
-      max-width: 520px;
-      background: var(--bg-surface);
-      border: 1px solid var(--border-strong);
-      border-radius: var(--radius-lg);
-      padding: 22px;
-      max-height: 90vh;
-      overflow-y: auto;
+      width: 100%; max-width: 600px; background: var(--bg-surface);
+      border: 1px solid var(--border-strong); border-radius: var(--radius-lg);
+      padding: 22px; max-height: 92vh; overflow-y: auto;
     }
 
-    /* Toast */
-    .toast-stack {
-      position: fixed;
-      bottom: 20px;
-      right: 20px;
-      z-index: 150;
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-      pointer-events: none;
-    }
+    .toast-stack { position: fixed; bottom: 20px; right: 20px; z-index: 80; display: flex; flex-direction: column; gap: 8px; }
     .toast {
-      pointer-events: auto;
-      background: var(--bg-surface-2);
-      border: 1px solid var(--gold-border);
-      color: #fff;
-      padding: 11px 15px;
-      border-radius: var(--radius-md);
-      font-size: 12.5px;
+      background: var(--bg-surface-2); border: 1px solid var(--gold-border); color: #fff;
+      padding: 11px 15px; border-radius: var(--radius-md); font-size: 12.5px;
       box-shadow: 0 12px 30px rgba(0,0,0,0.45);
-      display: flex;
-      align-items: center;
-      gap: 8px;
     }
 
-    .sidebar-overlay {
-      display: none;
-      position: fixed;
-      inset: 0;
-      background: rgba(0,0,0,0.65);
-      z-index: 35;
+    .footer {
+      border-top: 1px solid var(--border-subtle); background: #06090f;
+      padding: 22px; text-align: center; font-size: 12px; color: var(--text-muted);
     }
-    .sidebar-overlay.open { display: block; }
 
-    @media (max-width: 1024px) {
-      .sidebar { transform: translateX(-100%); }
-      .sidebar.open { transform: translateX(0); }
-      .main-col { margin-left: 0; }
-      .menu-toggle { display: inline-flex; }
-      .grid-4 { grid-template-columns: repeat(2, 1fr); }
-      .grid-3 { grid-template-columns: repeat(2, 1fr); }
+    @media (max-width: 960px) {
       .grid-12 > * { grid-column: span 12 !important; }
-      .hide-md { display: none !important; }
-    }
-
-    @media (max-width: 640px) {
-      .content { padding: 18px 16px 40px; }
-      .topbar { padding: 0 14px; }
-      .grid-4, .grid-3, .grid-2 { grid-template-columns: 1fr; }
-      .profile-meta { display: none; }
-      .gate-card { padding: 20px; }
+      .grid-3, .grid-2 { grid-template-columns: 1fr; }
     }
   </style>
 </head>
-<body class="is-locked">
-
+<body>
   <div id="google_translate_element" style="display:none;"></div>
   <div id="toast-stack" class="toast-stack"></div>
-  <div id="sidebar-overlay" class="sidebar-overlay" onclick="toggleSidebar(false)"></div>
 
-  <!-- =========================================================================
-       PUERTA PRIVADA DE ACCESO AL CAMPUS (BLOQUEO TOTAL EN MODO DEMO DIFUMINADO)
-       ========================================================================= -->
-  <div id="campus-auth-gate" role="dialog" aria-modal="true" aria-label="Acceso Privado LEVEL-i CAMPUS">
-    <div class="gate-card">
-      <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px;">
-        <div class="brand-lockup" translate="no">
-          <div class="brand-mark">L·i</div>
-          <div>
-            <div class="brand-title">LEVEL-i <span>CAMPUS</span></div>
-            <div class="brand-sub">API 4.173 · AICAT 14200</div>
+  <!-- CABECERA -->
+  <header class="topbar">
+    <div class="brand-lockup" translate="no">
+      <div class="brand-mark">L·i</div>
+      <div>
+        <div class="brand-title">LEVEL.IMMO · <span>ENTRE PARTICULARES</span></div>
+        <div class="brand-sub">API n.º 4.173 · AICAT 14200 · Checking · Fiscalidad IVA/ITP · Arras · Firma · Post-Venta</div>
+      </div>
+    </div>
+
+    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+      <a href="https://level.immo" class="btn btn-outline btn-sm">← level.immo</a>
+      <a href="https://app.level-i.com/valoraciones" class="btn btn-outline btn-sm">📐 Valoraciones</a>
+      <button type="button" class="btn btn-gold btn-sm" onclick="openNewExpModal()">+ Abrir Expediente</button>
+      <select id="ep-lang-select" class="lang-select" onchange="cambiarIdiomaEP(this.value)" translate="no">
+        <option value="ES">ES</option>
+        <option value="CA">CA</option>
+        <option value="EN">EN</option>
+        <option value="FR">FR</option>
+        <option value="DE">DE</option>
+        <option value="IT">IT</option>
+        <option value="PT">PT</option>
+      </select>
+    </div>
+  </header>
+
+  <main class="container" style="display:flex;flex-direction:column;gap:24px;">
+
+    <!-- HERO + TARIFA TRANSPARENTE -->
+    <section class="card" style="background:linear-gradient(145deg, rgba(212,175,55,0.09), rgba(17,22,34,0.98));border-color:var(--gold-border);">
+      <div class="grid-12" style="align-items:center;">
+        <div class="col-8">
+          <div class="kicker">Servicio Independiente para Propietarios · Sin Comisiones sobre el Precio</div>
+          <h1 class="hero-title">Compra / Venta «Entre Particulares» · Todo Listo de Principio a Fin</h1>
+          <p class="hero-desc">
+            Pensado para quien <strong>busca comprador por su cuenta</strong> (particular o sociedad) y quiere cerrar la operación con total seguridad jurídica y fiscal: preparamos el <strong>checking documental</strong> para tenerlo todo a punto, determinamos el encaje fiscal exacto (<strong>IVA, ITP, AJD, Inversión del Sujeto Pasivo o Retención 3% No Residentes</strong>), formalizamos <strong>arras notariales o telemáticas</strong>, te <strong>acompañamos a la firma en Notaría</strong> y cerramos la <strong>post-venta</strong> (cambio de recibos de suministros, plusvalía y comunicación a la Comunidad de Propietarios).
+          </p>
+          <div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:18px;">
+            <button type="button" class="btn btn-gold" onclick="openNewExpModal()">⚖️ Preparar mi Expediente →</button>
+            <a href="#calculadora-gastos" class="btn btn-outline">🧮 Calcular Fiscalidad (IVA / ITP / AJD)</a>
           </div>
         </div>
-        <a href="https://level.immo" class="btn btn-outline btn-sm">← level.immo</a>
+        <div class="col-4 card-elevated" style="border-color:var(--gold-border);background:var(--bg-main);">
+          <div style="font-family:var(--font-mono);font-size:10.5px;color:var(--gold);text-transform:uppercase;margin-bottom:4px;">Tarifa Plana Integral</div>
+          <div style="font-family:var(--font-mono);font-size:30px;font-weight:800;color:#fff;line-height:1.1;">2.490 € <span style="font-size:13px;color:var(--text-secondary);">+ IVA</span></div>
+          <div style="font-size:12px;color:var(--emerald);font-weight:600;margin-top:6px;">Repartible 50/50 · 1.245 € + IVA cada parte</div>
+          <div style="border-top:1px solid var(--border-subtle);margin-top:12px;padding-top:10px;font-size:11.5px;color:var(--text-secondary);display:flex;flex-direction:column;gap:4px;">
+            <div>✓ Checking documental y encaje fiscal IVA / ITP</div>
+            <div>✓ Arras notariales o telemáticas certificadas</div>
+            <div>✓ Acompañamiento en firma de escritura (Notaría)</div>
+            <div>✓ Post-venta: suministros, plusvalía y Comunidad</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- MESA DE EXPEDIENTES EN 5 FASES -->
+    <section>
+      <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:12px;margin-bottom:14px;">
+        <div>
+          <div class="kicker">Mesa de Seguimiento Operativo</div>
+          <h2 style="font-size:20px;font-weight:800;color:#fff;">Control de Expedientes en 5 Fases (Checking → Arras → Firma → Post-Venta)</h2>
+        </div>
+        <button class="btn btn-gold btn-sm" onclick="openNewExpModal()">+ Nuevo Expediente</button>
       </div>
 
-      <div class="page-kicker" style="margin-bottom:4px;">Campus de Formación y Reciclaje de Talento · 2027</div>
-      <h2 style="font-size:20px;font-weight:800;color:#fff;line-height:1.25;margin-bottom:8px;">
-        Acceso privado para profesionales acreditados
-      </h2>
-      <p style="font-size:12.5px;color:var(--text-secondary);line-height:1.55;">
-        Para consultar la Biblioteca Viva, entrenar en la Arena de Tests y participar en las Salas de Colegas debes tener sesión iniciada con rol autorizado: <strong>Advisor</strong>, <strong>Advisor de Zona</strong> o <strong>Colaborador de 1.er Nivel</strong> (entrevistado por Dirección).
+      <div class="grid-12">
+        <div class="col-4" id="exp-list"></div>
+        <div class="col-8 card" id="exp-detail"></div>
+      </div>
+    </section>
+
+    <!-- =========================================================================
+         CALCULADORA FISCAL COMPLETA (PERSONALIDAD JURÍDICA + IVA / ITP / AJD / ISP)
+         ========================================================================= -->
+    <section id="calculadora-gastos" class="card">
+      <div class="kicker">Motor Fiscal Orientativo · Persona Física vs. Sociedad (IVA / ITP / AJD / ISP)</div>
+      <h2 style="font-size:20px;font-weight:800;color:#fff;margin-bottom:6px;">Calculador de Impuestos y Gastos según Personalidad Jurídica</h2>
+      <p style="font-size:13px;color:var(--text-secondary);margin-bottom:18px;">
+        Selecciona la personalidad jurídica de vendedor y comprador, el tipo de inmueble y la Comunidad Autónoma para determinar automáticamente si la operación tributa por <strong>ITP</strong>, por <strong>IVA + AJD</strong> o con <strong>Renuncia a la exención e Inversión del Sujeto Pasivo (ISP)</strong>.
       </p>
 
-      <div class="gate-tabs">
-        <button type="button" id="gtab-login" class="gate-tab active" onclick="switchGateTab('login')">🔑 Ya estoy registrado</button>
-        <button type="button" id="gtab-apply" class="gate-tab" onclick="switchGateTab('apply')">🤝 Solicitar Entrevista</button>
-      </div>
+      <div class="grid-12">
+        <!-- CONTROLES -->
+        <div class="col-5">
+          <div class="grid-2" style="gap:10px;">
+            <div class="form-group">
+              <label class="form-label" for="calc-vendedor-pj">Personalidad del Vendedor *</label>
+              <select id="calc-vendedor-pj" class="form-select" onchange="recalcularGastos()">
+                <option value="fisica_res" selected>Persona Física (Residente)</option>
+                <option value="fisica_nores">No Residente (Ret. 3% Mod. 211)</option>
+                <option value="juridica">Sociedad / Empresa (Sujeto Pasivo IVA)</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="calc-comprador-pj">Personalidad del Comprador *</label>
+              <select id="calc-comprador-pj" class="form-select" onchange="recalcularGastos()">
+                <option value="fisica" selected>Persona Física (Particular)</option>
+                <option value="juridica">Sociedad / Empresa (Sujeto Pasivo IVA)</option>
+              </select>
+            </div>
+          </div>
 
-      <!-- TAB 1: ACCESO REGISTRADOS -->
-      <form id="form-gate-login" onsubmit="handleCampusLogin(event)">
-        <div class="form-group">
-          <label class="form-label">Correo profesional registrado *</label>
-          <input type="email" id="gl-email" class="form-input" required placeholder="tu@correo.com" />
-        </div>
-        <div class="grid-2" style="gap:10px;">
           <div class="form-group">
-            <label class="form-label">Rol acreditado *</label>
-            <select id="gl-role" class="form-select" required>
-              <option value="Advisor">Advisor</option>
-              <option value="Advisor de Zona">Advisor de Zona</option>
-              <option value="Colaborador 1.er Nivel">Colaborador 1.er Nivel</option>
-              <option value="Dirección">Dirección Level.immo</option>
+            <label class="form-label" for="calc-tipo-inmueble">Tipo de Inmueble y Transmisión *</label>
+            <select id="calc-tipo-inmueble" class="form-select" onchange="recalcularGastos()">
+              <option value="viv_2m" selected>Vivienda · Segunda mano (2.ª o ulterior transmisión)</option>
+              <option value="viv_nueva">Vivienda · Obra nueva (1.ª transmisión promotor)</option>
+              <option value="local_2m">Local / Oficina / Nave / Garaje indep. · 2.ª mano</option>
+              <option value="local_nuevo">Local / Oficina / Nave / Garaje indep. · 1.ª transmisión</option>
+              <option value="suelo">Suelo urbano / Solar edificable</option>
             </select>
           </div>
-          <div class="form-group">
-            <label class="form-label">Clave de acceso Campus *</label>
-            <input type="password" id="gl-code" class="form-input" required placeholder="Clave facilitada tras entrevista" />
-          </div>
-        </div>
-        <button type="submit" class="btn btn-gold" style="width:100%;padding:11px;margin-top:4px;">
-          Entrar al LEVEL-i CAMPUS →
-        </button>
-        <div id="gl-feedback" class="gate-feedback"></div>
-      </form>
 
-      <!-- TAB 2: CTA SOLICITAR ENTREVISTA CON DIRECCIÓN -->
-      <form id="form-gate-apply" style="display:none;" onsubmit="handleCampusInterview(event)">
-        <div class="grid-2" style="gap:10px;">
-          <div class="form-group">
-            <label class="form-label">Nombre y apellidos *</label>
-            <input type="text" id="ga-name" class="form-input" required placeholder="Tu nombre completo" />
+          <!-- Opción automática cuando Vendedor=Sociedad + Comprador=Sociedad + 2ª transmisión exenta -->
+          <div id="box-renuncia-iva" class="renuncia-box">
+            <label style="display:flex;align-items:flex-start;gap:8px;cursor:pointer;">
+              <input type="checkbox" id="calc-renuncia-iva" onchange="recalcularGastos()" style="margin-top:3px;width:15px;height:15px;accent-color:var(--emerald);flex-shrink:0;" />
+              <span>
+                <strong>Aplicar Renuncia a la Exención de IVA + Inversión del Sujeto Pasivo (Art. 20.Dos y 84.Uno.2º.e LIVA):</strong>
+                disponible entre sujetos pasivos de IVA con derecho a deducción. Sustituye el ITP por AJD incrementado y evita desembolso de caja por IVA en Notaría.
+              </span>
+            </label>
           </div>
-          <div class="form-group">
-            <label class="form-label">Teléfono / WhatsApp *</label>
-            <input type="tel" id="ga-tel" class="form-input" required placeholder="+34 600 000 000" />
-          </div>
-        </div>
-        <div class="grid-2" style="gap:10px;">
-          <div class="form-group">
-            <label class="form-label">Correo electrónico *</label>
-            <input type="email" id="ga-email" class="form-input" required placeholder="tu@correo.com" />
-          </div>
-          <div class="form-group">
-            <label class="form-label">Ciudad / Provincia *</label>
-            <input type="text" id="ga-city" class="form-input" required placeholder="Ej. Tarragona / Barcelona" />
-          </div>
-        </div>
-        <div class="form-group">
-          <label class="form-label">Perfil al que optas (entrevista previa con Dirección) *</label>
-          <select id="ga-role" class="form-select" required>
-            <option value="Advisor">Advisor (Comercialización y consultoría)</option>
-            <option value="Advisor de Zona">Advisor de Zona (Responsable territorial)</option>
-            <option value="Colaborador de 1.er Nivel">Colaborador de 1.er Nivel (Aprendizaje + Red)</option>
-          </select>
-        </div>
-        <button type="submit" id="btn-ga-submit" class="btn btn-emerald" style="width:100%;padding:11px;margin-top:4px;font-weight:700;">
-          Solicitar Entrevista para Acceso al Campus →
-        </button>
-        <div id="ga-feedback" class="gate-feedback"></div>
-      </form>
 
-      <div style="margin-top:16px;padding-top:12px;border-top:1px solid var(--border-subtle);display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;font-size:11px;color:var(--text-muted);">
-        <span>LEVEL PUNTO IMMO 24365 SLU</span>
-        <a href="https://app.level-i.com/entre-particulares/" style="color:var(--gold-bright);font-weight:600;">¿Buscas «Entre Particulares»? Ir aquí →</a>
-      </div>
-    </div>
-  </div>
-
-  <!-- =========================================================================
-       APP SHELL (DIFUMINADO Y BLOQUEADO HASTA AUTENTICACIÓN)
-       ========================================================================= -->
-  <div class="app-shell">
-    <!-- ==================== SIDEBAR ==================== -->
-    <aside id="sidebar" class="sidebar">
-      <div>
-        <div class="sidebar-brand">
-          <div class="brand-lockup" translate="no">
-            <div class="brand-mark">L·i</div>
-            <div>
-              <div class="brand-title">LEVEL-i <span>CAMPUS</span></div>
-              <div class="brand-sub">app.level-i.com/campus</div>
+          <div class="grid-2" style="gap:10px;">
+            <div class="form-group">
+              <label class="form-label" for="calc-precio">Precio de Compraventa (€)</label>
+              <input type="number" id="calc-precio" class="form-input" value="200000" step="5000" min="10000" oninput="recalcularGastos()" />
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="calc-ccaa">Comunidad Autónoma</label>
+              <select id="calc-ccaa" class="form-select" onchange="recalcularGastos()">
+                <option value="cat" selected>Cataluña (ITP 10% · AJD 1,5% / 2,5%)</option>
+                <option value="cv">Comunidad Valenciana (ITP 10% · AJD 1,5% / 2%)</option>
+                <option value="mad">Madrid (ITP 6% · AJD 0,75% / 1,5%)</option>
+                <option value="and">Andalucía (ITP 7% · AJD 1,2% / 2%)</option>
+                <option value="ara">Aragón (ITP 8% · AJD 1,5% / 2%)</option>
+                <option value="gal">Galicia (ITP 8% · AJD 1,5% / 2%)</option>
+                <option value="pv">País Vasco (ITP 4%–7% · AJD 0,5%)</option>
+                <option value="bal">Islas Baleares (ITP 8% · AJD 1,5% / 2%)</option>
+                <option value="can">Canarias · IGIC (ITP 6,5% · IGIC 7% · AJD 0,75%)</option>
+              </select>
             </div>
           </div>
-          <button class="menu-toggle" onclick="toggleSidebar(false)" aria-label="Cerrar menú">✕</button>
-        </div>
 
-        <nav class="sidebar-nav">
-          <div class="nav-group-label">Campus & Formación</div>
-          <button class="nav-item active" data-section="inicio" onclick="navigate('inicio')">
-            <span>◆</span><span>Panel Principal</span>
-          </button>
-          <button class="nav-item" data-section="biblioteca" onclick="navigate('biblioteca')">
-            <span>§</span><span>Biblioteca Viva</span>
-            <span class="nav-badge" id="badge-fichas">10</span>
-          </button>
-          <button class="nav-item" data-section="idiomas" onclick="navigate('idiomas')">
-            <span>◎</span><span>Idiomas · Fonética</span>
-            <span class="nav-badge">9</span>
-          </button>
-          <button class="nav-item" data-section="arena" onclick="navigate('arena')">
-            <span>✦</span><span>Arena de Tests</span>
-            <span class="nav-badge">±0,5</span>
-          </button>
-
-          <div class="nav-group-label">Comunidad & Expansión</div>
-          <button class="nav-item" data-section="mentores" onclick="navigate('mentores')">
-            <span>⬡</span><span>Mentores & Salas</span>
-            <span class="nav-badge">300€</span>
-          </button>
-          <button class="nav-item" data-section="gala" onclick="navigate('gala')">
-            <span>★</span><span>Gala Premios 2027</span>
-            <span class="nav-badge">5%</span>
-          </button>
-        </nav>
-      </div>
-
-      <div class="sidebar-footer">
-        <div class="season-pill">
-          <div class="season-pill-top">
-            <span>Progreso Biblioteca</span>
-            <span style="font-family:var(--font-mono);color:var(--gold-bright);" id="sidebar-progress-txt">0%</span>
-          </div>
-          <div class="progress-track">
-            <div class="progress-fill" id="sidebar-progress-bar" style="width:0%"></div>
-          </div>
-          <div style="display:flex;justify-content:space-between;margin-top:8px;font-size:10.5px;color:var(--text-muted);font-family:var(--font-mono);" translate="no">
-            <span>API 4.173 · AICAT 14200</span>
-            <span style="color:var(--emerald);">● 2027</span>
-          </div>
-        </div>
-      </div>
-    </aside>
-
-    <!-- ==================== MAIN COLUMN ==================== -->
-    <div class="main-col">
-      <!-- TOPBAR -->
-      <header class="topbar">
-        <div class="topbar-left">
-          <button class="menu-toggle" onclick="toggleSidebar(true)" aria-label="Abrir menú">☰</button>
-          <div class="global-search">
-            <span class="global-search-icon">⌕</span>
-            <input type="text" id="global-search-input" placeholder="Buscar ley, ITP, arras, extinción, idioma..." oninput="handleGlobalSearch(this.value)" />
+          <div class="form-group" style="margin-bottom:0;">
+            <label class="form-label" for="calc-reparto">Reparto Honorarios Mesa (2.490 € + IVA)</label>
+            <select id="calc-reparto" class="form-select" onchange="recalcularGastos()">
+              <option value="50" selected>50 % Comprador / 50 % Vendedor (1.245 € + IVA c/u)</option>
+              <option value="100c">100 % Comprador (2.490 € + IVA)</option>
+              <option value="100v">100 % Vendedor (2.490 € + IVA)</option>
+            </select>
           </div>
         </div>
 
-        <div class="topbar-right">
-          <a href="https://level.immo" target="_blank" rel="noopener" class="btn btn-outline btn-sm hide-md">
-            ← Volver a level.immo
-          </a>
-
-          <select id="global-lang-select" class="lang-select" onchange="handleLangChange(this.value)" aria-label="Idioma del campus" translate="no">
-            <option value="ES">ES</option>
-            <option value="CA">CA</option>
-            <option value="EN">EN</option>
-            <option value="FR">FR</option>
-            <option value="DE">DE</option>
-            <option value="NL">NL</option>
-            <option value="RU">RU</option>
-            <option value="ZH">ZH</option>
-            <option value="AR">AR</option>
-          </select>
-
-          <button class="profile-chip" onclick="openProfileModal()" title="Editar perfil o cerrar sesión">
-            <div class="avatar" id="topbar-avatar">JM</div>
-            <div class="profile-meta">
-              <div class="profile-name" id="topbar-name">Joan · Dirección</div>
-              <div class="profile-city" id="topbar-city">España · Advisor</div>
-            </div>
-          </button>
-        </div>
-      </header>
-
-      <!-- CONTENT -->
-      <main class="content">
-
-        <!-- =======================================================
-             1. PANEL PRINCIPAL (INICIO)
-             ======================================================= -->
-        <section id="sec-inicio" class="section active">
-          <div class="page-header">
-            <div>
-              <div class="page-kicker">CAMPUS DE FORMACIÓN Y RECICLAJE DE TALENTO · TEMPORADA INAUGURAL 2027</div>
-              <h1 class="page-title" id="welcome-title">Bienvenido, Joan</h1>
-              <p class="page-desc">
-                Terminal privada de formación ejecutiva, consulta legislativa autonómica, idiomas de trinchera, arena de evaluación y red nacional de mentores y colegas de Level-i.
-              </p>
-            </div>
-            <div style="display:flex;gap:8px;flex-wrap:wrap;">
-              <button class="btn btn-outline btn-sm" onclick="openProfileModal()">Editar perfil</button>
-              <button class="btn btn-outline btn-sm" style="color:var(--coral);" onclick="logoutCampus()">🔒 Cerrar sesión</button>
-            </div>
-          </div>
-
-          <!-- 4 KPIs Reales -->
-          <div class="grid-4" style="margin-bottom:20px;">
-            <div class="card">
-              <div class="kpi-label"><span>Fichas Dominadas</span><span class="tag tag-gold">Biblioteca</span></div>
-              <div class="kpi-value" id="kpi-fichas">0 / 10</div>
-              <div class="kpi-sub">Guardado automáticamente en tu dispositivo</div>
-            </div>
-            <div class="card">
-              <div class="kpi-label"><span>Mejor Nota en Test</span><span class="tag tag-neutral">+0,5 / -0,5</span></div>
-              <div class="kpi-value gold" id="kpi-best-score">— / 10,0</div>
-              <div class="kpi-sub">Suelo mínimo garantizado en 0,0</div>
-            </div>
-            <div class="card">
-              <div class="kpi-label"><span>Rol Acreditado</span><span class="tag tag-emerald">Activo</span></div>
-              <div class="kpi-value" style="font-size:18px;padding-top:6px;" id="kpi-rol-activo">Dirección</div>
-              <div class="kpi-sub">Acceso a aprendizaje y chat entre colegas</div>
-            </div>
-            <div class="card">
-              <div class="kpi-label"><span>Fondo 5% · Temp. 2027</span><span class="tag tag-neutral">Inaugural</span></div>
-              <div class="kpi-value gold">0,00 €</div>
-              <div class="kpi-sub">I Gala Level-i: 8–20 de diciembre de 2027</div>
-            </div>
-          </div>
-
-          <div class="grid-12">
-            <!-- Accesos Rápidos -->
-            <div class="card col-7">
-              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
-                <h2 style="font-size:15px;font-weight:700;color:#fff;">Accesos Directos del Campus</h2>
-                <span style="font-family:var(--font-mono);font-size:11px;color:var(--text-muted);">5 MÓDULOS ACTIVOS</span>
-              </div>
-              <div class="grid-2" style="gap:12px;">
-                <button class="card-elevated" style="text-align:left;transition:border-color .18s;" onclick="navigate('biblioteca')">
-                  <div style="font-family:var(--font-mono);font-size:11px;color:var(--gold);margin-bottom:4px;">01 · CONSULTA RÁPIDA</div>
-                  <div style="font-weight:700;color:#fff;margin-bottom:3px;">Biblioteca & Atlas CCAA</div>
-                  <div style="font-size:12px;color:var(--text-secondary);">Arras, extinción, donaciones, ITP/IAJD y cálculo mental.</div>
-                </button>
-                <button class="card-elevated" style="text-align:left;" onclick="navigate('arena')">
-                  <div style="font-family:var(--font-mono);font-size:11px;color:var(--gold);margin-bottom:4px;">02 · ENTRENAMIENTO</div>
-                  <div style="font-weight:700;color:#fff;margin-bottom:3px;">Arena de Tests (20 preg.)</div>
-                  <div style="font-size:12px;color:var(--text-secondary);">Banco aleatorio puntuable con revisión jurídica.</div>
-                </button>
-                <button class="card-elevated" style="text-align:left;" onclick="navigate('idiomas')">
-                  <div style="font-family:var(--font-mono);font-size:11px;color:var(--emerald);margin-bottom:4px;">03 · INTERNACIONAL</div>
-                  <div style="font-weight:700;color:#fff;margin-bottom:3px;">Idiomas · Fonética (9)</div>
-                  <div style="font-size:12px;color:var(--text-secondary);">Lectura fonética directa y audio real de hospitalidad.</div>
-                </button>
-                <button class="card-elevated" style="text-align:left;" onclick="navigate('mentores')">
-                  <div style="font-family:var(--font-mono);font-size:11px;color:var(--gold);margin-bottom:4px;">04 · RED NACIONAL</div>
-                  <div style="font-weight:700;color:#fff;margin-bottom:3px;">Mentores & Chat de Equipo</div>
-                  <div style="font-size:12px;color:var(--text-secondary);">Simulador 300 €/venta real y sala común entre colegas.</div>
-                </button>
-              </div>
-            </div>
-
-            <!-- Píldora de Motivación Diaria -->
-            <div class="card col-5" style="display:flex;flex-direction:column;justify-content:space-between;gap:16px;">
-              <div>
-                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
-                  <span class="tag tag-gold">Píldora de Alto Rendimiento</span>
-                  <button class="btn btn-outline btn-sm" onclick="nextMotivation()">Siguiente ↻</button>
-                </div>
-                <h3 id="mot-title" style="font-size:16px;font-weight:700;color:#fff;margin-bottom:8px;"></h3>
-                <p id="mot-body" style="font-size:13px;color:var(--text-secondary);line-height:1.6;"></p>
-              </div>
-              <div style="padding-top:12px;border-top:1px solid var(--border-subtle);display:flex;justify-content:space-between;align-items:center;font-size:11.5px;color:var(--text-muted);">
-                <span>ADN Level-i · Rigor y Criterio</span>
-                <button style="color:var(--gold-bright);font-weight:600;" onclick="navigate('gala')">Ver Gala 2027 →</button>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        <!-- =======================================================
-             2. BIBLIOTECA VIVA
-             ======================================================= -->
-        <section id="sec-biblioteca" class="section">
-          <div class="page-header">
-            <div>
-              <div class="page-kicker">Manual Vivo Multilingüe · Consulta en 10 Segundos</div>
-              <h1 class="page-title">Biblioteca Viva & Atlas CCAA</h1>
-              <p class="page-desc">Material leído, esquematizado y directo al grano para dominar operaciones complejas antes de sentarte ante un propietario o notario.</p>
-            </div>
-            <div style="display:flex;gap:8px;flex-wrap:wrap;">
-              <button class="btn btn-outline btn-sm" onclick="exportCampusJSON()">Exportar JSON</button>
-              <button class="btn btn-gold btn-sm" onclick="openAddFichaModal()">+ Añadir ficha rápida</button>
-            </div>
-          </div>
-
-          <div style="display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;margin-bottom:14px;">
-            <div class="pills-row" style="margin-bottom:0;" id="bib-filter-pills">
-              <button class="pill-btn active" onclick="setBibFilter('Todas', this)">Todas</button>
-              <button class="pill-btn" onclick="setBibFilter('Ingeniería Jurídica', this)">Ingeniería Jurídica</button>
-              <button class="pill-btn" onclick="setBibFilter('Fiscalidad & Cálculo Mental', this)">Fiscalidad & Cálculo Mental</button>
-              <button class="pill-btn" onclick="setBibFilter('Atlas CCAA', this)">Atlas CCAA</button>
-              <button class="pill-btn" onclick="setBibFilter('Motivación', this)">Motivación</button>
-            </div>
-            <input type="text" id="bib-search" class="form-input" style="max-width:280px;" placeholder="Filtrar fichas por palabra clave..." oninput="renderBiblioteca()" />
-          </div>
-
-          <div class="grid-12">
-            <div class="col-4" id="bib-list" style="max-height:680px;overflow-y:auto;padding-right:4px;"></div>
-            <div class="col-8 card reader-box" id="bib-reader"></div>
-          </div>
-        </section>
-
-        <!-- =======================================================
-             3. IDIOMAS · FONÉTICA DE TRINCHERA
-             ======================================================= -->
-        <section id="sec-idiomas" class="section">
-          <div class="page-header">
-            <div>
-              <div class="page-kicker">9 Idiomas de level.immo · Hospitalidad y Cierre</div>
-              <h1 class="page-title">Idiomas · Fonética de Trinchera</h1>
-              <p class="page-desc">Tarjetas con lectura fonética directa y audio real para recibir y ganarte la confianza de compradores internacionales desde el primer segundo.</p>
-            </div>
-          </div>
-
-          <div class="pills-row" id="phonetic-pills"></div>
-          <div class="grid-3" id="phonetic-grid"></div>
-        </section>
-
-        <!-- =======================================================
-             4. ARENA DE TESTS & RANKING
-             ======================================================= -->
-        <section id="sec-arena" class="section">
-          <div class="page-header">
-            <div>
-              <div class="page-kicker">Evaluación Rigurosa · Cero Respuestas a Voleo</div>
-              <h1 class="page-title">Arena de Tests & Ranking 2027</h1>
-              <p class="page-desc">
-                Regla oficial: Acierto <strong style="color:var(--emerald)">+0,5</strong> · Error <strong style="color:var(--coral)">-0,5</strong> · En blanco <strong>0,0</strong> · Suelo mínimo oficial <strong style="color:var(--gold-bright)">0,0</strong> (nunca se emiten notas negativas).
-              </p>
-            </div>
-            <div style="display:flex;gap:8px;flex-wrap:wrap;">
-              <button class="btn btn-outline btn-sm" onclick="startQuiz(10)">Práctica Rápida (10)</button>
-              <button class="btn btn-gold btn-sm" onclick="startQuiz(20)">Test Oficial (20 preg.)</button>
-            </div>
-          </div>
-
-          <div class="grid-12">
-            <div class="col-8 card" id="quiz-stage"></div>
-            <div class="col-4 card">
-              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
-                <h2 style="font-size:15px;font-weight:700;color:#fff;">Ranking Temporada 2027</h2>
-                <button class="btn btn-outline btn-sm" onclick="openManualRankModal()">+ Registrar marca</button>
-              </div>
-              <p style="font-size:12px;color:var(--text-muted);margin-bottom:12px;">
-                Marcas reales registradas en este dispositivo (Temporada Inaugural).
-              </p>
-              <div id="ranking-list"></div>
-            </div>
-          </div>
-        </section>
-
-        <!-- =======================================================
-             5. CLUB DE MENTORES & SALAS DE EQUIPO
-             ======================================================= -->
-        <section id="sec-mentores" class="section">
-          <div class="page-header">
-            <div>
-              <div class="page-kicker">Expansión Nacional Orgánica · 100% Basado en Ventas Reales</div>
-              <h1 class="page-title">Club de Mentores & Salas de Equipo</h1>
-              <p class="page-desc">
-                Forma y acompaña a Advisors en cualquier provincia de España. Recibe <strong>300 € por cada operación completa cerrada</strong> por tus mentorados (cero comisiones por matrículas; retribución vinculada exclusivamente a ventas inmobiliarias reales).
-              </p>
-            </div>
-          </div>
-
-          <div class="grid-12">
-            <!-- Simulador -->
-            <div class="col-5 card">
-              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
-                <h2 style="font-size:15px;font-weight:700;color:#fff;">Simulador de Mentoría</h2>
-                <span class="tag tag-gold">300 € / venta real</span>
-              </div>
-
-              <div class="form-group" style="margin-bottom:18px;">
-                <div style="display:flex;justify-content:space-between;font-size:12.5px;margin-bottom:8px;">
-                  <span style="color:var(--text-secondary);">Advisors mentorados en España</span>
-                  <strong style="font-family:var(--font-mono);color:var(--gold-bright);" id="sim-adv-label">10 Advisors</strong>
-                </div>
-                <input type="range" id="sim-adv" min="1" max="30" value="10" oninput="updateMentorSim()" />
-              </div>
-
-              <div class="form-group" style="margin-bottom:20px;">
-                <div style="display:flex;justify-content:space-between;font-size:12.5px;margin-bottom:8px;">
-                  <span style="color:var(--text-secondary);">Ventas medias / mes por Advisor</span>
-                  <strong style="font-family:var(--font-mono);color:var(--gold-bright);" id="sim-sales-label">1,5 ventas/mes</strong>
-                </div>
-                <input type="range" id="sim-sales" min="0.5" max="4" step="0.5" value="1.5" oninput="updateMentorSim()" />
-              </div>
-
-              <div class="grid-2" style="gap:12px;">
-                <div class="card-elevated" style="border-color:var(--gold-border);">
-                  <div style="font-size:11px;color:var(--text-muted);">Proyección Mensual Bruta</div>
-                  <div style="font-family:var(--font-mono);font-size:22px;font-weight:800;color:var(--gold-bright);margin-top:4px;" id="sim-monthly">4.500 €</div>
-                  <div style="font-size:11px;color:var(--text-secondary);margin-top:2px;" id="sim-ops">15 operaciones × 300 €</div>
-                </div>
-                <div class="card-elevated">
-                  <div style="font-size:11px;color:var(--text-muted);">Proyección Anual Bruta</div>
-                  <div style="font-family:var(--font-mono);font-size:22px;font-weight:800;color:var(--emerald);margin-top:4px;" id="sim-yearly">54.000 €</div>
-                  <div style="font-size:11px;color:var(--text-secondary);margin-top:2px;">Adicional a tus ventas</div>
-                </div>
-              </div>
-
-              <div class="alert-box" style="margin-top:16px;">
-                <strong>Blindaje ético y legal:</strong> Para habilitar tu sala de mentoría se requiere mantener nota media ≥ 7,0 en la Arena de Tests y acompañamiento real a tu equipo.
-              </div>
-            </div>
-
-            <!-- Chat Común + Pantalla Completa + Filtro Anti-Teléfonos -->
-            <div class="col-7 card" id="chat-card-wrap" style="display:flex;flex-direction:column;gap:12px;">
-              <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;">
-                <div>
-                  <h2 style="font-size:15px;font-weight:700;color:#fff;">Salas de Colegas · Campus</h2>
-                  <div style="font-size:11px;color:var(--text-muted);">Chat común activo · Salas por zona próximamente según crecimiento de la red</div>
-                </div>
-                <button type="button" class="btn btn-outline btn-sm" onclick="toggleChatFullscreen()">⛶ Pantalla completa</button>
-              </div>
-
-              <div class="pills-row" style="margin-bottom:0;" id="chat-channels">
-                <button class="pill-btn active" onclick="switchChannel('#General España', this)">#General España (Común)</button>
-                <button class="pill-btn" onclick="switchChannel('#Dudas Jurídicas y Notaría', this)">#Dudas Jurídicas y Notaría</button>
-                <button class="pill-btn" onclick="switchChannel('#Eventos y Encuentros', this)">#Eventos y Encuentros</button>
-              </div>
-
-              <div style="background:rgba(212,175,55,0.08);border:1px solid var(--gold-border);border-radius:9px;padding:8px 11px;font-size:11px;color:var(--text-secondary);">
-                🛡️ <strong style="color:var(--gold-bright);">Norma de sala entre colegas:</strong> Espacio para sumar, resolver dudas técnicas y organizar eventos. <strong>Bloqueo automático</strong> de teléfonos (en cifras o escritos en cualquier idioma), correos y enlaces externos.
-              </div>
-
-              <div id="chat-messages" class="chat-box"></div>
-              <div id="chat-filter-alert" class="chat-filter-alert"></div>
-
-              <form onsubmit="sendChat(event)" style="display:flex;gap:8px;">
-                <input type="text" id="chat-input" class="form-input" autocomplete="off" placeholder="Escribe un mensaje en la sala seleccionada..." />
-                <button type="submit" class="btn btn-gold">Enviar</button>
-              </form>
-            </div>
-          </div>
-        </section>
-
-        <!-- =======================================================
-             6. GALA PREMIOS LEVEL-i 2027 (SOBRIA Y TRANSPARENTE)
-             ======================================================= -->
-        <section id="sec-gala" class="section">
-          <div class="page-header">
-            <div>
-              <div class="page-kicker">Temporada Inaugural · Transparencia Total</div>
-              <h1 class="page-title">I Gala Premios Level-i · Diciembre 2027</h1>
-              <p class="page-desc">
-                Un encuentro presencial anual para reconocer el rigor, la velocidad y la excelencia ante el consumidor. El fondo del 5% se construye juntos desde cero durante toda la temporada 2027.
-              </p>
-            </div>
-          </div>
-
-          <div class="grid-3" style="margin-bottom:20px;">
-            <div class="card">
-              <div class="kpi-label"><span>Fondo del 5% Acumulado</span><span class="tag tag-neutral">Inicio Temp.</span></div>
-              <div class="kpi-value gold">0,00 €</div>
-              <div class="kpi-sub">Se actualiza con las operaciones cerradas en 2027</div>
-            </div>
-            <div class="card">
-              <div class="kpi-label"><span>Ventana I Gala Presencial</span><span class="tag tag-gold">2027</span></div>
-              <div class="kpi-value" style="font-size:21px;padding-top:4px;">8–20 Dic 2027</div>
-              <div class="kpi-sub">Cena oficial, entrega de premios y encuentro de equipos</div>
-            </div>
-            <div class="card">
-              <div class="kpi-label"><span>Cuenta Atrás al 8 Dic 2027</span><span class="tag tag-emerald">En curso</span></div>
-              <div class="kpi-value" id="gala-days-left">— días</div>
-              <div class="kpi-sub">Cierre de temporada y auditoría: 30 nov 2027</div>
-            </div>
-          </div>
+        <!-- RESULTADOS -->
+        <div class="col-7">
+          <div id="fiscal-diagnostico" class="fiscal-banner"></div>
 
           <div class="grid-2">
-            <div class="card">
-              <h2 style="font-size:15px;font-weight:700;color:#fff;margin-bottom:12px;">Índice de Excelencia (Fórmula del Fondo 5%)</h2>
-              <div class="table-wrap">
-                <table>
-                  <thead>
-                    <tr>
-                      <th>Métrica Evaluada</th>
-                      <th>Peso</th>
-                      <th>Criterio Objetivo</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    <tr>
-                      <td><strong>Valoración del Consumidor</strong></td>
-                      <td><span class="tag tag-gold">55%</span></td>
-                      <td style="color:var(--text-secondary);">Encuesta verificada a comprador y vendedor tras escritura.</td>
-                    </tr>
-                    <tr>
-                      <td><strong>Velocidad de Respuesta</strong></td>
-                      <td><span class="tag tag-neutral">25%</span></td>
-                      <td style="color:var(--text-secondary);">Tiempo medio de atención en expedientes y consultas.</td>
-                    </tr>
-                    <tr>
-                      <td><strong>Agilidad hasta Arras Notariales</strong></td>
-                      <td><span class="tag tag-emerald">20%</span></td>
-                      <td style="color:var(--text-secondary);">Días desde apertura documental hasta firma ante notario sin incidencias.</td>
-                    </tr>
-                  </tbody>
-                </table>
+            <!-- RESUMEN COMPRADOR -->
+            <div class="card-elevated" style="border-color:rgba(16,185,129,0.35);">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+                <span style="font-family:var(--font-mono);font-size:10.5px;color:var(--emerald);text-transform:uppercase;">Resumen Comprador</span>
+                <span id="c-tag-pj" class="tag tag-neutral">Persona Física</span>
+              </div>
+              <div style="display:flex;flex-direction:column;gap:6px;font-size:12.5px;">
+                <div style="display:flex;justify-content:space-between;"><span style="color:var(--text-secondary);">Precio base inmueble:</span><strong id="c-precio">---</strong></div>
+                <div style="display:flex;justify-content:space-between;"><span id="c-imp1-lbl" style="color:var(--text-secondary);">Impuesto principal:</span><strong id="c-imp1">---</strong></div>
+                <div id="c-imp2-row" style="display:none;justify-content:space-between;"><span id="c-imp2-lbl" style="color:var(--text-secondary);">AJD escritura:</span><strong id="c-imp2">---</strong></div>
+                <div style="display:flex;justify-content:space-between;"><span style="color:var(--text-secondary);">Notaría + Registro + Gestoría (~1,2%):</span><strong id="c-notaria">---</strong></div>
+                <div style="display:flex;justify-content:space-between;"><span style="color:var(--text-secondary);">Honorarios Level (<span id="c-hon-iva-note">IVA incl.</span>):</span><strong id="c-hon" style="color:var(--gold-bright);">---</strong></div>
+                <div style="display:flex;justify-content:space-between;border-top:1px solid var(--border-subtle);padding-top:8px;margin-top:4px;font-size:14px;">
+                  <strong>Desembolso Caja Est.:</strong><strong id="c-total" style="color:var(--emerald);font-family:var(--font-mono);">---</strong>
+                </div>
+                <div id="c-nota-fiscal" style="font-size:10.5px;color:var(--text-muted);margin-top:4px;"></div>
               </div>
             </div>
 
-            <div class="card">
-              <h2 style="font-size:15px;font-weight:700;color:#fff;margin-bottom:12px;">5 Categorías Oficiales · Premios Level-i 2027</h2>
-              <div style="display:flex;flex-direction:column;gap:9px;">
-                <div class="card-elevated" style="padding:11px 14px;"><strong>1. Voz del Consumidor</strong> · <span style="color:var(--text-secondary);font-size:12.5px;">Mejor valoración media verificada del año.</span></div>
-                <div class="card-elevated" style="padding:11px 14px;"><strong>2. Cronómetro Level-i</strong> · <span style="color:var(--text-secondary);font-size:12.5px;">Mayor agilidad en respuesta y cierre de arras notariales.</span></div>
-                <div class="card-elevated" style="padding:11px 14px;"><strong>3. Gran Mentor de España</strong> · <span style="color:var(--text-secondary);font-size:12.5px;">Liderazgo y acompañamiento efectivo de equipos distribuidos.</span></div>
-                <div class="card-elevated" style="padding:11px 14px;"><strong>4. Catedrático del Campus</strong> · <span style="color:var(--text-secondary);font-size:12.5px;">Mejor promedio anual en la Arena de Tests (+0,5 / -0,5).</span></div>
-                <div class="card-elevated" style="padding:11px 14px;"><strong>5. Revelación 2027</strong> · <span style="color:var(--text-secondary);font-size:12.5px;">Mejor trayectoria de un Advisor incorporado en la temporada inaugural.</span></div>
+            <!-- RESUMEN VENDEDOR -->
+            <div class="card-elevated" style="border-color:var(--gold-border);">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+                <span style="font-family:var(--font-mono);font-size:10.5px;color:var(--gold-bright);text-transform:uppercase;">Resumen Vendedor</span>
+                <span id="v-tag-pj" class="tag tag-neutral">Persona Física</span>
+              </div>
+              <div style="display:flex;flex-direction:column;gap:6px;font-size:12.5px;">
+                <div style="display:flex;justify-content:space-between;"><span style="color:var(--text-secondary);">Precio base de venta:</span><strong id="v-precio">---</strong></div>
+                <div id="v-ret-row" style="display:none;justify-content:space-between;"><span style="color:#fca5a5;">Retención No Residente (3% Mod. 211):</span><strong id="v-ret" style="color:#fca5a5;">---</strong></div>
+                <div style="display:flex;justify-content:space-between;"><span style="color:var(--text-secondary);">Honorarios Level (<span id="v-hon-iva-note">IVA incl.</span>):</span><strong id="v-hon" style="color:var(--gold-bright);">---</strong></div>
+                <div style="display:flex;justify-content:space-between;"><span style="color:var(--text-secondary);">Nota Simple previa (oblig.):</span><strong>30 €</strong></div>
+                <div style="display:flex;justify-content:space-between;border-top:1px solid var(--border-subtle);padding-top:8px;margin-top:4px;font-size:14px;">
+                  <strong>Neto antes de impuestos*:</strong><strong id="v-neto" style="color:var(--gold-bright);font-family:var(--font-mono);">---</strong>
+                </div>
+                <div id="v-nota-fiscal" style="font-size:10.5px;color:var(--text-muted);margin-top:4px;"></div>
               </div>
             </div>
           </div>
-        </section>
+        </div>
+      </div>
+    </section>
 
-      </main>
-    </div>
-  </div>
+  </main>
 
-  <!-- ==================== MODALS ==================== -->
-  <!-- Profile Modal -->
-  <div id="modal-profile" class="modal-backdrop" onclick="if(event.target===this) closeModal('modal-profile')">
+  <footer class="footer" translate="no">
+    <strong>LEVEL PUNTO IMMO 24365 SLU</strong> · NIF B-26745430 · API n.º 4.173 · AICAT 14200 · Travessera de Gràcia, 56, 3-1a, 08006 Barcelona ·
+    <a href="mailto:level@level.immo" style="color:var(--emerald);">level@level.immo</a>
+  </footer>
+
+  <!-- MODAL NUEVO EXPEDIENTE + PERSONALIDAD JURÍDICA + ENVÍO A MAKE -->
+  <div id="modal-exp" class="modal-backdrop" onclick="if(event.target===this) closeModal('modal-exp')">
     <div class="modal-card">
-      <h3 style="font-size:17px;font-weight:700;color:#fff;margin-bottom:14px;">Perfil del Profesional</h3>
-      <form onsubmit="saveProfile(event)">
-        <div class="form-group">
-          <label class="form-label">Nombre y Rol</label>
-          <input type="text" id="prof-name" class="form-input" required placeholder="Ej. Joan · Dirección / Advisor" />
-        </div>
-        <div class="form-group">
-          <label class="form-label">Ciudad / Zona</label>
-          <input type="text" id="prof-city" class="form-input" required placeholder="Ej. Barcelona / La Ràpita" />
-        </div>
-        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:16px;flex-wrap:wrap;">
-          <button type="button" class="btn btn-outline btn-sm" style="color:var(--coral);" onclick="closeModal('modal-profile'); logoutCampus();">🔒 Cerrar sesión</button>
-          <div style="display:flex;gap:8px;">
-            <button type="button" class="btn btn-outline btn-sm" onclick="closeModal('modal-profile')">Cancelar</button>
-            <button type="submit" class="btn btn-gold btn-sm">Guardar perfil</button>
-          </div>
-        </div>
-      </form>
-    </div>
-  </div>
-
-  <!-- Add Ficha Modal -->
-  <div id="modal-ficha" class="modal-backdrop" onclick="if(event.target===this) closeModal('modal-ficha')">
-    <div class="modal-card">
-      <h3 style="font-size:17px;font-weight:700;color:#fff;margin-bottom:14px;">Añadir Ficha Rápida (Borrador Local)</h3>
-      <form onsubmit="saveNewFicha(event)">
+      <h3 style="font-size:17px;font-weight:800;color:#fff;margin-bottom:4px;">Abrir Expediente · Entre Particulares (2.490 € + IVA)</h3>
+      <p style="font-size:12px;color:var(--text-secondary);margin-bottom:14px;">Indica la personalidad jurídica de vendedor y comprador y el tipo de inmueble para encajar la fiscalidad (IVA / ITP / AJD) y la documentación necesaria desde el primer día.</p>
+      <form onsubmit="saveNewExp(event)">
         <div class="grid-2" style="gap:10px;">
           <div class="form-group">
-            <label class="form-label">Código</label>
-            <input type="text" id="nf-code" class="form-input" required placeholder="Ej. JUR-06" />
+            <label class="form-label">Referencia *</label>
+            <input type="text" id="ex-ref" class="form-input" required placeholder="EP-2027-001" />
           </div>
           <div class="form-group">
-            <label class="form-label">Categoría</label>
-            <select id="nf-cat" class="form-select">
-              <option>Ingeniería Jurídica</option>
-              <option>Fiscalidad & Cálculo Mental</option>
-              <option>Atlas CCAA</option>
-              <option>Motivación</option>
+            <label class="form-label">Precio compraventa (€) *</label>
+            <input type="text" id="ex-price" class="form-input" required placeholder="200.000 €" />
+          </div>
+        </div>
+
+        <div class="grid-2" style="gap:10px;">
+          <div class="form-group">
+            <label class="form-label">Personalidad del Vendedor *</label>
+            <select id="ex-seller-pj" class="form-select" required>
+              <option value="Persona Física (Residente)">Persona Física (Residente)</option>
+              <option value="No Residente (Ret. 3% Mod. 211)">No Residente (Ret. 3% Mod. 211)</option>
+              <option value="Sociedad / Empresa (Sujeto Pasivo IVA)">Sociedad / Empresa (Sujeto Pasivo IVA)</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Personalidad del Comprador *</label>
+            <select id="ex-buyer-pj" class="form-select" required>
+              <option value="Pendiente de comprador">Pendiente de comprador</option>
+              <option value="Persona Física (Particular)">Persona Física (Particular)</option>
+              <option value="Sociedad / Empresa (Sujeto Pasivo IVA)">Sociedad / Empresa (Sujeto Pasivo IVA)</option>
             </select>
           </div>
         </div>
-        <div class="form-group">
-          <label class="form-label">Título</label>
-          <input type="text" id="nf-title" class="form-input" required placeholder="Título ejecutivo de la ficha" />
-        </div>
-        <div class="form-group">
-          <label class="form-label">Resumen ejecutivo</label>
-          <textarea id="nf-summary" class="form-textarea" rows="2" required placeholder="Qué resuelve esta ficha en 2 líneas..."></textarea>
-        </div>
-        <div class="form-group">
-          <label class="form-label">Puntos clave (uno por línea)</label>
-          <textarea id="nf-points" class="form-textarea" rows="3" required placeholder="Punto 1&#10;Punto 2&#10;Punto 3"></textarea>
-        </div>
-        <div class="form-group">
-          <label class="form-label">Alerta de riesgo / Clave Level-i</label>
-          <input type="text" id="nf-alert" class="form-input" placeholder="Ej. Revisar siempre nota simple antes de firmar..." />
-        </div>
-        <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:16px;">
-          <button type="button" class="btn btn-outline btn-sm" onclick="closeModal('modal-ficha')">Cancelar</button>
-          <button type="submit" class="btn btn-gold btn-sm">Guardar ficha</button>
-        </div>
-      </form>
-    </div>
-  </div>
 
-  <!-- Manual Rank Modal -->
-  <div id="modal-rank" class="modal-backdrop" onclick="if(event.target===this) closeModal('modal-rank')">
-    <div class="modal-card">
-      <h3 style="font-size:17px;font-weight:700;color:#fff;margin-bottom:14px;">Registrar Marca Real en Ranking 2027</h3>
-      <form onsubmit="saveManualRank(event)">
-        <div class="form-group">
-          <label class="form-label">Advisor y Ciudad</label>
-          <input type="text" id="rk-name" class="form-input" required placeholder="Ej. Carlos M. (Barcelona)" />
+        <div class="grid-2" style="gap:10px;">
+          <div class="form-group">
+            <label class="form-label">Tipo de Inmueble / Transmisión *</label>
+            <select id="ex-tipo-inm" class="form-select" required>
+              <option value="Vivienda 2.ª mano">Vivienda · 2.ª mano</option>
+              <option value="Vivienda Obra Nueva (1.ª trans.)">Vivienda · Obra nueva (1.ª transmisión)</option>
+              <option value="Local / Oficina / Nave (2.ª mano)">Local / Oficina / Nave (2.ª mano)</option>
+              <option value="Local / Oficina / Nave (1.ª trans.)">Local / Oficina / Nave (1.ª transmisión)</option>
+              <option value="Suelo urbano / Solar">Suelo urbano / Solar edificable</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Ciudad / Municipio *</label>
+            <input type="text" id="ex-city" class="form-input" required placeholder="Barcelona / La Ràpita" />
+          </div>
         </div>
+
         <div class="form-group">
-          <label class="form-label">Nota Oficial (0,0 a 10,0)</label>
-          <input type="number" id="rk-score" class="form-input" step="0.5" min="0" max="10" required placeholder="8.5" />
+          <label class="form-label">Inmueble / Dirección *</label>
+          <input type="text" id="ex-prop" class="form-input" required placeholder="Piso 3 hab. C/ Mayor 10" />
         </div>
+
+        <div class="grid-2" style="gap:10px;">
+          <div class="form-group">
+            <label class="form-label">Vendedor (Nombre/Razón Social y Tel.) *</label>
+            <input type="text" id="ex-seller" class="form-input" required placeholder="Nombre o Sociedad + Tel." />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Comprador (o «Pendiente de comprador»)</label>
+            <input type="text" id="ex-buyer" class="form-input" placeholder="Nombre/Sociedad o Pendiente" />
+          </div>
+        </div>
+
+        <div class="grid-2" style="gap:10px;">
+          <div class="form-group">
+            <label class="form-label">Correo de contacto para Hoja de Encargo *</label>
+            <input type="email" id="ex-email" class="form-input" required placeholder="contacto@correo.com" />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Modalidad Arras / Notaría prevista</label>
+            <input type="text" id="ex-notary" class="form-input" placeholder="Notariales o Telemáticas · Por asignar" value="Notariales / Telemáticas (por confirmar)" />
+          </div>
+        </div>
+
         <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:16px;">
-          <button type="button" class="btn btn-outline btn-sm" onclick="closeModal('modal-rank')">Cancelar</button>
-          <button type="submit" class="btn btn-gold btn-sm">Añadir al Ranking</button>
+          <button type="button" class="btn btn-outline btn-sm" onclick="closeModal('modal-exp')">Cancelar</button>
+          <button type="submit" class="btn btn-gold btn-sm">Crear y Registrar Expediente →</button>
         </div>
       </form>
     </div>
   </div>
 
   <script>
-    const CAMPUS_CONFIG = {
+    const EP_CONFIG = {
       WEBHOOK_MASTER: "https://hook.eu1.make.com/loy5kvv4qmnvo748fmxo2qvt48mbf986",
-      WEBHOOK_CHATS: "", // Conectar aquí el escenario único de tabla CHATS
-      WEBHOOK_AUTH: "",  // Conectar aquí validación contra CONTACTOS LEVEL-i (por roles)
-      CLAVES_VALIDAS_DEMO: ["4173", "LEVEL2027", "CAMPUS2027"]
-    };
-
-    window.LEVEL_CAMPUS_DATA = {
-      motivations: [
-        {
-          title: "Criterio técnico frente a improvisación",
-          body: "El 90% del sector compite bajando honorarios porque no domina ni la fiscalidad ni las operaciones especiales. Un Advisor Level-i defiende su valor resolviendo en mesa lo que otros tardan una semana en consultar."
-        },
-        {
-          title: "La velocidad genera confianza",
-          body: "Responder en minutos con datos catastrales y claridad jurídica desactiva la desconfianza del propietario antes de que aparezca la primera objeción."
-        },
-        {
-          title: "Construye equipo, no solo operaciones aisladas",
-          body: "Ayudar a otro Advisor en Zaragoza, Madrid o Extremadura a cerrar sus arras notariales multiplica el alcance de la marca y crea ingresos recurrentes basados en ventas reales."
-        }
+      TARIFA_BASE: 2490,
+      IVA: 0.21,
+      PHASES: [
+        "1. Checking Documental Previo (Nota Simple, Escritura, IBI, CEE, Cédula, Comunidad, DNI/CIF y Poderes si hay Sociedad)",
+        "2. Encaje Fiscal (IVA / ITP / AJD / ISP), Acuerdo con Comprador y Hoja de Encargo",
+        "3. Redacción y Firma de Arras (Notariales o Telemáticas certificadas)",
+        "4. Acompañamiento a Firma de Escritura Pública en Notaría",
+        "5. Post-Venta Integral (cambio de recibos de suministros, plusvalía y comunicación a Comunidad)"
       ],
-
-      fichas: [
-        {
-          id: "jur-arras",
-          code: "JUR-01",
-          category: "Ingeniería Jurídica",
-          title: "El Triángulo de las Arras (Art. 1454 CC)",
-          summary: "Diferencia exacta entre arras penitenciales, confirmatorias y penales para no dejar indefenso ni al comprador ni al vendedor.",
-          points: [
-            "<strong>Arras Penitenciales (Art. 1454 CC):</strong> Únicas que permiten desistir libremente (comprador pierde señal o vendedor devuelve el doble). Es <strong>obligatorio citar expresamente el Art. 1454 CC</strong>; si no, los tribunales presumen confirmatorias.",
-            "<strong>Arras Confirmatorias:</strong> Simple anticipo del precio. No permiten echarse atrás unilateralmente; la parte cumplidora puede exigir cumplimiento forzoso o resolución + daños.",
-            "<strong>Arras Penales:</strong> Fijan una indemnización tasada en caso de incumplimiento, pero no facultan para desistir libremente."
-          ],
-          alert: "Estándar Level-i: En nuestro servicio Entre Particulares (app.level-i.com/entre-particulares) las arras son SIEMPRE NOTARIALES para blindar identidad, titularidad, cargas al instante y fecha fehaciente."
-        },
-        {
-          id: "jur-condicion",
-          code: "JUR-02",
-          category: "Ingeniería Jurídica",
-          title: "Condición Resolutoria Expresa vs. Condición Suspensiva",
-          summary: "Cómo desbloquear compraventas con precio aplazado sin banco o proteger a compradores pendientes de hipoteca/licencia.",
-          points: [
-            "<strong>Condición Resolutoria Expresa (Art. 1504 CC):</strong> Se inscribe en el Registro de la Propiedad. El comprador adquiere ya el dominio con pago aplazado; si impaga, el vendedor recupera la propiedad automáticamente tras requerimiento notarial.",
-            "<strong>Condición Suspensiva:</strong> El contrato queda en suspenso hasta que ocurre un hecho futuro (ej. concesión de hipoteca o licencia urbanística). Si no se cumple en plazo, se devuelven cantidades sin penalización."
-          ],
-          alert: "Redacta siempre plazo máximo exacto y prueba documental exigida (ej. dos denegaciones bancarias por escrito) para evitar litigios en la condición suspensiva."
-        },
-        {
-          id: "jur-condominio",
-          code: "JUR-03",
-          category: "Ingeniería Jurídica",
-          title: "Extinción de Condominio (Ahorro ITP vs. IAJD)",
-          summary: "La figura fiscal estrella en divorcios y herencias cuando un copropietario se queda el 100% del inmueble.",
-          points: [
-            "<strong>Compraventa normal del 50%:</strong> Tributa por ITP (del 6% al 10% según CCAA). En un piso de 300.000 € (mitad 150.000 €) al 10% supone <strong>15.000 €</strong>.",
-            "<strong>Extinción de Condominio:</strong> Tributa por IAJD (0,5% a 1,5% según CCAA). Sobre 150.000 € al 1,5% son <strong>2.250 €</strong> (ahorro directo de 12.750 €).",
-            "<strong>Plusvalía municipal (IIVTNU):</strong> No sujeta en extinción de condominio por indivisibilidad del bien."
-          ],
-          alert: "Vigila los excesos de adjudicación no compensados en metálico y comprueba si existe hipoteca (el banco debe autorizar la novación para liberar al saliente)."
-        },
-        {
-          id: "jur-donaciones",
-          code: "JUR-04",
-          category: "Ingeniería Jurídica",
-          title: "Donaciones vs. Sucesiones (Trampa del IRPF)",
-          summary: "Por qué donar un inmueble en vida puede salir mucho más caro que heredar, incluso en comunidades con bonificación del 99%.",
-          points: [
-            "<strong>La trampa oculta de la Donación:</strong> Aunque el hijo apenas pague Impuesto de Donaciones, <strong>el donante (padre/madre) tributa en su IRPF</strong> por la ganancia patrimonial como si hubiera vendido la casa.",
-            "<strong>Sucesiones («Plusvalía del muerto»):</strong> En la herencia NO existe ganancia patrimonial en el IRPF del fallecido; los herederos actualizan el valor de adquisición a fecha de fallecimiento.",
-            "<strong>Excepción clave en Donación:</strong> Si el donante es mayor de 65 años y dona su <strong>vivienda habitual</strong>, sí está exento de IRPF."
-          ],
-          alert: "Antes de aconsejar una donación en vida, calcula siempre el IRPF del donante (tramos 19%–30%) sobre la diferencia entre valor de compra histórico y valor de referencia actual."
-        },
-        {
-          id: "jur-prestamos",
-          code: "JUR-05",
-          category: "Ingeniería Jurídica",
-          title: "Préstamos Privados entre Familiares (0% Impuestos)",
-          summary: "Cómo estructurar dinero de padres a hijos para la entrada de una vivienda sin que Hacienda lo reclasifique como donación encubierta.",
-          points: [
-            "<strong>1. Contrato privado escrito:</strong> Identidad de partes, importe exacto, tipo de interés (puede ser 0%) y calendario real de devolución.",
-            "<strong>2. Transferencia bancaria trazable:</strong> Nunca en efectivo. Concepto claro: «Préstamo familiar según contrato de fecha...».",
-            "<strong>3. Presentación Modelo 600 (Exento, 0 €):</strong> Obligatorio presentarlo en la oficina liquidadora autonómica en los 30 días hábiles siguientes."
-          ],
-          alert: "Guardar justificantes de las transferencias periódicas de devolución es esencial: si nunca se devuelve ni un euro, Hacienda puede liquidar donación + sanción."
-        },
-        {
-          id: "fin-mental",
-          code: "FIN-01",
-          category: "Fiscalidad & Cálculo Mental",
-          title: "Reglas de Cálculo Mental Hipotecario en Mesa",
-          summary: "Números rápidos para responder al instante en el salón del cliente sin sacar Excel.",
-          points: [
-            "<strong>Regla de los 100.000 € (al 3%–3,5% TIN):</strong> Cuota aproximada de <strong>425–450 €/mes a 30 años</strong> o <strong>475–500 €/mes a 25 años</strong>.",
-            "<strong>Regla del 30% de ahorro propio:</strong> El comprador necesita ~20% no financiado + ~10% de impuestos/notaría. Con 60.000 € ahorrados, su techo realista es <strong>200.000 €</strong>.",
-            "<strong>Techo de endeudamiento bancario:</strong> La cuota hipotecaria no debe superar el <strong>30%–35%</strong> de los ingresos netos mensuales de la unidad familiar."
-          ],
-          alert: "Para inversores: descuenta siempre IBI, comunidad, seguros, mantenimiento y 1 mes de vacancia para pasar de rentabilidad bruta a rentabilidad neta real."
-        },
-        {
-          id: "fin-mapa",
-          code: "FIN-02",
-          category: "Fiscalidad & Cálculo Mental",
-          title: "Mapa Fiscal Comparativo España (ITP e IAJD)",
-          summary: "Referencia rápida de tipos generales y reducidos en las principales comunidades autónomas.",
-          table: {
-            headers: ["CCAA", "ITP General", "ITP Reducido (Jóvenes/Hab.)", "IAJD General"],
-            rows: [
-              ["Cataluña", "10% (11% >1M €)", "5% (≤32 años / fam. num.)", "1,5%"],
-              ["C. Valenciana", "10% (11% >1M €)", "6% (≤35 años) / 4% VPO", "1,5%"],
-              ["Madrid", "6%", "4% (fam. numerosa)", "0,75%"],
-              ["Andalucía", "7%", "3,5% (≤35 años ≤150k €)", "1,2%"],
-              ["País Vasco", "4% (hab.) / 7% resto", "2,5% (≤120 m² / fam. num.)", "0,5%"],
-              ["Galicia", "8% (hab.) / 9% resto", "3% (≤36 años / fam. num.)", "1,5%"]
-            ]
-          },
-          alert: "En Obra Nueva residencial en toda España (salvo Canarias IGIC): 10% IVA + IAJD autonómico. Comprueba siempre el Valor de Referencia de Catastro (base mínima de ITP)."
-        },
-        {
-          id: "ccaa-cat",
-          code: "CCAA-01",
-          category: "Atlas CCAA",
-          title: "Atlas CCAA · Cataluña",
-          summary: "Requisitos obligatorios para operar legalmente y cerrar compraventas o alquileres en Cataluña.",
-          points: [
-            "<strong>Registro AICAT Obligatorio:</strong> Decreto 12/2010. Número visible en toda publicidad y contratos (Level-i: AICAT 14200).",
-            "<strong>Cédula de Habitabilidad:</strong> Obligatoria para transmitir viviendas (salvo exoneración expresa con compromiso de rehabilitación).",
-            "<strong>Zonas Tensionadas de Alquiler:</strong> Contención de rentas activa según índice oficial y condición de gran tenedor.",
-            "<strong>Fiscalidad:</strong> ITP 10% (11% >1M €), IAJD 1,5%. Bonificación progresiva en Sucesiones."
-          ],
-          alert: "Revisa siempre si la finca tiene ITE obligatoria (>45 años) y certificado de aptitud vigente antes de firmar arras."
-        },
-        {
-          id: "ccaa-cv",
-          code: "CCAA-02",
-          category: "Atlas CCAA",
-          title: "Atlas CCAA · Comunidad Valenciana",
-          summary: "Marco normativo, registro obligatorio RAICV y particularidades fiscales en Valencia, Alicante y Castellón.",
-          points: [
-            "<strong>Registro RAICV Obligatorio:</strong> Decreto 98/2022. Exige seguro de RC, caución y formación/titulación acreditada.",
-            "<strong>Fiscalidad:</strong> ITP general 10% (11% >1M €); tipos reducidos del 6% para jóvenes ≤35 años y 4% VPO/familias numerosas. IAJD 1,5%. Sucesiones y Donaciones bonificadas al 99% en Grupo I y II.",
-            "<strong>Documentación clave:</strong> Certificado Eficiencia Energética (CEE), licencia de segunda ocupación y depósito de fianza en Generalitat."
-          ],
-          alert: "En viviendas turísticas (VUT) verifica siempre el certificado de compatibilidad urbanística municipal y los estatutos de la comunidad."
-        },
-        {
-          id: "ccaa-mad-and",
-          code: "CCAA-03",
-          category: "Atlas CCAA",
-          title: "Atlas CCAA · Madrid y Andalucía",
-          summary: "Operativa y ventajas fiscales en dos de los mercados con mayor dinamismo inversor de España.",
-          points: [
-            "<strong>Madrid:</strong> ITP 6% (el más bajo de régimen común), IAJD 0,75%. Bonificación 99% Sucesiones/Donaciones Grupo I y II. Sin registro autonómico obligatorio (RAIN voluntario).",
-            "<strong>Andalucía:</strong> ITP 7% único (3,5% reducido), IAJD 1,2%. Bonificación 99% Sucesiones/Donaciones. Obligatorio entregar <strong>DIA (Documento Informativo Abreviado, Decreto 218/2005)</strong>.",
-            "<strong>Transparencia:</strong> Aunque no exijan registro obligatorio, el cumplimiento estricto de nota de encargo, blanqueo (PBC) y transparencia de honorarios es innegociable."
-          ],
-          alert: "En Andalucía, no publicar ni comercializar sin tener preparado el DIA y la nota simple actualizada."
-        }
-      ],
-
-      phonetics: {
-        ZH: {
-          name: "Chino Mandarín", code: "ZH", bcp: "zh-CN", rtl: false,
-          phrases: [
-            { es: "Hola", orig: "你好 (Nǐ hǎo)", ph: "Ni jao" },
-            { es: "Bienvenido a esta vivienda", orig: "欢迎来到这里 (Huānyíng)", ph: "Juan-yíng" },
-            { es: "Mucho gusto", orig: "很高兴认识你", ph: "Jen gao-síng ren-shí ni" },
-            { es: "Excelente inversión", orig: "非常好的投资", ph: "Fei-cháng jao de tou-tsí" },
-            { es: "¿Alguna pregunta?", orig: "有问题吗？", ph: "You uén-tí ma?" },
-            { es: "Muchas gracias", orig: "谢谢 (Xièxie)", ph: "Sié-sie" }
-          ]
-        },
-        AR: {
-          name: "Árabe", code: "AR", bcp: "ar-SA", rtl: true,
-          phrases: [
-            { es: "Hola", orig: "مرحباً", ph: "Mar-ja-bá" },
-            { es: "Bienvenido a esta vivienda", orig: "أهلاً وسهلاً في هذا المنزل", ph: "Áhlan wa sáhlan" },
-            { es: "Mucho gusto", orig: "تشرفت بمعرفتك", ph: "Ta-shárraf-tu bi-marí-fatik" },
-            { es: "Excelente inversión", orig: "استثمار ممتاز", ph: "Is-tiz-már mum-táz" },
-            { es: "¿Alguna pregunta?", orig: "هل لديك أي سؤال؟", ph: "Jal ladáika ái su-ál?" },
-            { es: "Muchas gracias", orig: "شكراً جزيلاً", ph: "Shúk-ran ya-zí-lan" }
-          ]
-        },
-        EN: {
-          name: "Inglés", code: "EN", bcp: "en-GB", rtl: false,
-          phrases: [
-            { es: "Hola", orig: "Hello, good morning", ph: "Je-lóu, gud mór-ning" },
-            { es: "Bienvenido a esta vivienda", orig: "Welcome to this property", ph: "Uél-kom tu dis pró-per-ti" },
-            { es: "Mucho gusto", orig: "Nice to meet you", ph: "Nais tu mit yu" },
-            { es: "Excelente inversión", orig: "Excellent investment", ph: "Ék-se-lent in-vést-ment" },
-            { es: "¿Alguna pregunta?", orig: "Any questions?", ph: "É-ni kués-chons?" },
-            { es: "Muchas gracias", orig: "Thank you very much", ph: "Zank yu vé-ri mach" }
-          ]
-        },
-        FR: {
-          name: "Francés", code: "FR", bcp: "fr-FR", rtl: false,
-          phrases: [
-            { es: "Hola", orig: "Bonjour", ph: "Bon-yúr" },
-            { es: "Bienvenido a esta vivienda", orig: "Bienvenue dans ce bien", ph: "Bian-ve-nü dan se bian" },
-            { es: "Mucho gusto", orig: "Enchanté", ph: "An-shan-té" },
-            { es: "Excelente inversión", orig: "Excellent investissement", ph: "Ek-se-lán an-ves-tis-mán" },
-            { es: "¿Alguna pregunta?", orig: "Avez-vous des questions ?", ph: "A-vé-vu de kes-tión?" },
-            { es: "Muchas gracias", orig: "Merci beaucoup", ph: "Mer-sí bo-cú" }
-          ]
-        },
-        DE: {
-          name: "Alemán", code: "DE", bcp: "de-DE", rtl: false,
-          phrases: [
-            { es: "Hola", orig: "Guten Tag", ph: "Gú-ten tak" },
-            { es: "Bienvenido a esta vivienda", orig: "Willkommen in dieser Immobilie", ph: "Vil-kó-men in dí-ser i-mo-bí-lie" },
-            { es: "Mucho gusto", orig: "Freut mich sehr", ph: "Froit mij ser" },
-            { es: "Excelente inversión", orig: "Ausgezeichnete Investition", ph: "Aus-gue-tsáij-ne-te in-ves-ti-tsión" },
-            { es: "¿Alguna pregunta?", orig: "Haben Sie Fragen?", ph: "Já-ben si frá-guen?" },
-            { es: "Muchas gracias", orig: "Vielen Dank", ph: "Fí-len dank" }
-          ]
-        },
-        NL: {
-          name: "Neerlandés", code: "NL", bcp: "nl-NL", rtl: false,
-          phrases: [
-            { es: "Hola", orig: "Goedendag", ph: "Jú-den-daj" },
-            { es: "Bienvenido a esta vivienda", orig: "Welkom in deze woning", ph: "Uél-kom in dé-se uó-ning" },
-            { es: "Mucho gusto", orig: "Aangenaam", ph: "Án-je-nam" },
-            { es: "Excelente inversión", orig: "Uitstekende investering", ph: "Ait-sté-ken-de in-ves-té-ring" },
-            { es: "¿Alguna pregunta?", orig: "Heeft u vragen?", ph: "Jeft ü frá-jen?" },
-            { es: "Muchas gracias", orig: "Dank u wel", ph: "Dank ü uél" }
-          ]
-        },
-        RU: {
-          name: "Ruso", code: "RU", bcp: "ru-RU", rtl: false,
-          phrases: [
-            { es: "Hola", orig: "Здравствуйте", ph: "Zdrást-vui-te" },
-            { es: "Bienvenido a esta vivienda", orig: "Добро пожаловать", ph: "Do-bró pa-shá-lo-vat" },
-            { es: "Mucho gusto", orig: "Очень приятно", ph: "Ó-chen pri-yát-no" },
-            { es: "Excelente inversión", orig: "Отличная инвестиция", ph: "At-lích-na-ya in-ves-tí-tsi-ya" },
-            { es: "¿Alguna pregunta?", orig: "Есть вопросы?", ph: "Yest va-pró-si?" },
-            { es: "Muchas gracias", orig: "Большое спасибо", ph: "Bal-shó-ye spa-sí-ba" }
-          ]
-        },
-        CA: {
-          name: "Catalán", code: "CA", bcp: "ca-ES", rtl: false,
-          phrases: [
-            { es: "Hola", orig: "Bon dia", ph: "Bon dí-a" },
-            { es: "Bienvenido a esta vivienda", orig: "Benvingut a aquest habitatge", ph: "Ben-vin-gút a a-kést a-bi-tád-ye" },
-            { es: "Mucho gusto", orig: "Molt de gust", ph: "Molt de gust" },
-            { es: "Excelente inversión", orig: "Excel·lent inversió", ph: "Ek-sel-lént in-ver-sió" },
-            { es: "¿Alguna pregunta?", orig: "Alguna pregunta?", ph: "Al-gú-na pre-gún-ta?" },
-            { es: "Muchas gracias", orig: "Moltes gràcies", ph: "Mól-tes grá-sies" }
-          ]
-        },
-        ES: {
-          name: "Español", code: "ES", bcp: "es-ES", rtl: false,
-          phrases: [
-            { es: "Hola", orig: "Buenos días, bienvenido", ph: "Bue-nos dí-as" },
-            { es: "Bienvenido a esta vivienda", orig: "Pase por favor, está en su casa", ph: "Pá-se por fa-vór" },
-            { es: "Mucho gusto", orig: "Encantado de conocerle", ph: "En-can-tá-do" },
-            { es: "Excelente inversión", orig: "Una operación muy sólida", ph: "O-pe-ra-ción só-li-da" },
-            { es: "¿Alguna pregunta?", orig: "¿Tiene alguna duda técnica?", ph: "Dú-da téc-ni-ca" },
-            { es: "Muchas gracias", orig: "Muchas gracias por su confianza", ph: "Mú-chas grá-cias" }
-          ]
-        }
-      },
-
-      questions: [
-        { q: "¿Qué artículo del Código Civil debe citarse expresamente para que unas arras sean penitenciales?", opts: ["Art. 1454 CC", "Art. 1504 CC", "Art. 1124 CC", "Art. 1255 CC"], ans: 0, exp: "Sin cita expresa del Art. 1454 CC (o pacto inequívoco de desistimiento), los tribunales presumen que son confirmatorias." },
-        { q: "Si un contrato de arras solo dice 'entrega a cuenta del precio' sin mencionar desistimiento, ¿qué tipo de arras son?", opts: ["Penitenciales", "Confirmatorias", "Penales", "Nulas"], ans: 1, exp: "Son arras confirmatorias: actúan como anticipo y permiten exigir el cumplimiento forzoso de la compraventa." },
-        { q: "¿Qué permite inscribir una Condición Resolutoria Expresa en el Registro de la Propiedad?", opts: ["Anular el ITP", "Recuperar la propiedad si el comprador impaga precio aplazado", "Evitar la plusvalía municipal", "Vender sin escritura"], ans: 1, exp: "El Art. 1504 CC protege al vendedor en pagos aplazados permitiéndole resolver la venta y recuperar el dominio." },
-        { q: "¿Cuándo despliega efectos un contrato sometido a Condición Suspensiva?", opts: ["Desde la firma", "Cuando se cumple el hecho futuro pactado (ej. hipoteca)", "A los 30 días", "Nunca"], ans: 1, exp: "Hasta que se cumple la condición pactada, la obligación principal queda en suspenso." },
-        { q: "En un divorcio donde un cónyuge se queda el 100% del piso común, ¿qué figura sustituye el ITP por IAJD?", opts: ["Compraventa del 50%", "Extinción de condominio", "Permuta", "Donación pura"], ans: 1, exp: "La extinción de condominio tributa por IAJD (0,5%–1,5%) en lugar de ITP (6%–10%)." },
-        { q: "¿Tributa por plusvalía municipal (IIVTNU) una extinción de condominio sobre un bien indivisible?", opts: ["Sí, siempre al 100%", "No está sujeta por indivisibilidad", "Solo en Madrid", "Paga el doble"], ans: 1, exp: "La adjudicación a un comunero por indivisibilidad no genera hecho imponible en plusvalía municipal." },
-        { q: "¿Cuál es la gran trampa fiscal de donar una vivienda en vida frente a heredarla?", opts: ["El donante tributa en IRPF por ganancia patrimonial", "No se puede inscribir en el Registro", "Paga IVA al 21%", "Pierde la cédula"], ans: 0, exp: "Incluso con 99% de bonificación en Donaciones, el donante tributa en IRPF como si vendiera (salvo mayor de 65 años en vivienda habitual)." },
-        { q: "¿Qué es la llamada coloquialmente 'plusvalía del muerto' en Sucesiones?", opts: ["Un recargo municipal", "La exención de IRPF por ganancia patrimonial al fallecer", "Un impuesto autonómico extra", "Una tasa notarial"], ans: 1, exp: "Al transmitir por herencia no se genera ganancia patrimonial en el IRPF del fallecido." },
-        { q: "Para que un préstamo privado de padres a hijos tribute al 0% sin sanción de Hacienda, debe presentarse el:", opts: ["Modelo 211", "Modelo 600 (Exento)", "Modelo 303", "Modelo 130"], ans: 1, exp: "Contrato privado + transferencia trazable + presentación del Modelo 600 (exento, 0 €) en 30 días hábiles." },
-        { q: "¿Cuál es el tipo general de ITP en la Comunidad de Madrid?", opts: ["10%", "8%", "6%", "4%"], ans: 2, exp: "Madrid aplica un 6% de tipo general de ITP, el más bajo de régimen común." },
-        { q: "¿Cuál es el tipo general de ITP en Cataluña y Comunidad Valenciana hasta 1 millón de euros?", opts: ["6%", "7%", "10%", "12%"], ans: 2, exp: "Ambas comunidades aplican el 10% general (y 11% a partir de 1M €)." },
-        { q: "¿Cuál es el tipo general de ITP en Andalucía?", opts: ["7%", "10%", "6%", "9%"], ans: 0, exp: "Andalucía aplica un tipo general único del 7% de ITP." },
-        { q: "¿Qué impuestos paga el comprador en una vivienda de Obra Nueva en la Península?", opts: ["Solo ITP", "10% IVA + IAJD autonómico", "21% IVA sin IAJD", "Solo Plusvalía"], ans: 1, exp: "La primera entrega de vivienda nueva tributa al 10% de IVA más el IAJD de cada comunidad." },
-        { q: "¿Qué registro de agentes inmobiliarios es obligatorio en Cataluña?", opts: ["RAICV", "AICAT", "RAIN", "ROAC"], ans: 1, exp: "El Registro de Agentes Inmobiliarios de Cataluña (AICAT) es obligatorio por el Decreto 12/2010." },
-        { q: "¿Qué registro de agentes inmobiliarios es obligatorio en la Comunidad Valenciana?", opts: ["AICAT", "RAICV", "DIA", "CNMV"], ans: 1, exp: "El Registro de Agentes de Intermediación Inmobiliaria de la Comunitat Valenciana (RAICV) es obligatorio." },
-        { q: "¿Qué documento informativo es obligatorio en Andalucía al comercializar viviendas (Decreto 218/2005)?", opts: ["DIA (Documento Informativo Abreviado)", "AICAT", "Modelo 211", "Cédula catalana"], ans: 0, exp: "El Decreto 218/2005 exige tener disponible el DIA para protección al consumidor en Andalucía." },
-        { q: "Según la regla mental del 30% de ahorro propio, si un cliente tiene 60.000 € ahorrados, su techo realista de compra es:", opts: ["120.000 €", "200.000 €", "300.000 €", "150.000 €"], ans: 1, exp: "20% de entrada (40.000 €) + ~10% gastos e impuestos (20.000 €) = 60.000 € para una vivienda de 200.000 €." },
-        { q: "Al 3%–3,5% TIN a 30 años, ¿cuál es la cuota mensual aproximada por cada 100.000 € de hipoteca?", opts: ["250–280 €/mes", "425–450 €/mes", "650–700 €/mes", "800 €/mes"], ans: 1, exp: "La regla rápida de 425–450 €/mes por cada 100.000 € a 30 años permite calcular cuotas de cabeza en mesa." },
-        { q: "¿Cuál es el techo habitual de endeudamiento hipotecario aceptado por la banca sobre ingresos netos?", opts: ["15%", "30%–35%", "55%", "65%"], ans: 1, exp: "Los bancos fijan el límite de esfuerzo financiero en torno al 30%–35% de los ingresos netos mensuales." },
-        { q: "¿Qué retención se practica al vendedor NO residente en España al escriturar la venta?", opts: ["3% (Modelo 211)", "10% (Modelo 600)", "19% en notaría", "Ninguna"], ans: 0, exp: "El comprador debe retener el 3% del precio e ingresarlo en Hacienda mediante el Modelo 211." },
-        { q: "En el servicio 'Entre Particulares' de Level-i, ¿cómo se firman siempre las arras?", opts: ["Documento privado simple", "Siempre Arras Notariales", "Por correo electrónico", "No se firman"], ans: 1, exp: "El estándar Level-i exige otorgar siempre arras ante notario para máxima seguridad jurídica." },
-        { q: "¿Qué peso tiene la Valoración del Consumidor en el Índice de Excelencia de Level-i?", opts: ["20%", "25%", "55%", "100%"], ans: 2, exp: "La satisfacción verificada del consumidor pesa un 55%, la velocidad 25% y la agilidad documental 20%." },
-        { q: "¿Cómo se pronuncia 'Hola' en chino mandarín según nuestra guía de fonética directa?", opts: ["Sié-sie", "Ni jao", "Juan-yíng", "Mar-ja-bá"], ans: 1, exp: "你好 (Nǐ hǎo) se lee fonéticamente como 'Ni jao'." },
-        { q: "En la Arena de Tests (+0,5 / -0,5), si tu cálculo bruto da -2,0, ¿qué nota oficial emite el sistema?", opts: ["-2,0", "-1,0", "0,0 (suelo mínimo)", "Se anula el perfil"], ans: 2, exp: "La fórmula oficial es Math.max(0, aciertos*0.5 - errores*0.5): nunca se emiten notas negativas." }
-      ]
+      CCAA_TAX: {
+        cat: { nombre: "Cataluña", itp: 0.10, itp_no_viv: 0.10, ajd: 0.015, ajd_ren: 0.025, canarias: false },
+        cv:  { nombre: "Comunidad Valenciana", itp: 0.10, itp_no_viv: 0.10, ajd: 0.015, ajd_ren: 0.020, canarias: false },
+        mad: { nombre: "Madrid", itp: 0.06, itp_no_viv: 0.06, ajd: 0.0075, ajd_ren: 0.015, canarias: false },
+        and: { nombre: "Andalucía", itp: 0.07, itp_no_viv: 0.07, ajd: 0.012, ajd_ren: 0.020, canarias: false },
+        ara: { nombre: "Aragón", itp: 0.08, itp_no_viv: 0.08, ajd: 0.015, ajd_ren: 0.020, canarias: false },
+        gal: { nombre: "Galicia", itp: 0.08, itp_no_viv: 0.09, ajd: 0.015, ajd_ren: 0.020, canarias: false },
+        pv:  { nombre: "País Vasco", itp: 0.04, itp_no_viv: 0.07, ajd: 0.005, ajd_ren: 0.005, canarias: false },
+        bal: { nombre: "Islas Baleares", itp: 0.08, itp_no_viv: 0.08, ajd: 0.015, ajd_ren: 0.020, canarias: false },
+        can: { nombre: "Canarias", itp: 0.065, itp_no_viv: 0.065, ajd: 0.0075, ajd_ren: 0.010, canarias: true, igic: 0.07 }
+      }
     };
 
-    /* =========================================================================
-       PERSISTENCIA Y CONTROL DE SESIÓN AUTORIZADA
-       ========================================================================= */
-    const STORAGE_KEY = "level_i_campus_state_v3";
-    const AUTH_SESSION_KEY = "level_i_campus_auth_v1";
+    const EP_STORAGE_KEY = "level_i_entre_particulares_v2";
+    let expedientes = [];
+    let selectedExpId = null;
 
-    function loadState() {
-      try {
-        const raw = localStorage.getItem(STORAGE_KEY);
-        if (raw) return JSON.parse(raw);
-      } catch (e) {}
-      return {
-        profile: { name: "Joan · Dirección / Advisor", city: "España", role: "Dirección", email: "level@level.immo" },
-        readFichas: [],
-        customFichas: [],
-        ranking: [],
-        chats: {
-          "#General España": [
-            { author: "Dirección Level-i", time: "Inicio", text: "Bienvenidos al Campus de Formación y Reciclaje de Talento 2027. Chat común para sumar entre colegas, resolver dudas técnicas y organizar encuentros." }
-          ],
-          "#Dudas Jurídicas y Notaría": [],
-          "#Eventos y Encuentros": []
-        }
-      };
+    try {
+      const raw = localStorage.getItem(EP_STORAGE_KEY) || localStorage.getItem("level_i_entre_particulares_v1");
+      if (raw) expedientes = JSON.parse(raw);
+    } catch (_) {}
+
+    function saveEP() {
+      try { localStorage.setItem(EP_STORAGE_KEY, JSON.stringify(expedientes)); } catch (_) {}
     }
 
-    let state = loadState();
-    function saveState() {
-      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
-    }
-
-    function checkAuthLock() {
-      let auth = null;
-      try {
-        const raw = sessionStorage.getItem(AUTH_SESSION_KEY);
-        if (raw) auth = JSON.parse(raw);
-      } catch (_) {}
-
-      const rolesValidos = ["Advisor", "Advisor de Zona", "Colaborador 1.er Nivel", "Dirección"];
-      if (auth && auth.email && rolesValidos.includes(auth.role)) {
-        document.body.classList.remove("is-locked");
-        state.profile.role = auth.role;
-        state.profile.email = auth.email;
-        if (auth.name) state.profile.name = auth.name;
-        saveState();
-        renderProfileAndKPIs();
-      } else {
-        document.body.classList.add("is-locked");
-      }
-    }
-
-    function switchGateTab(tab) {
-      document.getElementById("gtab-login").classList.toggle("active", tab === "login");
-      document.getElementById("gtab-apply").classList.toggle("active", tab === "apply");
-      document.getElementById("form-gate-login").style.display = tab === "login" ? "block" : "none";
-      document.getElementById("form-gate-apply").style.display = tab === "apply" ? "block" : "none";
-    }
-
-    async function handleCampusLogin(e) {
-      e.preventDefault();
-      const email = document.getElementById("gl-email").value.trim().toLowerCase();
-      const role = document.getElementById("gl-role").value;
-      const code = document.getElementById("gl-code").value.trim().toUpperCase();
-      const fb = document.getElementById("gl-feedback");
-      fb.className = "gate-feedback";
-
-      if (!email.includes("@") || !code) {
-        fb.className = "gate-feedback err";
-        fb.textContent = "Introduce tu correo profesional y tu clave de acceso.";
-        return;
-      }
-
-      if (!CAMPUS_CONFIG.CLAVES_VALIDAS_DEMO.includes(code)) {
-        fb.className = "gate-feedback err";
-        fb.textContent = "Clave de acceso no válida. Si aún no tienes acceso acreditado, solicita entrevista en la pestaña 'Solicitar Entrevista'.";
-        return;
-      }
-
-      const displayName = email.split("@")[0].replace(/[._-]+/g, " ").replace(/\b\w/g, c => c.toUpperCase());
-      const sessionObj = { email, role, name: `${displayName} · ${role}`, ts: Date.now() };
-      try { sessionStorage.setItem(AUTH_SESSION_KEY, JSON.stringify(sessionObj)); } catch (_) {}
-      checkAuthLock();
-      showToast(`Bienvenido al Campus (${role})`);
-    }
-
-    async function handleCampusInterview(e) {
-      e.preventDefault();
-      const btn = document.getElementById("btn-ga-submit");
-      const fb = document.getElementById("ga-feedback");
-      fb.className = "gate-feedback";
-
-      const payload = {
-        evento: "solicitud_entrevista_campus",
-        origen: "app.level-i.com/campus/",
-        fecha_iso: new Date().toISOString(),
-        candidato: {
-          nombre: document.getElementById("ga-name").value.trim(),
-          telefono: document.getElementById("ga-tel").value.trim(),
-          email: document.getElementById("ga-email").value.trim().toLowerCase(),
-          ciudad_zona: document.getElementById("ga-city").value.trim(),
-          perfil_solicitado: document.getElementById("ga-role").value
-        }
-      };
-
-      btn.disabled = true;
-      btn.textContent = "Enviando solicitud...";
-      try {
-        await fetch(CAMPUS_CONFIG.WEBHOOK_MASTER, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(payload)
-        });
-        fb.className = "gate-feedback ok";
-        fb.textContent = "✅ Solicitud registrada. Dirección se pondrá en contacto contigo para concertar la entrevista de acceso al Campus.";
-        e.target.reset();
-      } catch (_) {
-        fb.className = "gate-feedback err";
-        fb.textContent = "No se pudo enviar en este momento. Escribe directamente a level@level.immo.";
-      } finally {
-        btn.disabled = false;
-        btn.textContent = "Solicitar Entrevista para Acceso al Campus →";
-      }
-    }
-
-    function logoutCampus() {
-      try { sessionStorage.removeItem(AUTH_SESSION_KEY); } catch (_) {}
-      checkAuthLock();
-      showToast("Sesión cerrada");
-    }
-
-    /* =========================================================================
-       FILTRO ESTRICTO ANTI-TELÉFONOS MULTI-IDIOMA (CIFRAS Y TEXTO)
-       ========================================================================= */
-    const PALABRAS_NUM_MULTI = new Set([
-      // ES / CA
-      "cero","zero","uno","un","una","dos","dues","tres","cuatro","quatre","cinco","cinc","seis","sis","siete","set","ocho","vuit","huit","nueve","nou",
-      // EN
-      "one","two","three","four","five","six","seven","eight","nine","oh",
-      // FR
-      "deux","trois","cinq","sept","neuf",
-      // DE
-      "null","eins","zwei","drei","vier","funf","fünf","sechs","sieben","acht","neun",
-      // NL
-      "een","twee","drie","vijf","zes","zeven","acht","negen",
-      // IT / PT
-      "quattro","cinque","sei","sette","otto","nove","um","dois","quatro","sete","oito","nove",
-      // RU (translit & cyrillic)
-      "nol","odin","dva","tri","chetyre","pyat","shest","sem","vosem","devyat",
-      "ноль","один","два","три","четыре","пять","шесть","семь","восемь","девять",
-      // ZH (pinyin & hanzi)
-      "ling","yi","er","san","si","wu","liu","qi","ba","jiu",
-      "零","一","二","三","四","五","六","七","八","九",
-      // AR (translit & arabic)
-      "sifr","wahid","ithnan","thalatha","arbaa","khamsa","sitta","sabaa","thamaniya","tisaa",
-      "صفر","واحد","اثنان","ثلاثة","أربعة","خمسة","ستة","سبعة","ثمانية","تسعة"
-    ]);
-
-    function detectarFugaContactoChat(texto) {
-      const s = String(texto || "");
-      // 1. Correos o enlaces/apps de mensajería
-      if (/[a-z0-9._%+-]+\s*@\s*[a-z0-9.-]+\.[a-z]{2,}/i.test(s) || /(https?:\/\/|www\.|wa\.me|whatsapp|telegram|t\.me|instagram|linkedin)/i.test(s)) {
-        return "Bloqueado: no se permiten correos, redes ni enlaces externos en las salas de colegas.";
-      }
-      // 2. Dígitos arábigos occidentales u orientales (5+ dígitos fuera de importes con €/m²)
-      const normalizadoDig = s.replace(/[٠-٩]/g, d => String("٠١٢٣٤٥٦٧٨٩".indexOf(d)));
-      const sinImportes = normalizadoDig.replace(/\b\d{1,3}(?:[.,]\d{3})*(?:\s*(?:€|eur|euros|m2|m²|%))?\b/gi, m => (/[€%m]|eur/i.test(m) ? "" : m));
-      if (sinImportes.replace(/[^0-9]/g, "").length >= 5) {
-        return "Bloqueado: por norma de red no se pueden compartir números de teléfono en el chat.";
-      }
-      // 3. Dígitos escritos con letra en cualquier idioma (4 o más en un mismo mensaje)
-      const tokens = s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[.,;:!?()[\]{}"'\/\\-]+/g, " ").split(/\s+/).filter(Boolean);
-      let countWords = 0;
-      tokens.forEach(t => { if (PALABRAS_NUM_MULTI.has(t)) countWords++; });
-      // Comprobar también caracteres chinos sueltos (sin espacios)
-      const hanziNums = (s.match(/[零一二三四五六七八九]/g) || []).length;
-      if (countWords >= 4 || hanziNums >= 4) {
-        return "Bloqueado: no se permiten números de teléfono escritos con letra (en ningún idioma).";
-      }
-      return null;
-    }
-
-    /* =========================================================================
-       TRADUCTOR REAL (GOOGLE TRANSLATE + MEMORIA DE SESIÓN)
-       ========================================================================= */
-    const LANG_TO_GTRANS = {
-      ES: "es", CA: "ca", EN: "en", FR: "fr", DE: "de", NL: "nl", RU: "ru", ZH: "zh-CN", AR: "ar"
-    };
-
-    function googleTranslateElementInit() {
-      new google.translate.TranslateElement({
-        pageLanguage: "es",
-        includedLanguages: "es,ca,en,fr,de,nl,ru,zh-CN,ar",
-        autoDisplay: false
-      }, "google_translate_element");
-    }
-
-    (function cargarTraductorCampus() {
-      const s = document.createElement("script");
-      s.src = "//translate.google.com/translate_a/element.js?cb=googleTranslateElementInit";
-      document.body.appendChild(s);
-    })();
-
-    function aplicarCookieIdioma(codeUpper) {
-      const gt = LANG_TO_GTRANS[codeUpper] || "es";
-      const val = gt === "es" ? "/es/es" : `/es/${gt}`;
-      document.cookie = `googtrans=${val}; path=/`;
-      document.cookie = `googtrans=${val}; path=/; domain=.${location.hostname}`;
-    }
-
-    function handleLangChange(code) {
-      const upper = String(code || "ES").toUpperCase();
-      try { sessionStorage.setItem("level_campus_lang", upper); } catch (_) {}
-      if (window.LEVEL_CAMPUS_DATA.phonetics[upper]) {
-        selectedPhonetic = upper;
-        renderPhonetics();
-      }
-      aplicarCookieIdioma(upper);
-      location.reload();
-    }
-
-    /* =========================================================================
-       UI HELPERS: TOAST, MODALS, NAVIGATION, CLIPBOARD
-       ========================================================================= */
     function showToast(msg) {
       const stack = document.getElementById("toast-stack");
       const el = document.createElement("div");
       el.className = "toast";
-      el.innerHTML = `<span style="color:var(--gold-bright);">◆</span><span>${msg}</span>`;
+      el.textContent = "◆ " + msg;
       stack.appendChild(el);
-      setTimeout(() => { el.style.opacity = "0"; setTimeout(() => el.remove(), 250); }, 3000);
+      setTimeout(() => el.remove(), 3000);
     }
 
-    function openModal(id) { document.getElementById(id).classList.add("open"); }
+    function openNewExpModal() { document.getElementById("modal-exp").classList.add("open"); }
     function closeModal(id) { document.getElementById(id).classList.remove("open"); }
-
-    function toggleSidebar(open) {
-      document.getElementById("sidebar").classList.toggle("open", open);
-      document.getElementById("sidebar-overlay").classList.toggle("open", open);
-    }
-
-    function navigate(secId) {
-      document.querySelectorAll(".section").forEach(s => s.classList.remove("active"));
-      document.getElementById("sec-" + secId).classList.add("active");
-      document.querySelectorAll(".nav-item").forEach(b => {
-        b.classList.toggle("active", b.dataset.section === secId);
-      });
-      toggleSidebar(false);
-      window.scrollTo({ top: 0, behavior: "smooth" });
-    }
 
     function copyTextSafe(text) {
       const ta = document.createElement("textarea");
-      ta.value = text;
-      ta.style.position = "fixed";
-      ta.style.opacity = "0";
-      document.body.appendChild(ta);
-      ta.select();
-      try {
-        document.execCommand("copy");
-        showToast("Copiado al portapapeles");
-      } catch (e) {
-        showToast("No se pudo copiar automáticamente");
-      }
+      ta.value = text; ta.style.position = "fixed"; ta.style.opacity = "0";
+      document.body.appendChild(ta); ta.select();
+      try { document.execCommand("copy"); showToast("Resumen copiado al portapapeles"); } catch (_) {}
       document.body.removeChild(ta);
     }
 
-    function handleGlobalSearch(q) {
-      const term = q.trim();
-      if (term.length >= 2) {
-        navigate("biblioteca");
-        document.getElementById("bib-search").value = term;
-        renderBiblioteca();
-      }
+    function inferirRegimenResumen(sellerPj, buyerPj, tipoInm) {
+      const vendSoc = String(sellerPj || "").includes("Sociedad");
+      const compSoc = String(buyerPj || "").includes("Sociedad");
+      const noRes = String(sellerPj || "").includes("No Residente");
+      const extraNoRes = noRes ? " + Retención 3% Mod. 211" : "";
+
+      if (!vendSoc) return "ITP (no sujeta a IVA · vendedor particular)" + extraNoRes;
+      if (tipoInm.includes("Obra Nueva")) return "IVA 10% (o IGIC) + AJD";
+      if (tipoInm.includes("1.ª trans.") || tipoInm.includes("Suelo")) return "IVA 21% (o IGIC) + AJD";
+      if (compSoc) return "ITP (o posible Renuncia exención IVA + ISP + AJD)";
+      return "ITP (2.ª transmisión exenta de IVA)";
     }
 
-    /* =========================================================================
-       PERFIL & PANEL PRINCIPAL
-       ========================================================================= */
-    let motIndex = 0;
-
-    function renderProfileAndKPIs() {
-      const name = state.profile.name || "Advisor Level-i";
-      const city = state.profile.city || "España";
-      const role = state.profile.role || "Advisor";
-      const initials = name.split(" ").map(w => w[0]).join("").substring(0, 2).toUpperCase();
-
-      document.getElementById("topbar-avatar").textContent = initials;
-      document.getElementById("topbar-name").textContent = name;
-      document.getElementById("topbar-city").textContent = `${city} · ${role}`;
-      document.getElementById("welcome-title").textContent = "Bienvenido, " + name.split("·")[0].trim();
-      const kpiRol = document.getElementById("kpi-rol-activo");
-      if (kpiRol) kpiRol.textContent = role;
-
-      const allFichas = getAllFichas();
-      const readCount = state.readFichas.filter(id => allFichas.some(f => f.id === id)).length;
-      const pct = allFichas.length ? Math.round((readCount / allFichas.length) * 100) : 0;
-
-      document.getElementById("badge-fichas").textContent = allFichas.length;
-      document.getElementById("kpi-fichas").textContent = `${readCount} / ${allFichas.length}`;
-      document.getElementById("sidebar-progress-txt").textContent = `${pct}%`;
-      document.getElementById("sidebar-progress-bar").style.width = `${pct}%`;
-
-      const best = state.ranking.length ? Math.max(...state.ranking.map(r => r.score)) : null;
-      document.getElementById("kpi-best-score").textContent = best !== null ? `${best.toFixed(1).replace(".", ",")} / 10,0` : "— / 10,0";
-
-      const target = new Date(2027, 11, 8, 0, 0, 0);
-      const days = Math.max(0, Math.ceil((target - new Date()) / (1000 * 60 * 60 * 24)));
-      document.getElementById("gala-days-left").textContent = `${days} días`;
-    }
-
-    function openProfileModal() {
-      document.getElementById("prof-name").value = state.profile.name;
-      document.getElementById("prof-city").value = state.profile.city;
-      openModal("modal-profile");
-    }
-
-    function saveProfile(e) {
+    async function saveNewExp(e) {
       e.preventDefault();
-      state.profile.name = document.getElementById("prof-name").value.trim();
-      state.profile.city = document.getElementById("prof-city").value.trim();
-      saveState();
-      renderProfileAndKPIs();
-      closeModal("modal-profile");
-      showToast("Perfil actualizado");
+      const sellerPj = document.getElementById("ex-seller-pj").value;
+      const buyerPj = document.getElementById("ex-buyer-pj").value;
+      const tipoInm = document.getElementById("ex-tipo-inm").value;
+      const regimenFiscal = inferirRegimenResumen(sellerPj, buyerPj, tipoInm);
+
+      const exp = {
+        id: "exp-" + Date.now(),
+        ref: document.getElementById("ex-ref").value.trim(),
+        price: document.getElementById("ex-price").value.trim(),
+        prop: document.getElementById("ex-prop").value.trim(),
+        city: document.getElementById("ex-city").value.trim(),
+        seller: document.getElementById("ex-seller").value.trim(),
+        sellerPj,
+        buyer: document.getElementById("ex-buyer").value.trim() || "Pendiente de comprador",
+        buyerPj,
+        tipoInm,
+        regimenFiscal,
+        email: document.getElementById("ex-email").value.trim().toLowerCase(),
+        notary: document.getElementById("ex-notary").value.trim() || "Por asignar",
+        steps: [false, false, false, false, false]
+      };
+      expedientes.unshift(exp);
+      selectedExpId = exp.id;
+      saveEP();
+      e.target.reset();
+      closeModal("modal-exp");
+      renderExpedientes();
+      showToast("Expediente abierto: " + exp.ref);
+
+      try {
+        await fetch(EP_CONFIG.WEBHOOK_MASTER, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            evento: "apertura_entre_particulares",
+            origen: window.location.href,
+            tarifa: "2.490 EUR + IVA (Checking + Arras + Firma + Post-Venta)",
+            expediente: exp,
+            fecha_iso: new Date().toISOString()
+          })
+        });
+      } catch (_) {}
     }
 
-    function renderMotivation() {
-      const m = window.LEVEL_CAMPUS_DATA.motivations[motIndex % window.LEVEL_CAMPUS_DATA.motivations.length];
-      document.getElementById("mot-title").textContent = m.title;
-      document.getElementById("mot-body").textContent = m.body;
-    }
+    function renderExpedientes() {
+      const listEl = document.getElementById("exp-list");
+      const detEl = document.getElementById("exp-detail");
 
-    function nextMotivation() {
-      motIndex = (motIndex + 1) % window.LEVEL_CAMPUS_DATA.motivations.length;
-      renderMotivation();
-    }
-
-    /* =========================================================================
-       MÓDULO 2: BIBLIOTECA VIVA
-       ========================================================================= */
-    let bibFilter = "Todas";
-    let selectedFichaId = "jur-arras";
-
-    function getAllFichas() {
-      return [...window.LEVEL_CAMPUS_DATA.fichas, ...state.customFichas];
-    }
-
-    function setBibFilter(cat, btn) {
-      bibFilter = cat;
-      document.querySelectorAll("#bib-filter-pills .pill-btn").forEach(b => b.classList.remove("active"));
-      if (btn) btn.classList.add("active");
-      renderBiblioteca();
-    }
-
-    function renderBiblioteca() {
-      const q = (document.getElementById("bib-search").value || "").toLowerCase().trim();
-      const all = getAllFichas();
-      const filtered = all.filter(f => {
-        const matchCat = bibFilter === "Todas" || f.category === bibFilter;
-        const text = `${f.code} ${f.title} ${f.summary} ${(f.points || []).join(" ")} ${f.alert || ""}`.toLowerCase();
-        return matchCat && (!q || text.includes(q));
-      });
-
-      const listEl = document.getElementById("bib-list");
-      if (!filtered.length) {
-        listEl.innerHTML = `<div class="card" style="text-align:center;color:var(--text-muted);">No hay fichas que coincidan con tu búsqueda.</div>`;
-        document.getElementById("bib-reader").innerHTML = `<div style="color:var(--text-muted);text-align:center;padding:40px 0;">Selecciona otra categoría o limpia el buscador.</div>`;
+      if (!expedientes.length) {
+        listEl.innerHTML = `<div class="card" style="text-align:center;color:var(--text-muted);font-size:13px;">No hay expedientes abiertos todavía.</div>`;
+        detEl.innerHTML = `
+          <div style="text-align:center;padding:36px 16px;">
+            <div style="font-family:var(--font-mono);font-size:11px;color:var(--emerald);margin-bottom:6px;">MESA ONLINE · TARIFA PLANA 2.490 € + IVA</div>
+            <h3 style="font-size:18px;font-weight:700;color:#fff;margin-bottom:8px;">Abre tu primer expediente Entre Particulares</h3>
+            <p style="font-size:13px;color:var(--text-secondary);max-width:480px;margin:0 auto 18px;">
+              Prepara el checking documental y el encaje fiscal (IVA / ITP / AJD según personalidad jurídica) aunque todavía estés buscando comprador, formaliza arras notariales o telemáticas cuando aparezca y sigue todo hasta la post-venta.
+            </p>
+            <button class="btn btn-gold btn-sm" onclick="openNewExpModal()">+ Abrir Expediente</button>
+          </div>
+        `;
         return;
       }
 
-      if (!filtered.some(f => f.id === selectedFichaId)) {
-        selectedFichaId = filtered[0].id;
-      }
+      if (!expedientes.some(x => x.id === selectedExpId)) selectedExpId = expedientes[0].id;
 
-      listEl.innerHTML = filtered.map(f => {
-        const isRead = state.readFichas.includes(f.id);
+      listEl.innerHTML = expedientes.map(ex => {
+        const done = ex.steps.filter(Boolean).length;
         return `
-          <button class="ficha-item ${f.id === selectedFichaId ? "active" : ""}" onclick="selectFicha('${f.id}')">
-            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
-              <span style="font-family:var(--font-mono);font-size:10.5px;color:var(--gold);">${f.code} · ${f.category}</span>
-              ${isRead ? `<span style="font-size:10.5px;color:var(--emerald);font-weight:700;">✓ Dominada</span>` : ""}
+          <button class="ficha-item ${ex.id === selectedExpId ? "active" : ""}" onclick="selectExp('${ex.id}')">
+            <div style="display:flex;justify-content:space-between;font-family:var(--font-mono);font-size:11px;margin-bottom:4px;">
+              <span style="color:var(--gold-bright);">${ex.ref}</span>
+              <span style="color:var(--emerald);">${done}/5 fases</span>
             </div>
-            <div style="font-size:13px;font-weight:700;color:#fff;">${f.title}</div>
+            <div style="font-size:13.5px;font-weight:700;color:#fff;">${ex.prop}</div>
+            <div style="font-size:11.5px;color:var(--text-secondary);margin-top:2px;">${ex.city} · ${ex.price}</div>
+            <div style="font-size:10.5px;color:var(--sky);margin-top:3px;">${ex.regimenFiscal || "ITP / Fiscalidad por revisar"}</div>
           </button>
         `;
       }).join("");
 
-      const active = filtered.find(f => f.id === selectedFichaId);
-      const isRead = state.readFichas.includes(active.id);
+      const active = expedientes.find(x => x.id === selectedExpId);
+      const doneCount = active.steps.filter(Boolean).length;
+      const pct = Math.round((doneCount / 5) * 100);
 
-      let bodyHtml = "";
-      if (active.points && active.points.length) {
-        bodyHtml += `<ul>${active.points.map(p => `<li>${p}</li>`).join("")}</ul>`;
-      }
-      if (active.table) {
-        bodyHtml += `
-          <div class="table-wrap" style="margin-bottom:14px;">
-            <table>
-              <thead><tr>${active.table.headers.map(h => `<th>${h}</th>`).join("")}</tr></thead>
-              <tbody>${active.table.rows.map(r => `<tr>${r.map(c => `<td>${c}</td>`).join("")}</tr>`).join("")}</tbody>
-            </table>
-          </div>
-        `;
-      }
-
-      document.getElementById("bib-reader").innerHTML = `
-        <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;">
-          <span class="tag tag-gold">${active.code} · ${active.category}</span>
-          <button class="btn btn-sm ${isRead ? "btn-emerald" : "btn-outline"}" onclick="toggleFichaRead('${active.id}')">
-            ${isRead ? "✓ Marcada como Dominada" : "Marcar como Dominada / Leída"}
-          </button>
-        </div>
-        <h3>${active.title}</h3>
-        <p class="summary">${active.summary}</p>
-        ${bodyHtml}
-        ${active.alert ? `<div class="alert-box"><strong style="color:var(--gold-bright);">Alerta / Clave Level-i:</strong> ${active.alert}</div>` : ""}
-      `;
-    }
-
-    function selectFicha(id) {
-      selectedFichaId = id;
-      renderBiblioteca();
-    }
-
-    function toggleFichaRead(id) {
-      const idx = state.readFichas.indexOf(id);
-      if (idx === -1) {
-        state.readFichas.push(id);
-        showToast("Ficha marcada como dominada");
-      } else {
-        state.readFichas.splice(idx, 1);
-      }
-      saveState();
-      renderBiblioteca();
-      renderProfileAndKPIs();
-    }
-
-    function openAddFichaModal() { openModal("modal-ficha"); }
-
-    function saveNewFicha(e) {
-      e.preventDefault();
-      const newFicha = {
-        id: "custom-" + Date.now(),
-        code: document.getElementById("nf-code").value.trim(),
-        category: document.getElementById("nf-cat").value,
-        title: document.getElementById("nf-title").value.trim(),
-        summary: document.getElementById("nf-summary").value.trim(),
-        points: document.getElementById("nf-points").value.split("\n").map(s => s.trim()).filter(Boolean),
-        alert: document.getElementById("nf-alert").value.trim()
-      };
-      state.customFichas.push(newFicha);
-      selectedFichaId = newFicha.id;
-      saveState();
-      e.target.reset();
-      closeModal("modal-ficha");
-      renderBiblioteca();
-      renderProfileAndKPIs();
-      showToast("Ficha añadida a tu Biblioteca local");
-    }
-
-    function exportCampusJSON() {
-      const payload = {
-        ...window.LEVEL_CAMPUS_DATA,
-        fichas: getAllFichas()
-      };
-      copyTextSafe(JSON.stringify(payload, null, 2));
-      showToast("JSON actualizado de LEVEL_CAMPUS_DATA copiado");
-    }
-
-    /* =========================================================================
-       MÓDULO 3: IDIOMAS · FONÉTICA DE TRINCHERA
-       ========================================================================= */
-    let selectedPhonetic = "ZH";
-
-    function renderPhonetics() {
-      const map = window.LEVEL_CAMPUS_DATA.phonetics;
-      document.getElementById("phonetic-pills").innerHTML = Object.keys(map).map(code => `
-        <button class="pill-btn ${selectedPhonetic === code ? "active" : ""}" onclick="selectPhonetic('${code}')">
-          <span style="font-family:var(--font-mono);margin-right:4px;">${code}</span> ${map[code].name}
-        </button>
-      `).join("");
-
-      const lang = map[selectedPhonetic];
-      document.getElementById("phonetic-grid").innerHTML = lang.phrases.map(p => `
-        <div class="phonetic-card">
+      detEl.innerHTML = `
+        <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-start;gap:12px;padding-bottom:14px;border-bottom:1px solid var(--border-subtle);margin-bottom:16px;">
           <div>
-            <div style="font-size:11px;font-family:var(--font-mono);color:var(--text-muted);margin-bottom:4px;">${lang.name.toUpperCase()}</div>
-            <div style="font-size:14.5px;font-weight:700;color:#fff;">${p.es}</div>
-            <div style="font-size:14px;color:var(--text-secondary);margin-top:4px;${lang.rtl ? 'direction:rtl;text-align:right;' : ''}">${p.orig}</div>
-          </div>
-          <div class="phonetic-highlight">
-            <div>
-              <div style="font-size:10px;font-family:var(--font-mono);color:var(--text-muted);">FONÉTICA DIRECTA</div>
-              <div class="phonetic-text">${p.ph}</div>
+            <div style="display:flex;flex-wrap:wrap;gap:6px;">
+              <span class="tag tag-emerald">${active.ref} · 2.490 € + IVA · ARRAS NOTARIALES O TELEMÁTICAS</span>
+              <span class="tag tag-sky">${active.tipoInm || "Vivienda"}</span>
             </div>
-            <button class="audio-btn" onclick="speakText('${p.orig.replace(/'/g, "\\'")}', '${lang.bcp}')" title="Escuchar pronunciación">🔊</button>
+            <h3 style="font-size:19px;font-weight:800;color:#fff;margin-top:8px;">${active.prop} (${active.city})</h3>
+            <div style="font-size:12.5px;color:var(--text-secondary);margin-top:4px;">
+              <strong>Vendedor:</strong> ${active.seller} <span class="tag tag-neutral">${active.sellerPj || "Persona Física"}</span>
+            </div>
+            <div style="font-size:12.5px;color:var(--text-secondary);margin-top:4px;">
+              <strong>Comprador:</strong> ${active.buyer} <span class="tag tag-neutral">${active.buyerPj || "Pendiente"}</span>
+            </div>
+            <div style="font-size:12.5px;color:var(--gold-bright);margin-top:6px;">
+              ⚖️ <strong>Encaje fiscal orientativo:</strong> ${active.regimenFiscal || "Por determinar"} · Precio: <strong>${active.price}</strong>
+            </div>
+            <div style="font-size:11.5px;color:var(--text-muted);margin-top:3px;">Arras/Notaría: ${active.notary} · Contacto: ${active.email || "—"}</div>
+          </div>
+          <div style="text-align:right;">
+            <div style="font-family:var(--font-mono);font-size:22px;font-weight:800;color:var(--gold-bright);">${pct}%</div>
+            <div style="font-size:11px;color:var(--text-muted);">Progreso</div>
           </div>
         </div>
-      `).join("");
-    }
 
-    function selectPhonetic(code) {
-      selectedPhonetic = code;
-      renderPhonetics();
-    }
-
-    function speakText(text, bcp) {
-      if (!("speechSynthesis" in window)) {
-        showToast("Tu navegador no soporta síntesis de voz");
-        return;
-      }
-      window.speechSynthesis.cancel();
-      const u = new SpeechSynthesisUtterance(text);
-      u.lang = bcp;
-      u.rate = 0.9;
-      window.speechSynthesis.speak(u);
-    }
-
-    /* =========================================================================
-       MÓDULO 4: ARENA DE TESTS & RANKING
-       ========================================================================= */
-    let quiz = null;
-
-    function renderQuizIdle() {
-      document.getElementById("quiz-stage").innerHTML = `
-        <div style="text-align:center;padding:34px 16px;">
-          <div style="font-family:var(--font-mono);font-size:12px;color:var(--gold);margin-bottom:8px;">BANCO ACTIVO: ${window.LEVEL_CAMPUS_DATA.questions.length} PREGUNTAS</div>
-          <h3 style="font-size:20px;font-weight:800;color:#fff;margin-bottom:8px;">Examen Aleatorio Level-i</h3>
-          <p style="font-size:13px;color:var(--text-secondary);max-width:480px;margin:0 auto 20px;">
-            Cada acierto suma <strong>+0,5</strong>, cada error resta <strong>-0,5</strong> y dejarla en blanco suma <strong>0,0</strong>. Si la suma bruta es negativa, la nota oficial queda acotada en <strong>0,0</strong>.
-          </p>
-          <div style="display:flex;justify-content:center;gap:10px;flex-wrap:wrap;">
-            <button class="btn btn-outline" onclick="startQuiz(10)">Práctica Rápida (10 preguntas)</button>
-            <button class="btn btn-gold" onclick="startQuiz(20)">Test Oficial (20 preguntas)</button>
-          </div>
+        <div class="progress-track" style="margin-bottom:16px;">
+          <div class="progress-fill" style="width:${pct}%"></div>
         </div>
-      `;
-    }
 
-    function startQuiz(count) {
-      const pool = [...window.LEVEL_CAMPUS_DATA.questions].sort(() => Math.random() - 0.5);
-      const selected = pool.slice(0, Math.min(count, pool.length));
-      quiz = {
-        questions: selected,
-        answers: new Array(selected.length).fill(null),
-        index: 0
-      };
-      renderQuizQuestion();
-    }
-
-    function renderQuizQuestion() {
-      const q = quiz.questions[quiz.index];
-      const total = quiz.questions.length;
-      const chosen = quiz.answers[quiz.index];
-
-      document.getElementById("quiz-stage").innerHTML = `
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;font-family:var(--font-mono);font-size:12px;">
-          <span style="color:var(--gold-bright);">PREGUNTA ${quiz.index + 1} DE ${total}</span>
-          <span style="color:var(--text-muted);">Contestadas: ${quiz.answers.filter(a => a !== null).length}/${total}</span>
-        </div>
-        <div class="progress-track" style="margin-bottom:18px;">
-          <div class="progress-fill" style="width:${((quiz.index + 1) / total) * 100}%"></div>
-        </div>
-        <h3 style="font-size:17px;font-weight:700;color:#fff;margin-bottom:16px;line-height:1.45;">${q.q}</h3>
-        <div>
-          ${q.opts.map((opt, idx) => `
-            <button class="quiz-opt ${chosen === idx ? "selected" : ""}" onclick="selectQuizOpt(${idx})">
-              <span class="opt-letter">${String.fromCharCode(65 + idx)}</span>
-              <span>${opt}</span>
-            </button>
+        <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:18px;">
+          ${EP_CONFIG.PHASES.map((label, idx) => `
+            <label class="card-elevated" style="display:flex;align-items:center;justify-content:space-between;gap:12px;padding:11px 14px;cursor:pointer;">
+              <div style="display:flex;align-items:center;gap:10px;">
+                <input type="checkbox" ${active.steps[idx] ? "checked" : ""} onchange="toggleExpStep('${active.id}', ${idx})" style="width:16px;height:16px;accent-color:var(--gold);cursor:pointer;" />
+                <span style="font-size:13px;${active.steps[idx] ? "text-decoration:line-through;color:var(--text-muted);" : "color:#fff;"}">${label}</span>
+              </div>
+              <span class="tag ${active.steps[idx] ? "tag-emerald" : "tag-neutral"}">${active.steps[idx] ? "COMPLETADA" : "PENDIENTE"}</span>
+            </label>
           `).join("")}
         </div>
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-top:18px;padding-top:14px;border-top:1px solid var(--border-subtle);flex-wrap:wrap;gap:10px;">
-          <div style="display:flex;gap:8px;">
-            <button class="btn btn-outline btn-sm" ${quiz.index === 0 ? "disabled style='opacity:0.4'" : ""} onclick="moveQuiz(-1)">← Anterior</button>
-            <button class="btn btn-outline btn-sm" onclick="selectQuizOpt(null)">Dejar en blanco (0,0)</button>
-          </div>
-          ${quiz.index < total - 1
-            ? `<button class="btn btn-gold btn-sm" onclick="moveQuiz(1)">Siguiente →</button>`
-            : `<button class="btn btn-gold btn-sm" onclick="submitQuiz()">Entregar y Corregir ✓</button>`
-          }
+
+        <div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;">
+          <button class="btn btn-gold btn-sm" onclick="copyExpSummary('${active.id}')">📋 Copiar resumen para WhatsApp / Notaría</button>
+          <button class="btn btn-outline btn-sm" style="color:var(--coral);" onclick="deleteExp('${active.id}')">Eliminar expediente</button>
         </div>
       `;
     }
 
-    function selectQuizOpt(val) { quiz.answers[quiz.index] = val; renderQuizQuestion(); }
-    function moveQuiz(delta) { quiz.index = Math.max(0, Math.min(quiz.questions.length - 1, quiz.index + delta)); renderQuizQuestion(); }
-
-    function submitQuiz() {
-      let hits = 0, misses = 0, blanks = 0;
-      quiz.questions.forEach((q, i) => {
-        const a = quiz.answers[i];
-        if (a === null) blanks++;
-        else if (a === q.ans) hits++;
-        else misses++;
-      });
-
-      const rawScore = hits * 0.5 - misses * 0.5;
-      const officialScore = Math.max(0, rawScore);
-
-      state.ranking.push({
-        name: `${state.profile.name.split("·")[0].trim()} (${state.profile.city})`,
-        score: officialScore,
-        mode: `${quiz.questions.length} preg.`,
-        date: new Date().toLocaleDateString("es-ES")
-      });
-      saveState();
-      renderRanking();
-      renderProfileAndKPIs();
-
-      const reviewHtml = quiz.questions.map((q, i) => {
-        const a = quiz.answers[i];
-        const status = a === null ? "EN BLANCO (0,0)" : (a === q.ans ? "CORRECTA (+0,5)" : "ERROR (-0,5)");
-        const tagClass = a === null ? "tag-neutral" : (a === q.ans ? "tag-emerald" : "tag-coral");
-        return `
-          <div class="card-elevated" style="margin-bottom:10px;">
-            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px;">
-              <strong style="font-size:12.5px;color:#fff;">${i + 1}. ${q.q}</strong>
-              <span class="tag ${tagClass}" style="flex-shrink:0;">${status}</span>
-            </div>
-            <div style="font-size:12px;color:var(--emerald);margin-bottom:4px;">Respuesta correcta: <strong>${q.opts[q.ans]}</strong></div>
-            <div style="font-size:12px;color:var(--text-secondary);">${q.exp}</div>
-          </div>
-        `;
-      }).join("");
-
-      document.getElementById("quiz-stage").innerHTML = `
-        <div style="text-align:center;padding-bottom:18px;border-bottom:1px solid var(--border-subtle);margin-bottom:18px;">
-          <div style="font-family:var(--font-mono);font-size:11px;color:var(--gold);margin-bottom:6px;">RESULTADO OFICIAL REGISTRADO</div>
-          <div style="font-family:var(--font-mono);font-size:44px;font-weight:800;color:${officialScore >= 5 ? "var(--emerald)" : "var(--gold-bright)"};">${officialScore.toFixed(1).replace(".", ",")}</div>
-          ${rawScore < 0 ? `<div class="tag tag-coral" style="margin-top:6px;">Bruto: ${rawScore.toFixed(1).replace(".", ",")} → Nota Oficial: 0,0</div>` : ""}
-          <div class="grid-3" style="max-width:420px;margin:16px auto 16px;">
-            <div class="card-elevated"><div style="font-family:var(--font-mono);font-size:18px;font-weight:700;color:var(--emerald);">${hits}</div><div style="font-size:11px;color:var(--text-muted);">Aciertos (+0,5)</div></div>
-            <div class="card-elevated"><div style="font-family:var(--font-mono);font-size:18px;font-weight:700;color:var(--coral);">${misses}</div><div style="font-size:11px;color:var(--text-muted);">Errores (-0,5)</div></div>
-            <div class="card-elevated"><div style="font-family:var(--font-mono);font-size:18px;font-weight:700;color:var(--text-secondary);">${blanks}</div><div style="font-size:11px;color:var(--text-muted);">Blanco (0,0)</div></div>
-          </div>
-          <button class="btn btn-gold btn-sm" onclick="startQuiz(20)">Nuevo Test Oficial (20 preg.)</button>
-        </div>
-        <h4 style="font-size:13.5px;font-weight:700;color:#fff;margin-bottom:12px;">Revisión Jurídica y Financiera</h4>
-        <div style="max-height:380px;overflow-y:auto;padding-right:4px;">${reviewHtml}</div>
-      `;
+    function selectExp(id) { selectedExpId = id; renderExpedientes(); }
+    function toggleExpStep(id, idx) {
+      const ex = expedientes.find(x => x.id === id);
+      if (!ex) return;
+      ex.steps[idx] = !ex.steps[idx];
+      saveEP();
+      renderExpedientes();
     }
-
-    function renderRanking() {
-      const list = document.getElementById("ranking-list");
-      if (!state.ranking.length) {
-        list.innerHTML = `<div class="card-elevated" style="text-align:center;color:var(--text-muted);font-size:12.5px;">Aún no hay marcas registradas en la Temporada 2027. Completa tu primer test para inaugurar el ranking.</div>`;
-        return;
-      }
-      const sorted = [...state.ranking].sort((a, b) => b.score - a.score).slice(0, 12);
-      list.innerHTML = sorted.map((r, i) => `
-        <div class="card-elevated" style="display:flex;justify-content:space-between;align-items:center;padding:10px 12px;margin-bottom:8px;">
-          <div>
-            <div style="font-size:12.5px;font-weight:700;color:#fff;"><span style="font-family:var(--font-mono);color:var(--gold);margin-right:6px;">#${i + 1}</span>${r.name}</div>
-            <div style="font-size:10.5px;color:var(--text-muted);font-family:var(--font-mono);">${r.mode} · ${r.date}</div>
-          </div>
-          <div style="font-family:var(--font-mono);font-size:15px;font-weight:800;color:${r.score >= 7 ? "var(--emerald)" : "var(--gold-bright)"};">${r.score.toFixed(1).replace(".", ",")}</div>
-        </div>
-      `).join("");
+    function copyExpSummary(id) {
+      const ex = expedientes.find(x => x.id === id);
+      if (!ex) return;
+      const phasesTxt = EP_CONFIG.PHASES.map((p, i) => `${ex.steps[i] ? "[✓]" : "[ ]"} ${p}`).join("\n");
+      const summary = `LEVEL.IMMO · EXPEDIENTE ENTRE PARTICULARES (${ex.ref})\nInmueble: ${ex.prop} (${ex.city}) · ${ex.tipoInm || ""}\nPrecio: ${ex.price}\nVendedor: ${ex.seller} [${ex.sellerPj || "Persona Física"}]\nComprador: ${ex.buyer} [${ex.buyerPj || "Pendiente"}]\nRégimen fiscal orientativo: ${ex.regimenFiscal || "Por revisar"}\nArras/Notaría: ${ex.notary}\n\nEstado (Checking + Arras + Firma + Post-Venta · API 4173):\n${phasesTxt}`;
+      copyTextSafe(summary);
     }
-
-    function openManualRankModal() { openModal("modal-rank"); }
-    function saveManualRank(e) {
-      e.preventDefault();
-      state.ranking.push({
-        name: document.getElementById("rk-name").value.trim(),
-        score: Math.max(0, Math.min(10, parseFloat(document.getElementById("rk-score").value) || 0)),
-        mode: "Manual",
-        date: new Date().toLocaleDateString("es-ES")
-      });
-      saveState();
-      e.target.reset();
-      closeModal("modal-rank");
-      renderRanking();
-      renderProfileAndKPIs();
-      showToast("Marca añadida al Ranking 2027");
+    function deleteExp(id) {
+      expedientes = expedientes.filter(x => x.id !== id);
+      saveEP();
+      renderExpedientes();
+      showToast("Expediente eliminado");
     }
 
     /* =========================================================================
-       MÓDULO 5: MENTORES & CHAT COMÚN (CON PANTALLA COMPLETA + ANTI-TELÉFONOS)
+       MOTOR FISCAL COMPLETO (IVA / IGIC / ITP / AJD / ISP / NO RESIDENTES)
        ========================================================================= */
-    let currentChannel = "#General España";
+    const eur = n => new Intl.NumberFormat("es-ES", { style: "currency", currency: "EUR", maximumFractionDigits: 0 }).format(Math.round(n || 0));
+    const pctFmt = r => `${(r * 100).toFixed(r * 100 % 1 === 0 ? 0 : (r * 100 * 10 % 1 === 0 ? 1 : 2)).replace(".", ",")} %`;
 
-    function updateMentorSim() {
-      const adv = parseInt(document.getElementById("sim-adv").value, 10);
-      const sales = parseFloat(document.getElementById("sim-sales").value);
-      const ops = Math.round(adv * sales);
-      const monthly = ops * 300;
-      const yearly = monthly * 12;
+    function recalcularGastos() {
+      const vendPJ = document.getElementById("calc-vendedor-pj").value;   // fisica_res | fisica_nores | juridica
+      const compPJ = document.getElementById("calc-comprador-pj").value;  // fisica | juridica
+      const tipoInm = document.getElementById("calc-tipo-inmueble").value; // viv_2m | viv_nueva | local_2m | local_nuevo | suelo
+      const ccaaKey = document.getElementById("calc-ccaa").value;
+      const precio = Number(document.getElementById("calc-precio").value) || 0;
+      const reparto = document.getElementById("calc-reparto").value;
 
-      document.getElementById("sim-adv-label").textContent = `${adv} Advisors`;
-      document.getElementById("sim-sales-label").textContent = `${sales.toString().replace(".", ",")} ventas/mes`;
-      document.getElementById("sim-monthly").textContent = `${monthly.toLocaleString("es-ES")} €`;
-      document.getElementById("sim-yearly").textContent = `${yearly.toLocaleString("es-ES")} €`;
-      document.getElementById("sim-ops").textContent = `${ops} operaciones × 300 €`;
-    }
+      const ccaa = EP_CONFIG.CCAA_TAX[ccaaKey] || EP_CONFIG.CCAA_TAX.cat;
+      const esVivienda = (tipoInm === "viv_2m" || tipoInm === "viv_nueva");
+      const esPrimeraTrans = (tipoInm === "viv_nueva" || tipoInm === "local_nuevo");
+      const esSuelo = (tipoInm === "suelo");
+      const esSegundaMano = (tipoInm === "viv_2m" || tipoInm === "local_2m");
 
-    function toggleChatFullscreen() {
-      const el = document.getElementById("chat-card-wrap");
-      if (!document.fullscreenElement) el.requestFullscreen().catch(() => {});
-      else document.exitFullscreen().catch(() => {});
-    }
+      // Mostrar opción de Renuncia a la Exención de IVA SOLO cuando:
+      // Vendedor = Sociedad + Comprador = Sociedad + Inmueble de 2.ª mano exento de IVA
+      const puedeRenunciarIVA = (vendPJ === "juridica" && compPJ === "juridica" && esSegundaMano);
+      const boxRen = document.getElementById("box-renuncia-iva");
+      const chkRen = document.getElementById("calc-renuncia-iva");
+      boxRen.classList.toggle("show", puedeRenunciarIVA);
+      const aplicaRenuncia = puedeRenunciarIVA && chkRen.checked;
 
-    function switchChannel(ch, btn) {
-      currentChannel = ch;
-      document.querySelectorAll("#chat-channels .pill-btn").forEach(b => b.classList.remove("active"));
-      if (btn) btn.classList.add("active");
-      document.getElementById("chat-filter-alert").style.display = "none";
-      renderChat();
-    }
+      // Etiquetas de personalidad
+      const vendLabel = vendPJ === "juridica" ? "Sociedad / IVA" : (vendPJ === "fisica_nores" ? "No Residente" : "Persona Física");
+      const compLabel = compPJ === "juridica" ? "Sociedad / IVA" : "Persona Física";
+      document.getElementById("c-tag-pj").textContent = compLabel;
+      document.getElementById("v-tag-pj").textContent = vendLabel;
 
-    function renderChat() {
-      const box = document.getElementById("chat-messages");
-      const msgs = state.chats[currentChannel] || [];
-      if (!msgs.length) {
-        box.innerHTML = `<div style="color:var(--text-muted);text-align:center;margin:auto;font-size:12.5px;">Sala ${currentChannel} lista. Escribe el primer mensaje para tus colegas.</div>`;
-        return;
-      }
-      box.innerHTML = msgs.map(m => `
-        <div class="chat-msg ${m.mine ? "mine" : ""}">
-          <div style="display:flex;justify-content:space-between;font-size:11px;margin-bottom:4px;">
-            <strong style="color:var(--gold-bright);">${m.author}</strong>
-            <span style="font-family:var(--font-mono);color:var(--text-muted);">${m.time}</span>
-          </div>
-          <div style="color:#fff;">${m.text}</div>
-        </div>
-      `).join("");
-      box.scrollTop = box.scrollHeight;
-    }
+      // Determinación de impuesto principal + AJD
+      let imp1Lbl = "", imp1Val = 0;
+      let showImp2 = false, imp2Lbl = "", imp2Val = 0;
+      let bannerClass = "fiscal-banner";
+      let bannerHtml = "";
+      let cNota = "";
 
-    async function sendChat(e) {
-      e.preventDefault();
-      const input = document.getElementById("chat-input");
-      const alertBox = document.getElementById("chat-filter-alert");
-      const text = input.value.trim();
-      alertBox.style.display = "none";
-      if (!text) return;
-
-      const bloqueo = detectarFugaContactoChat(text);
-      if (bloqueo) {
-        alertBox.textContent = "⛔ " + bloqueo;
-        alertBox.style.display = "block";
-        return;
-      }
-
-      const now = new Date();
-      const time = `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
-      if (!state.chats[currentChannel]) state.chats[currentChannel] = [];
-      const autor = `${state.profile.name} (${state.profile.city})`;
-      state.chats[currentChannel].push({
-        author: autor,
-        time,
-        text: text.replace(/</g, "&lt;"),
-        mine: true
-      });
-      saveState();
-      input.value = "";
-      renderChat();
-
-      // Sincronización lista para tabla unificada CHATS vía Make
-      if (CAMPUS_CONFIG.WEBHOOK_CHATS) {
-        try {
-          await fetch(CAMPUS_CONFIG.WEBHOOK_CHATS, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              evento: "mensaje_chat_level",
-              area: "Campus",
-              sala_id: "CAMPUS-" + currentChannel.replace(/[^a-zA-Z0-9]/g, "").toUpperCase(),
-              autor_nombre: autor,
-              autor_rol: state.profile.role || "Advisor",
-              autor_email: state.profile.email || "",
-              mensaje: text,
-              fecha_iso: now.toISOString()
-            })
-          });
-        } catch (_) {}
-      }
-    }
-
-    /* =========================================================================
-       INIT
-       ========================================================================= */
-    window.addEventListener("DOMContentLoaded", () => {
-      const params = new URLSearchParams(location.search);
-      const savedLang = (params.get("lang") || sessionStorage.getItem("level_campus_lang") || "ES").toUpperCase();
-      const picker = document.getElementById("global-lang-select");
-      if (picker && LANG_TO_GTRANS[savedLang]) {
-        picker.value = savedLang;
-        if (window.LEVEL_CAMPUS_DATA.phonetics[savedLang]) selectedPhonetic = savedLang;
-      }
-      const gt = LANG_TO_GTRANS[savedLang] || "es";
-      if (gt !== "es" && !document.cookie.includes(`googtrans=/es/${gt}`)) {
-        aplicarCookieIdioma(savedLang);
+      if (vendPJ !== "juridica") {
+        // VENDEDOR PARTICULAR (Residente o No Residente) -> SIEMPRE ITP (NO sujeta a IVA)
+        const tasaItp = esVivienda ? ccaa.itp : ccaa.itp_no_viv;
+        imp1Lbl = `ITP ${ccaa.nombre} (${pctFmt(tasaItp)}):`;
+        imp1Val = precio * tasaItp;
+        bannerHtml = `<strong>Régimen: ITP (${pctFmt(tasaItp)}) · Operación NO sujeta a IVA.</strong> Al transmitir un particular${vendPJ === "fisica_nores" ? " (no residente)" : ""}, el comprador (${compLabel}) tributa por Transmisiones Patrimoniales (ITP) en ${ccaa.nombre}, sin IVA ni AJD adicional en escritura.`;
+        if (esPrimeraTrans) {
+          bannerHtml += ` <span style="color:var(--gold-bright);">Nota: Si quien vende es promotor habitual, selecciona «Sociedad / Empresa (Sujeto Pasivo IVA)» como vendedor.</span>`;
+        }
+        cNota = compPJ === "juridica"
+          ? "El ITP forma parte del mayor valor de adquisición (no es deducible como el IVA). Verifica posibles tipos reducidos o bonificaciones por actividad inmobiliaria en tu CCAA."
+          : "Comprueba si el comprador tiene derecho a ITP reducido (joven, familia numerosa, discapacidad o VPO) y revisa siempre el Valor de Referencia de Catastro.";
+      } else if (esPrimeraTrans || esSuelo) {
+        // VENDEDOR SOCIEDAD + OBRA NUEVA / 1ª TRANSMISIÓN / SUELO URBANO -> IVA (o IGIC) + AJD
+        const tasaInd = ccaa.canarias ? ccaa.igic : (esVivienda ? 0.10 : 0.21);
+        const nomInd = ccaa.canarias ? "IGIC" : "IVA";
+        imp1Lbl = `${nomInd} (${pctFmt(tasaInd)}):`;
+        imp1Val = precio * tasaInd;
+        showImp2 = true;
+        imp2Lbl = `AJD ${ccaa.nombre} (${pctFmt(ccaa.ajd)}):`;
+        imp2Val = precio * ccaa.ajd;
+        bannerClass = "fiscal-banner is-iva";
+        bannerHtml = `<strong>Régimen: ${nomInd} (${pctFmt(tasaInd)}) + AJD (${pctFmt(ccaa.ajd)}).</strong> Transmisión sujeta y no exenta al ser vendedor sujeto pasivo de ${nomInd} (${esSuelo ? "suelo edificable" : "primera transmisión"}).`;
+        cNota = compPJ === "juridica"
+          ? `Para comprador Sociedad con derecho a deducción, el ${nomInd} (${eur(imp1Val)}) es recuperable/deducible en sus declaraciones (si concurre Inversión del Sujeto Pasivo, el desembolso en notaría sería solo el AJD).`
+          : `Para comprador Persona Física particular, el ${nomInd} (${eur(imp1Val)}) y el AJD (${eur(imp2Val)}) son coste definitivo no deducible.`;
+      } else if (aplicaRenuncia) {
+        // VENDEDOR SOCIEDAD + COMPRADOR SOCIEDAD + 2ª MANO + RENUNCIA A EXENCIÓN -> ISP (0 € IVA caja) + AJD INCREMENTADO
+        const tasaInd = ccaa.canarias ? ccaa.igic : (esVivienda ? 0.10 : 0.21);
+        const nomInd = ccaa.canarias ? "IGIC" : "IVA";
+        imp1Lbl = `${nomInd} ${pctFmt(tasaInd)} (ISP · Caja):`;
+        imp1Val = 0; // Inversión del sujeto pasivo: autorrepercusión neutra en notaría
+        showImp2 = true;
+        imp2Lbl = `AJD renuncia ${ccaa.nombre} (${pctFmt(ccaa.ajd_ren)}):`;
+        imp2Val = precio * ccaa.ajd_ren;
+        const ahorroVsItp = Math.max(0, (precio * (esVivienda ? ccaa.itp : ccaa.itp_no_viv)) - imp2Val);
+        bannerClass = "fiscal-banner is-isp";
+        bannerHtml = `<strong>Régimen: Renuncia a la Exención de ${nomInd} + Inversión del Sujeto Pasivo (ISP).</strong> Desembolso de ${nomInd} en notaría: <strong>0 €</strong> (autorrepercutido). Solo se liquida AJD incrementado (${pctFmt(ccaa.ajd_ren)} = ${eur(imp2Val)}), con un <strong>ahorro fiscal estimado de ${eur(ahorroVsItp)}</strong> frente a ITP.`;
+        cNota = "Requisitos imprescindibles: comprador sujeto pasivo de IVA con derecho a deducción total o parcial, comunicación fehaciente de renuncia en escritura y factura del vendedor sin cuota de IVA mencionando Art. 84.Uno.2º.e LIVA.";
+      } else {
+        // VENDEDOR SOCIEDAD + 2ª MANO SIN RENUNCIA -> EXENTA DE IVA -> TRIBUTA POR ITP
+        const tasaItp = esVivienda ? ccaa.itp : ccaa.itp_no_viv;
+        imp1Lbl = `ITP ${ccaa.nombre} (${pctFmt(tasaItp)}):`;
+        imp1Val = precio * tasaItp;
+        bannerHtml = `<strong>Régimen: ITP (${pctFmt(tasaItp)}) · 2.ª transmisión exenta de IVA (Art. 20.Uno.22º LIVA).</strong> Aunque el vendedor es Sociedad, al ser segunda transmisión tributa por ITP${puedeRenunciarIVA ? ". <strong>Consejo:</strong> marca arriba la casilla de Renuncia a la Exención de IVA + ISP para simular el ahorro con AJD." : "."}`;
+        cNota = puedeRenunciarIVA
+          ? "Al ser ambos sujetos pasivos de IVA, podéis valorar renunciar a la exención para tributar por AJD en lugar de ITP."
+          : "Al comprar una Persona Física una 2.ª transmisión a una Sociedad, no cabe renuncia a la exención de IVA: tributa por ITP.";
       }
 
-      checkAuthLock();
-      renderProfileAndKPIs();
-      renderMotivation();
-      renderBiblioteca();
-      renderPhonetics();
-      renderQuizIdle();
-      renderRanking();
-      updateMentorSim();
-      renderChat();
-    });
+      // Honorarios Mesa Entre Particulares (2.490 € + 21% IVA)
+      const honBase = EP_CONFIG.TARIFA_BASE;
+      const honTotalConIva = honBase * (1 + EP_CONFIG.IVA); // 3.012,90 €
+      const honCompCaja = reparto === "50" ? honTotalConIva / 2 : (reparto === "100c" ? honTotalConIva : 0);
+      const honVendCaja = reparto === "50" ? honTotalConIva / 2 : (reparto === "100v" ? honTotalConIva : 0);
+
+      // Notaría + Registro + Gestoría orientativo (1,2%)
+      const notaria = precio * 0.012;
+      const totalComp = precio + imp1Val + (showImp2 ? imp2Val : 0) + notaria + honCompCaja;
+
+      // Retención No Residente (3% Modelo 211)
+      const esNoRes = (vendPJ === "fisica_nores");
+      const retencionNoRes = esNoRes ? precio * 0.03 : 0;
+      const netoVend = Math.max(0, precio - retencionNoRes - honVendCaja - 30);
+
+      // Pintar Diagnóstico
+      const diagEl = document.getElementById("fiscal-diagnostico");
+      diagEl.className = bannerClass;
+      diagEl.innerHTML = bannerHtml;
+
+      // Pintar Comprador
+      document.getElementById("c-precio").textContent = eur(precio);
+      document.getElementById("c-imp1-lbl").textContent = imp1Lbl;
+      document.getElementById("c-imp1").textContent = aplicaRenuncia ? "0 € (ISP)" : eur(imp1Val);
+      const rowImp2 = document.getElementById("c-imp2-row");
+      rowImp2.style.display = showImp2 ? "flex" : "none";
+      if (showImp2) {
+        document.getElementById("c-imp2-lbl").textContent = imp2Lbl;
+        document.getElementById("c-imp2").textContent = eur(imp2Val);
+      }
+      document.getElementById("c-notaria").textContent = eur(notaria);
+      document.getElementById("c-hon-iva-note").textContent = compPJ === "juridica" ? "IVA deducible" : "IVA incl.";
+      document.getElementById("c-hon").textContent = eur(honCompCaja);
+      document.getElementById("c-total").textContent = eur(totalComp);
+      document.getElementById("c-nota-fiscal").textContent = cNota;
+
+      // Pintar Vendedor
+      document.getElementById("v-precio").textContent = eur(precio);
+      document.getElementById("v-ret-row").style.display = esNoRes ? "flex" : "none";
+      document.getElementById("v-ret").textContent = "-" + eur(retencionNoRes);
+      document.getElementById("v-hon-iva-note").textContent = vendPJ === "juridica" ? "IVA deducible" : "IVA incl.";
+      document.getElementById("v-hon").textContent = eur(honVendCaja);
+      document.getElementById("v-neto").textContent = eur(netoVend);
+
+      let vNota = "";
+      if (vendPJ === "juridica") {
+        vNota = "*Vendedor Sociedad: la plusvalía contable tributa en el Impuesto sobre Sociedades (IS) y se liquida Plusvalía Municipal (IIVTNU) si hay incremento de valor del terreno. El IVA de honorarios es deducible.";
+      } else if (esNoRes) {
+        vNota = "*Vendedor No Residente: el comprador está obligado a retener el 3% (Modelo 211) e ingresarlo en Hacienda en 30 días. Además, el comprador es sustituto del contribuyente en la Plusvalía Municipal (IIVTNU).";
+      } else {
+        vNota = "*Vendedor Persona Física residente: no incluye Plusvalía Municipal (IIVTNU) ni IRPF por ganancia patrimonial (exento si >65 años en vivienda habitual o reinversión en habitual).";
+      }
+      document.getElementById("v-nota-fiscal").textContent = vNota;
+    }
+
+    /* === TRADUCTOR === */
+    function googleTranslateElementInit() {
+      new google.translate.TranslateElement({ pageLanguage: "es", includedLanguages: "es,ca,en,fr,de,it,pt", autoDisplay: false }, "google_translate_element");
+    }
+    (function() {
+      const s = document.createElement("script");
+      s.src = "//translate.google.com/translate_a/element.js?cb=googleTranslateElementInit";
+      document.body.appendChild(s);
+    })();
+    function cambiarIdiomaEP(code) {
+      const l = code.toLowerCase();
+      sessionStorage.setItem("level_lang", l);
+      const val = l === "es" ? "/es/es" : `/es/${l}`;
+      document.cookie = `googtrans=${val}; path=/`;
+      document.cookie = `googtrans=${val}; path=/; domain=.${location.hostname}`;
+      location.reload();
+    }
+
+    renderExpedientes();
+    recalcularGastos();
   </script>
 </body>
 </html>
+
