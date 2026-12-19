@@ -101,6 +101,9 @@
       <a href="https://app.level-i.com/valoraciones" class="bg-amber-400 hover:bg-amber-300 text-gray-950 px-3 py-1.5 rounded-lg font-black">
         🔑 Acceso Consolas
       </a>
+      <button type="button" onclick="abrirModalCompartir()" class="bg-white/[0.06] hover:bg-white/[0.13] border border-amber-400/45 text-amber-200 px-3 py-1.5 rounded-lg font-bold cursor-pointer inline-flex items-center gap-1.5 transition">
+        <span>↗</span><span>Compartir</span>
+      </button>
       <button type="button" onclick="abrirModalSimpatizantes()" class="bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/40 text-emerald-300 px-3 py-1.5 rounded-lg font-bold cursor-pointer">
         🤝 Colaborar (500 €)
       </button>
@@ -136,6 +139,13 @@
           <p class="text-sm text-gray-300 leading-relaxed">
             Manzana exenta de <strong>1.180 m² de solar</strong> (antigua edificación industrial para derribo y nueva promoción residencial + planta baja comercial/restauración/oficinas + hasta 3 sótanos). Acceso a dossier urbanístico completo, documentación técnica protegida, simulador financiero promotor y <strong>chat corporativo directo con La Propiedad y Level.immo</strong>.
           </p>
+          <div class="pt-2 flex flex-wrap items-center gap-2.5 no-print">
+            <button type="button" onclick="abrirModalCompartir()" class="group inline-flex items-center gap-2.5 px-4 py-2 rounded-xl bg-gradient-to-r from-[#162033] to-[#0f172a] hover:from-[#1d2b45] hover:to-[#162033] border border-amber-400/40 hover:border-amber-300/80 text-xs font-bold text-white shadow-lg shadow-black/30 cursor-pointer transition">
+              <span class="w-6 h-6 rounded-lg bg-amber-400/15 border border-amber-400/40 text-amber-300 flex items-center justify-center text-xs group-hover:scale-105 transition">↗</span>
+              <span>Compartir ficha en el idioma del destinatario</span>
+              <span class="text-[11px] opacity-85 tracking-tight hidden sm:inline" translate="no">🇪🇸 🇬🇧 🇫🇷 🇩🇪 🇨🇳</span>
+            </button>
+          </div>
         </div>
 
         <div class="bg-[#070b14] border border-amber-500/40 rounded-2xl p-5 min-w-[265px] space-y-3 shrink-0">
@@ -806,6 +816,68 @@
           <span>Travessera de Gràcia, 56, 3-1a, 08006 Barcelona · level@level.immo</span>
         </div>
       </div>
+    </div>
+  </div>
+
+  <!-- MODAL COMPARTIR FICHA EN EL IDIOMA DEL DESTINATARIO (CTA FINO) -->
+  <div id="modal-compartir" onclick="if(event.target===this) cerrarModalCompartir()" class="hidden fixed inset-0 z-50 bg-black/85 backdrop-blur-md items-center justify-center p-4 overflow-y-auto no-print">
+    <div class="bg-[#0b111e] border border-amber-400/45 rounded-2xl max-w-xl w-full p-6 space-y-5 shadow-2xl my-auto">
+      <div class="flex items-start justify-between gap-3 border-b border-gray-800/90 pb-3.5">
+        <div>
+          <div class="text-[10.5px] font-black uppercase tracking-widest text-amber-300/90">Envío Directo Multilingüe · Level.immo</div>
+          <h3 class="text-lg font-black text-white mt-0.5">↗ Compartir Ficha en su Idioma</h3>
+          <p class="text-[11.5px] text-gray-400 mt-0.5">El destinatario abrirá la página directamente traducida y recibirá un mensaje ejecutivo nativo.</p>
+        </div>
+        <button type="button" onclick="cerrarModalCompartir()" aria-label="Cerrar" class="w-8 h-8 rounded-full bg-white/[0.06] hover:bg-red-600 text-gray-200 hover:text-white font-black cursor-pointer shrink-0 transition">✕</button>
+      </div>
+
+      <!-- Selector de idioma -->
+      <div class="space-y-2">
+        <div class="text-[11px] font-bold uppercase tracking-wider text-gray-400">1. Elige el idioma del destinatario</div>
+        <div id="share-lang-grid" class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs" translate="no"></div>
+      </div>
+
+      <!-- Código colaborador opcional -->
+      <div class="flex flex-col sm:flex-row sm:items-center gap-2 bg-[#070b14] border border-gray-800 rounded-xl px-3.5 py-2.5">
+        <label for="share-ref-input" class="text-[11px] font-bold text-gray-400 whitespace-nowrap">Ref. colaborador <span class="font-normal text-gray-500">(opcional)</span>:</label>
+        <input type="text" id="share-ref-input" oninput="actualizarVistaCompartir()" class="bg-transparent border-0 text-xs font-mono text-amber-300 placeholder-gray-600 focus:outline-none flex-1" placeholder="Ej. SIMP-RAP-001 (si aplica)">
+      </div>
+
+      <!-- Vista previa del mensaje + enlace -->
+      <div class="space-y-2">
+        <div class="flex items-center justify-between text-[11px]">
+          <span class="font-bold uppercase tracking-wider text-gray-400">2. Vista previa del mensaje ejecutivo</span>
+          <span id="share-lang-badge" class="font-mono text-emerald-300 font-bold" translate="no">ES</span>
+        </div>
+        <div class="bg-[#070b14] border border-gray-800 rounded-xl p-3.5 space-y-2.5">
+          <p id="share-preview-msg" class="text-xs text-gray-200 whitespace-pre-line leading-relaxed"></p>
+          <div class="pt-2 border-t border-gray-800/80 flex items-center justify-between gap-2">
+            <span id="share-preview-url" class="font-mono text-[10.5px] text-amber-300/90 break-all"></span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Acciones de envío -->
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs pt-1">
+        <a id="btn-share-wa" href="#" target="_blank" rel="noopener noreferrer" class="bg-emerald-500 hover:bg-emerald-400 text-gray-950 font-black py-2.5 px-3 rounded-xl text-center transition">
+          💬 WhatsApp
+        </a>
+        <a id="btn-share-mail" href="#" class="bg-amber-400/15 hover:bg-amber-400/25 border border-amber-400/50 text-amber-200 font-bold py-2.5 px-3 rounded-xl text-center transition">
+          ✉️ Email
+        </a>
+        <button type="button" onclick="copiarMensajeCompartir()" class="bg-white/[0.07] hover:bg-white/[0.14] border border-gray-700 text-white font-bold py-2.5 px-3 rounded-xl cursor-pointer transition">
+          📋 Copiar todo
+        </button>
+        <button type="button" onclick="copiarSoloEnlaceCompartir()" class="bg-white/[0.04] hover:bg-white/[0.1] border border-gray-800 text-gray-300 hover:text-white font-bold py-2.5 px-3 rounded-xl cursor-pointer transition">
+          🔗 Solo enlace
+        </button>
+      </div>
+
+      <button type="button" id="btn-share-nativo" onclick="compartirNativoMovil()" class="hidden w-full bg-sky-500/15 hover:bg-sky-500/25 border border-sky-400/40 text-sky-200 font-bold py-2.5 rounded-xl text-xs cursor-pointer transition">
+        📱 Compartir con WeChat / Apps del teléfono…
+      </button>
+
+      <div id="share-copy-feedback" class="hidden text-center text-xs font-bold text-emerald-300 bg-emerald-950/50 border border-emerald-500/40 rounded-lg py-2 px-3"></div>
     </div>
   </div>
 
@@ -2093,6 +2165,172 @@
       document.body.classList.remove("printing-reserva");
     });
 
+    /* === COMPARTIR FICHA MULTILINGÜE (CTA FINO + MENSAJE NATIVO) === */
+    const SHARE_LANGS = [
+      { code: "es",    flag: "🇪🇸", label: "Español" },
+      { code: "ca",    flag: "🇪🇸", label: "Català" },
+      { code: "en",    flag: "🇬🇧", label: "English" },
+      { code: "fr",    flag: "🇫🇷", label: "Français" },
+      { code: "de",    flag: "🇩🇪", label: "Deutsch" },
+      { code: "it",    flag: "🇮🇹", label: "Italiano" },
+      { code: "pt",    flag: "🇵🇹", label: "Português" },
+      { code: "zh-CN", flag: "🇨🇳", label: "中文" }
+    ];
+
+    const SHARE_COPY = {
+      es: {
+        subject: "Oportunidad Promotora · Suelo Urbano 4.200 m² Techo · La Ràpita (700.000 €)",
+        body: "Te comparto esta oportunidad de suelo urbano consolidado en La Ràpita (Tarragona):\n• Solar 1.180 m² · Techo edificable 4.200 m² (PB+3 + hasta 3 sótanos · Clave 1.2)\n• Precio orientativo: 700.000 € (+ 3 % + IVA honorarios compra · venta sujeta a IVA)\n• Incluye documentación técnica protegida, simulador promotor y chat directo con La Propiedad (API 4173)."
+      },
+      ca: {
+        subject: "Oportunitat Promotora · Sòl Urbà 4.200 m² Sostre · La Ràpita (700.000 €)",
+        body: "Et comparteixo aquesta oportunitat de sòl urbà consolidat a La Ràpita (Tarragona):\n• Solar 1.180 m² · Sostre edificable 4.200 m² (PB+3 + fins a 3 soterranis · Clau 1.2)\n• Preu orientatiu: 700.000 € (+ 3 % + IVA honoraris compra · venda subjecta a IVA)\n• Inclou documentació tècnica protegida, simulador promotor i xat directe amb La Propietat (API 4173)."
+      },
+      en: {
+        subject: "Development Opportunity · 4,200 m² Buildable Urban Land · La Ràpita (€700,000)",
+        body: "Sharing this residential development land opportunity in La Ràpita (Tarragona, Spain):\n• 1,180 m² plot · 4,200 m² buildable area (GF + 3 floors + up to 3 basements · Zone 1.2)\n• Guide price: €700,000 (+ 3% + VAT buyer's fee · VAT-subject sale)\n• Includes protected technical dossier, financial simulator & direct chat with Ownership (API 4173)."
+      },
+      fr: {
+        subject: "Opportunité Promoteur · Terrain Urbain 4 200 m² Constructibles · La Ràpita (700 000 €)",
+        body: "Je vous partage cette opportunité de terrain urbain à La Ràpita (Tarragone, Espagne) :\n• Parcelle 1 180 m² · 4 200 m² constructibles (RDC + 3 étages + jusqu'à 3 sous-sols · Clé 1.2)\n• Prix indicatif : 700 000 € (+ 3 % + TVA honoraires acquéreur · vente soumise à TVA)\n• Inclut dossier technique protégé, simulateur financier et chat direct avec la Propriété (API 4173)."
+      },
+      de: {
+        subject: "Bauträger-Chance · 4.200 m² Bauland-BGF · La Ràpita (700.000 €)",
+        body: "Ich teile diese Entwicklungsfläche im Stadtgebiet von La Ràpita (Tarragona, Spanien):\n• Grundstück 1.180 m² · 4.200 m² Geschossfläche (EG + 3 OG + bis zu 3 UG · Zone 1.2)\n• Richtpreis: 700.000 € (+ 3 % + MwSt. Käufercourtage · MwSt.-pflichtiger Verkauf)\n• Inkl. geschütztem Technik-Dossier, Kalkulator & direktem Chat mit dem Eigentümer (API 4173)."
+      },
+      it: {
+        subject: "Opportunità Immobiliare · Terreno Urbano 4.200 m² Edificabili · La Ràpita (700.000 €)",
+        body: "Ti condivido questa opportunità di terreno urbano a La Ràpita (Tarragona, Spagna):\n• Lotto 1.180 m² · 4.200 m² edificabili (PT + 3 piani + fino a 3 interrati · Zona 1.2)\n• Prezzo indicativo: 700.000 € (+ 3 % + IVA onorari acquirente · vendita soggetta a IVA)\n• Include dossier tecnico protetto, simulatore finanziario e chat diretta con la Proprietà (API 4173)."
+      },
+      pt: {
+        subject: "Oportunidade Promotora · Terreno Urbano 4.200 m² Edificáveis · La Ràpita (700.000 €)",
+        body: "Partilho esta oportunidade de terreno urbano consolidado em La Ràpita (Tarragona, Espanha):\n• Lote 1.180 m² · 4.200 m² de área edificável (R/C + 3 pisos + até 3 caves · Zona 1.2)\n• Preço orientativo: 700.000 € (+ 3 % + IVA honorários comprador · venda sujeita a IVA)\n• Inclui dossiê técnico protegido, simulador financeiro e chat direto com a Propriedade (API 4173)."
+      },
+      "zh-CN": {
+        subject: "西班牙开发地块机会 · 4,200 m² 可建面积 · La Ràpita (700,000 €)",
+        body: "向您分享位于西班牙塔拉戈纳省 La Ràpita 的优质城市住宅开发地块项目：\n• 占地面积 1,180 m² · 可建面积 4,200 m²（底层商业 + 3层住宅 + 最多3层地下车库 · 规划1.2）\n• 参考售价：700,000 欧元（买方佣金 3% + 增值税 · 交易适用增值税）\n• 在线提供受保护的技术规划文件、开发收益测算器，以及与业主方的直接沟通通道（官方注册 API 4173）。"
+      }
+    };
+
+    let shareLangSeleccionado = "es";
+
+    function construirUrlCompartir() {
+      const base = "https://app.level-i.com/suelo-residencial/la-rapita-4200-techo/";
+      const params = new URLSearchParams();
+      params.set("lang", shareLangSeleccionado);
+      const refVal = (document.getElementById("share-ref-input")?.value || "").trim().replace(/[^a-zA-Z0-9._@-]/g, "");
+      if (refVal) params.set("ref", refVal);
+      return `${base}?${params.toString()}`;
+    }
+
+    function renderizarGridIdiomasCompartir() {
+      const grid = document.getElementById("share-lang-grid");
+      if (!grid) return;
+      grid.innerHTML = SHARE_LANGS.map(item => {
+        const activo = item.code === shareLangSeleccionado;
+        return `
+          <button type="button" onclick="seleccionarIdiomaCompartir('${item.code}')" class="px-2.5 py-2 rounded-xl border text-left flex items-center gap-2 font-bold cursor-pointer transition ${activo ? "bg-amber-400/20 border-amber-400 text-amber-200 shadow-sm shadow-amber-400/20" : "bg-[#070b14] border-gray-800 text-gray-300 hover:border-gray-600 hover:text-white"}">
+            <span class="text-sm leading-none">${item.flag}</span>
+            <span class="truncate">${item.label}</span>
+          </button>`;
+      }).join("");
+    }
+
+    function actualizarVistaCompartir() {
+      const copy = SHARE_COPY[shareLangSeleccionado] || SHARE_COPY.es;
+      const url = construirUrlCompartir();
+      const fullMsg = `${copy.body}\n\n${url}`;
+
+      document.getElementById("share-lang-badge").textContent = shareLangSeleccionado.toUpperCase();
+      document.getElementById("share-preview-msg").textContent = copy.body;
+      document.getElementById("share-preview-url").textContent = url;
+
+      document.getElementById("btn-share-wa").href = `https://wa.me/?text=${encodeURIComponent(fullMsg)}`;
+      document.getElementById("btn-share-mail").href = `mailto:?subject=${encodeURIComponent(copy.subject)}&body=${encodeURIComponent(fullMsg)}`;
+
+      const fb = document.getElementById("share-copy-feedback");
+      if (fb) fb.classList.add("hidden");
+    }
+
+    function seleccionarIdiomaCompartir(code) {
+      shareLangSeleccionado = code;
+      renderizarGridIdiomasCompartir();
+      actualizarVistaCompartir();
+    }
+
+    function abrirModalCompartir() {
+      const m = document.getElementById("modal-compartir");
+      const currentLang = document.getElementById("level-lang-picker")?.value || "es";
+      shareLangSeleccionado = SHARE_COPY[currentLang] ? currentLang : "es";
+      const refInp = document.getElementById("share-ref-input");
+      if (refInp && !refInp.value && refColaborador) refInp.value = refColaborador;
+
+      renderizarGridIdiomasCompartir();
+      actualizarVistaCompartir();
+
+      const btnNat = document.getElementById("btn-share-nativo");
+      if (btnNat) btnNat.classList.toggle("hidden", !navigator.share);
+
+      m.classList.remove("hidden");
+      m.classList.add("flex");
+    }
+
+    function cerrarModalCompartir() {
+      const m = document.getElementById("modal-compartir");
+      m.classList.add("hidden");
+      m.classList.remove("flex");
+    }
+
+    function mostrarAvisoCopiaCompartir(texto) {
+      const fb = document.getElementById("share-copy-feedback");
+      if (!fb) return;
+      fb.textContent = texto;
+      fb.classList.remove("hidden");
+      setTimeout(() => fb.classList.add("hidden"), 2800);
+    }
+
+    function copiarTextoSeguroCompartir(txt, aviso) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(txt).then(() => mostrarAvisoCopiaCompartir(aviso)).catch(() => {
+          fallbackCopiar(txt);
+          mostrarAvisoCopiaCompartir(aviso);
+        });
+      } else {
+        fallbackCopiar(txt);
+        mostrarAvisoCopiaCompartir(aviso);
+      }
+    }
+
+    function fallbackCopiar(txt) {
+      const ta = document.createElement("textarea");
+      ta.value = txt; ta.style.position = "fixed"; ta.style.opacity = "0";
+      document.body.appendChild(ta); ta.select();
+      try { document.execCommand("copy"); } catch (_) {}
+      document.body.removeChild(ta);
+    }
+
+    function copiarMensajeCompartir() {
+      const copy = SHARE_COPY[shareLangSeleccionado] || SHARE_COPY.es;
+      const url = construirUrlCompartir();
+      copiarTextoSeguroCompartir(`${copy.body}\n\n${url}`, "✅ Mensaje ejecutivo y enlace copiados (listos para pegar en WhatsApp o WeChat).");
+    }
+
+    function copiarSoloEnlaceCompartir() {
+      const url = construirUrlCompartir();
+      copiarTextoSeguroCompartir(url, "✅ Enlace directo en el idioma elegido copiado al portapapeles.");
+    }
+
+    function compartirNativoMovil() {
+      if (!navigator.share) return;
+      const copy = SHARE_COPY[shareLangSeleccionado] || SHARE_COPY.es;
+      const url = construirUrlCompartir();
+      navigator.share({ title: copy.subject, text: copy.body, url }).catch(() => {});
+    }
+
+    document.addEventListener("keydown", (ev) => {
+      if (ev.key === "Escape") cerrarModalCompartir();
+    });
+
     /* === CLUB COLABORADORES SIMPATIZANTES === */
     function abrirModalSimpatizantes() {
       const m = document.getElementById("modal-simpatizantes");
@@ -2182,5 +2420,6 @@
   </script>
 </body>
 </html>
+
 
 
