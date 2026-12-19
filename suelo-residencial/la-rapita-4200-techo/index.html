@@ -787,6 +787,11 @@
           <div><span class="text-slate-500">DNI / NIE / CIF:</span><br><strong id="res-doc-dni" class="font-mono text-slate-900">---</strong></div>
           <div><span class="text-slate-500">Empresa / Perfil:</span><br><strong id="res-doc-empresa" class="text-slate-900">---</strong></div>
           <div><span class="text-slate-500">Contacto (Email / Teléfono):</span><br><strong id="res-doc-contacto" class="text-slate-900">---</strong></div>
+          <div id="res-doc-ref-wrap" class="hidden sm:col-span-2 pt-2 border-t border-slate-200 text-[11px] text-slate-600">
+            <span class="text-slate-500">Trazabilidad campaña de recomendación (&lt;90 días):</span>
+            <strong id="res-doc-ref" class="font-mono text-slate-800 ml-1">---</strong>
+            <span class="text-slate-500 ml-1">(sin coste adicional para el comprador)</span>
+          </div>
         </div>
 
         <div class="space-y-2 text-slate-700">
@@ -838,9 +843,12 @@
       </div>
 
       <!-- Código colaborador opcional -->
-      <div class="flex flex-col sm:flex-row sm:items-center gap-2 bg-[#070b14] border border-gray-800 rounded-xl px-3.5 py-2.5">
-        <label for="share-ref-input" class="text-[11px] font-bold text-gray-400 whitespace-nowrap">Ref. colaborador <span class="font-normal text-gray-500">(opcional)</span>:</label>
-        <input type="text" id="share-ref-input" oninput="actualizarVistaCompartir()" class="bg-transparent border-0 text-xs font-mono text-amber-300 placeholder-gray-600 focus:outline-none flex-1" placeholder="Ej. SIMP-RAP-001 (si aplica)">
+      <div class="bg-[#070b14] border border-gray-800 rounded-xl px-3.5 py-2.5 space-y-1">
+        <div class="flex flex-col sm:flex-row sm:items-center gap-2">
+          <label for="share-ref-input" class="text-[11px] font-bold text-gray-400 whitespace-nowrap">Ref. colaborador <span class="font-normal text-gray-500">(opcional)</span>:</label>
+          <input type="text" id="share-ref-input" oninput="actualizarVistaCompartir()" class="bg-transparent border-0 text-xs font-mono text-amber-300 placeholder-gray-600 focus:outline-none flex-1" placeholder="Ej. SIMP-RAP-001 (si aplica)">
+        </div>
+        <div id="share-ref-note" class="text-[10px] text-amber-300/80 hidden"></div>
       </div>
 
       <!-- Vista previa del mensaje + enlace -->
@@ -881,31 +889,77 @@
     </div>
   </div>
 
-  <!-- MODAL CLUB DE COLABORADORES SIMPATIZANTES (500 €) -->
-  <div id="modal-simpatizantes" onclick="if(event.target===this) cerrarModalSimpatizantes()" class="hidden fixed inset-0 z-50 bg-black/85 backdrop-blur-md items-center justify-center p-4 no-print">
-    <div class="bg-[#0d1322] border border-amber-500/50 rounded-2xl max-w-xl w-full p-6 space-y-4 shadow-2xl">
-      <div class="flex items-center justify-between border-b border-gray-800 pb-3">
+  <!-- MODAL CLUB DE COLABORADORES SIMPATIZANTES (500 € · CAMPAÑA 90 DÍAS) -->
+  <div id="modal-simpatizantes" onclick="if(event.target===this) cerrarModalSimpatizantes()" class="hidden fixed inset-0 z-50 bg-black/85 backdrop-blur-md items-center justify-center p-4 overflow-y-auto no-print">
+    <div class="bg-[#0d1322] border border-amber-500/50 rounded-2xl max-w-xl w-full p-6 space-y-4 shadow-2xl my-auto">
+      <div class="flex items-start justify-between gap-3 border-b border-gray-800 pb-3">
         <div>
-          <div class="text-[11px] font-black uppercase text-amber-300">Club de Colaboradores Simpatizantes · Level.immo</div>
-          <h3 class="text-lg font-black text-white">🤝 Comparte este activo y recibe 500 € en caso de venta</h3>
+          <div class="text-[11px] font-black uppercase tracking-wider text-amber-300">Club de Colaboradores Simpatizantes · Level.immo</div>
+          <h3 class="text-lg font-black text-white mt-0.5">🤝 Comparte este activo y gana 500 € en tarjeta regalo si se vende</h3>
         </div>
-        <button type="button" onclick="cerrarModalSimpatizantes()" class="w-8 h-8 rounded-full bg-gray-800 hover:bg-red-600 text-white font-black cursor-pointer">✕</button>
+        <button type="button" onclick="cerrarModalSimpatizantes()" aria-label="Cerrar" class="w-8 h-8 rounded-full bg-gray-800 hover:bg-red-600 text-white font-black cursor-pointer shrink-0">✕</button>
       </div>
-      <p class="text-xs text-gray-300 leading-relaxed">
-        Introduce tu código de colaborador o tu email para generar tu enlace rastreable de este suelo de 4.200 m² en La Ràpita. Si un promotor entra con tu enlace y cierra la operación (&lt;90 días), recibes tu tarjeta regalo de <strong>500 €</strong> (máximo legal vigente).
-      </p>
-      <div class="flex gap-2">
-        <input type="text" id="simp-code-input" class="input-dark flex-1 rounded-lg px-3 py-2 text-xs font-mono" placeholder="Tu código (ej. SIMP-RAP-001) o email">
-        <button type="button" onclick="generarEnlaceSimpatizante()" class="bg-amber-400 hover:bg-amber-300 text-gray-950 font-black px-4 py-2 rounded-lg text-xs cursor-pointer">
-          Generar enlace
-        </button>
+
+      <!-- AVISO OBLIGATORIO DE DURACIÓN DE CAMPAÑA (90 DÍAS) -->
+      <div class="bg-amber-950/40 border border-amber-400/55 rounded-xl p-3.5 text-xs text-amber-100 leading-relaxed space-y-1">
+        <div class="font-black text-amber-300 uppercase tracking-wider text-[10.5px]">⏳ Aviso importante: duración de campaña de 90 días</div>
+        <p>
+          Esta campaña tiene una <strong>duración máxima de 90 días naturales a partir del momento en que generas y envías tu enlace</strong>. Transcurridos los 90 días, el enlace caduca y deja de generar atribución. Si un interesado entra dentro de ese plazo y cierra la compraventa ante notario, recibirás tu <strong>tarjeta regalo de 500 €</strong> (premio en especie sujeto a la normativa fiscal vigente).
+        </p>
       </div>
-      <div id="simp-link-box" class="hidden bg-black/50 border border-emerald-500/40 rounded-xl p-3 space-y-2 text-xs">
-        <div class="text-emerald-300 font-bold">✅ Tu enlace trazable listo para compartir por WhatsApp:</div>
-        <div id="simp-link-txt" class="font-mono text-[11px] text-white break-all bg-gray-900 p-2 rounded"></div>
-        <button type="button" onclick="copiarEnlaceSimpatizante()" class="bg-emerald-500 hover:bg-emerald-400 text-gray-950 font-black px-3 py-1.5 rounded-lg text-xs cursor-pointer">
-          📋 Copiar enlace
+
+      <form id="form-simpatizantes" onsubmit="generarEnlaceSimpatizante(event)" class="space-y-3 text-xs">
+        <div>
+          <label for="simp-contacto-input" class="block font-bold text-gray-200 mb-1">Tu email o WhatsApp * <span class="text-gray-400 font-normal">(obligatorio para avisarte si hay premio)</span></label>
+          <input type="text" id="simp-contacto-input" required class="input-dark w-full rounded-lg px-3.5 py-2.5 text-xs" placeholder="tu@correo.com o +34 600 000 000">
+        </div>
+        <div>
+          <label for="simp-code-input" class="block font-bold text-gray-300 mb-1">Alias o código de colaborador <span class="text-gray-500 font-normal">(opcional · si lo dejas vacío creamos uno)</span></label>
+          <input type="text" id="simp-code-input" class="input-dark w-full rounded-lg px-3.5 py-2.5 text-xs font-mono" placeholder="Ej. SIMP-RAP-001">
+        </div>
+        <!-- BASES VISIBLES DE LA CAMPAÑA (90 DÍAS) -->
+        <details class="bg-[#070b14] border border-gray-700/90 rounded-xl p-3 text-[11px] text-gray-300 leading-relaxed">
+          <summary class="cursor-pointer font-bold text-amber-300 hover:text-amber-200 select-none">
+            📄 Ver bases completas de la campaña (90 días · sin intermediación · fiscalidad)
+          </summary>
+          <ul class="list-disc pl-4 mt-2.5 space-y-1.5 text-gray-300">
+            <li><strong>Objeto y límite de actuación:</strong> el colaborador simpatizante se limita exclusivamente a <strong>difundir el enlace informativo</strong> de este activo. No negocia precios, no coordina visitas ni realiza tareas de intermediación inmobiliaria (reservadas a LEVEL PUNTO IMMO 24365 SLU · API n.º 4.173 · AICAT 14200, conforme al Decreto 12/2010 de Cataluña).</li>
+            <li><strong>Duración de 90 días naturales:</strong> la vigencia de la campaña es de <strong>90 días naturales desde el momento exacto en que se genera y envía el enlace</strong> (parámetro <code>rt</code>), sin renovación automática. Pasado dicho plazo, el enlace caduca y deja de generar atribución.</li>
+            <li><strong>Atribución al primer enlace válido:</strong> si un interesado accede desde un enlace vigente (&lt;90 días), la atribución queda asociada a ese primer colaborador al completar el registro legal con DNI/CIF.</li>
+            <li><strong>Devengo y entrega del premio:</strong> el incentivo de <strong>500 € en tarjeta regalo</strong> solo se devenga si el interesado referido formaliza la compraventa en escritura pública ante notario y Level.immo ha cobrado íntegramente sus honorarios profesionales. Si la operación se cancela o no llega a firma, no existe derecho a premio.</li>
+            <li><strong>Fiscalidad y privacidad (RGPD):</strong> la tarjeta regalo constituye un premio en especie sujeto a la normativa tributaria vigente (IRPF / retención o ingreso a cuenta según corresponda). El correo o WhatsApp facilitado se utiliza únicamente para trazabilidad de atribución y aviso del premio (responsable: LEVEL PUNTO IMMO 24365 SLU · <code>level@level.immo</code>).</li>
+          </ul>
+        </details>
+
+        <label class="flex items-start gap-2 cursor-pointer text-[11px] text-gray-300 leading-snug">
+          <input type="checkbox" id="simp-acepto-90" required class="mt-0.5 w-4 h-4 accent-amber-400 shrink-0">
+          <span>Acepto las <strong>bases de la campaña</strong> (solo difusión del enlace, duración de <strong>90 días desde la creación/envío</strong> y tarjeta regalo de 500 € únicamente tras escritura pública) y autorizo el registro de mi contacto para trazabilidad y aviso del premio.</span>
+        </label>
+        <div id="simp-error" class="hidden text-xs font-bold text-red-300"></div>
+        <button type="submit" id="btn-simp-generar" class="w-full bg-amber-400 hover:bg-amber-300 text-gray-950 font-black px-4 py-2.5 rounded-xl text-xs cursor-pointer transition">
+          Generar enlace y registrar campaña (90 días) →
         </button>
+      </form>
+
+      <div id="simp-link-box" class="hidden bg-black/50 border border-emerald-500/40 rounded-xl p-4 space-y-2.5 text-xs">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <span class="text-emerald-300 font-bold">✅ Tu enlace trazable (activo 90 días):</span>
+          <span id="simp-expiry-badge" class="font-mono text-[10.5px] px-2 py-0.5 rounded-full bg-amber-500/15 border border-amber-400/40 text-amber-200 font-bold"></span>
+        </div>
+        <div id="simp-link-txt" class="font-mono text-[11px] text-white break-all bg-gray-900 border border-gray-800 p-2.5 rounded-lg"></div>
+        <div id="simp-reg-status" class="text-[11px] text-gray-400"></div>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-1">
+          <button type="button" onclick="copiarEnlaceSimpatizante()" class="bg-emerald-500 hover:bg-emerald-400 text-gray-950 font-black px-3 py-2 rounded-lg text-xs cursor-pointer">
+            📋 Copiar enlace
+          </button>
+          <a id="btn-simp-wa" href="#" target="_blank" rel="noopener noreferrer" class="bg-emerald-950/70 hover:bg-emerald-900 border border-emerald-500/50 text-emerald-200 font-bold px-3 py-2 rounded-lg text-xs text-center">
+            💬 WhatsApp
+          </a>
+          <button type="button" onclick="abrirCompartirDesdeSimpatizante()" class="bg-white/[0.08] hover:bg-white/[0.15] border border-amber-400/40 text-amber-200 font-bold px-3 py-2 rounded-lg text-xs cursor-pointer">
+            ↗ Elegir idioma
+          </button>
+        </div>
+        <div id="simp-copy-fb" class="hidden text-center text-[11px] font-bold text-emerald-300"></div>
       </div>
     </div>
   </div>
@@ -970,11 +1024,18 @@
     let modoPropiedadActivo = false;
     let propPendiente = null;
     let propOtpLocal = null;
+    const CAMPANA_COLAB_DIAS = 90;
+    const CAMPANA_COLAB_MS = CAMPANA_COLAB_DIAS * 24 * 60 * 60 * 1000;
+    const REF_STORAGE_KEY = "level_ref_rapita4200";
+    const MY_COLAB_STORAGE_KEY = "level_my_colab_rapita4200";
+
     let salaActivaId = null;
     let chatPollingTimer = null;
     let salasServidorCache = null;
     let mensajesServidorCache = null;
     let refColaborador = "";
+    let refMeta = null; // { ref, createdAt, expiresAt }
+    let miRefColaborador = null; // { ref, contacto, createdAt, expiresAt, url }
 
     /* === UTILIDADES === */
     const eur = n => new Intl.NumberFormat("es-ES", { style: "currency", currency: "EUR", maximumFractionDigits: 0 }).format(Math.round(n || 0));
@@ -1069,6 +1130,9 @@
         sala_id: `${ACTIVO.sala_chat_prefijo}-${dni}`,
         fecha_aceptacion: new Date().toISOString(),
         ref_colaborador: refColaborador,
+        ref_colaborador_inicio_iso: refMeta ? new Date(refMeta.createdAt).toISOString() : "",
+        ref_colaborador_caduca_iso: refMeta ? new Date(refMeta.expiresAt).toISOString() : "",
+        ref_colaborador_vigente: Boolean(refMeta && Date.now() <= refMeta.expiresAt),
         activo_id: ACTIVO.id_inmueble
       };
 
@@ -2113,6 +2177,17 @@
       document.getElementById("res-doc-dni").textContent = usuarioVerificado?.dni || "---";
       document.getElementById("res-doc-empresa").textContent = (usuarioVerificado?.empresa ? `${usuarioVerificado.empresa} · ` : "") + (usuarioVerificado?.perfil || "—");
       document.getElementById("res-doc-contacto").textContent = `${usuarioVerificado?.email || ""} · ${usuarioVerificado?.tel || ""}`;
+      const refWrap = document.getElementById("res-doc-ref-wrap");
+      const refTxt = document.getElementById("res-doc-ref");
+      if (refWrap && refTxt) {
+        const refVigente = Boolean(refColaborador && refMeta && Date.now() <= refMeta.expiresAt);
+        if (refVigente) {
+          refTxt.textContent = `${refColaborador} (vigente hasta ${formatearFechaES(refMeta.expiresAt)})`;
+          refWrap.classList.remove("hidden");
+        } else {
+          refWrap.classList.add("hidden");
+        }
+      }
 
       if (ACTIVO.url_stripe_reserva_1000) {
         const bStripe = document.getElementById("btn-stripe-reserva");
@@ -2148,6 +2223,9 @@
             importe_reserva: 1000,
             precio_ofertado: precioActual,
             ref_colaborador: refColaborador,
+            ref_colaborador_inicio_iso: refMeta ? new Date(refMeta.createdAt).toISOString() : "",
+            ref_colaborador_caduca_iso: refMeta ? new Date(refMeta.expiresAt).toISOString() : "",
+            ref_colaborador_vigente: Boolean(refMeta && Date.now() <= refMeta.expiresAt),
             interesado: usuarioVerificado,
             fecha_iso: new Date().toISOString()
           })
@@ -2219,7 +2297,12 @@
       const params = new URLSearchParams();
       params.set("lang", shareLangSeleccionado);
       const refVal = (document.getElementById("share-ref-input")?.value || "").trim().replace(/[^a-zA-Z0-9._@-]/g, "");
-      if (refVal) params.set("ref", refVal);
+      if (refVal) {
+        params.set("ref", refVal);
+        if (miRefColaborador && miRefColaborador.ref === refVal && miRefColaborador.createdAt) {
+          params.set("rt", String(miRefColaborador.createdAt));
+        }
+      }
       return `${base}?${params.toString()}`;
     }
 
@@ -2248,6 +2331,21 @@
       document.getElementById("btn-share-wa").href = `https://wa.me/?text=${encodeURIComponent(fullMsg)}`;
       document.getElementById("btn-share-mail").href = `mailto:?subject=${encodeURIComponent(copy.subject)}&body=${encodeURIComponent(fullMsg)}`;
 
+      const noteEl = document.getElementById("share-ref-note");
+      if (noteEl) {
+        const refVal = (document.getElementById("share-ref-input")?.value || "").trim();
+        if (refVal) {
+          if (miRefColaborador && miRefColaborador.ref === refVal && miRefColaborador.expiresAt) {
+            noteEl.textContent = `⏳ Campaña de 90 días vinculada a ${refVal} · válida hasta el ${new Date(miRefColaborador.expiresAt).toLocaleDateString("es-ES")}.`;
+          } else {
+            noteEl.textContent = "⏳ Recuerda: para registrar tu contacto y activar el plazo de 90 días desde el envío, genera primero tu enlace en «Colaborar (500 €)».";
+          }
+          noteEl.classList.remove("hidden");
+        } else {
+          noteEl.classList.add("hidden");
+        }
+      }
+
       const fb = document.getElementById("share-copy-feedback");
       if (fb) fb.classList.add("hidden");
     }
@@ -2263,7 +2361,9 @@
       const currentLang = document.getElementById("level-lang-picker")?.value || "es";
       shareLangSeleccionado = SHARE_COPY[currentLang] ? currentLang : "es";
       const refInp = document.getElementById("share-ref-input");
-      if (refInp && !refInp.value && refColaborador) refInp.value = refColaborador;
+      if (refInp && !refInp.value && miRefColaborador?.ref) {
+        refInp.value = miRefColaborador.ref;
+      }
 
       renderizarGridIdiomasCompartir();
       actualizarVistaCompartir();
@@ -2331,30 +2431,167 @@
       if (ev.key === "Escape") cerrarModalCompartir();
     });
 
-    /* === CLUB COLABORADORES SIMPATIZANTES === */
+    /* === CLUB COLABORADORES SIMPATIZANTES (REGISTRO + CAMPAÑA 90 DÍAS) === */
+    function formatearFechaES(ms) {
+      return new Date(ms).toLocaleDateString("es-ES", { day: "2-digit", month: "2-digit", year: "numeric" });
+    }
+
+    function pintarResultadoSimpatizante(record, statusMsg) {
+      document.getElementById("simp-link-txt").textContent = record.url;
+      document.getElementById("simp-expiry-badge").textContent = `Caduca: ${formatearFechaES(record.expiresAt)}`;
+      const waText = `Te comparto este suelo urbano en La Ràpita (4.200 m² techo · PB+3 · 700.000 € orientativo). Incluye dossier protegido, simulador promotor y chat directo con La Propiedad (API 4173):\n\n${record.url}`;
+      document.getElementById("btn-simp-wa").href = `https://wa.me/?text=${encodeURIComponent(waText)}`;
+      if (statusMsg) document.getElementById("simp-reg-status").textContent = statusMsg;
+      document.getElementById("simp-link-box").classList.remove("hidden");
+    }
+
     function abrirModalSimpatizantes() {
       const m = document.getElementById("modal-simpatizantes");
+      const errEl = document.getElementById("simp-error");
+      if (errEl) errEl.classList.add("hidden");
+
+      try {
+        const raw = localStorage.getItem(MY_COLAB_STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && parsed.expiresAt && Date.now() <= parsed.expiresAt) {
+            miRefColaborador = parsed;
+            const cInp = document.getElementById("simp-contacto-input");
+            const kInp = document.getElementById("simp-code-input");
+            if (cInp && !cInp.value && parsed.contacto) cInp.value = parsed.contacto;
+            if (kInp && !kInp.value && parsed.ref) kInp.value = parsed.ref;
+            pintarResultadoSimpatizante(parsed, `Última campaña activa registrada el ${formatearFechaES(parsed.createdAt)} (válida hasta el ${formatearFechaES(parsed.expiresAt)}).`);
+          }
+        }
+      } catch (_) {}
+
       m.classList.remove("hidden");
       m.classList.add("flex");
     }
+
     function cerrarModalSimpatizantes() {
       const m = document.getElementById("modal-simpatizantes");
       m.classList.add("hidden");
       m.classList.remove("flex");
     }
-    function generarEnlaceSimpatizante() {
-      const raw = document.getElementById("simp-code-input").value.trim();
-      if (!raw) return;
-      const clean = raw.replace(/[^a-zA-Z0-9._@-]/g, "");
-      const url = `https://app.level-i.com/suelo-residencial/la-rapita-4200-techo/?ref=${encodeURIComponent(clean)}`;
-      document.getElementById("simp-link-txt").textContent = url;
-      document.getElementById("simp-link-box").classList.remove("hidden");
+
+    function generarAliasColaborador(contacto) {
+      const clean = String(contacto || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+      const pref = clean.slice(0, 4) || "COL";
+      const rand = Math.floor(1000 + Math.random() * 8999);
+      return `SIMP-${pref}-${rand}`;
     }
+
+    async function generarEnlaceSimpatizante(e) {
+      if (e) e.preventDefault();
+      const contactoInp = document.getElementById("simp-contacto-input");
+      const aliasInp = document.getElementById("simp-code-input");
+      const acepto = document.getElementById("simp-acepto-90")?.checked;
+      const errEl = document.getElementById("simp-error");
+      const btn = document.getElementById("btn-simp-generar");
+
+      errEl.classList.add("hidden");
+      const contacto = (contactoInp?.value || "").trim();
+      const esEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contacto);
+      const digitosTel = contacto.replace(/\D/g, "");
+      if (!esEmail && digitosTel.length < 9) {
+        errEl.textContent = "⚠️ Introduce un email válido o un número de WhatsApp (mín. 9 dígitos) para poder avisarte si hay premio.";
+        errEl.classList.remove("hidden");
+        return;
+      }
+      if (!acepto) {
+        errEl.textContent = "⚠️ Confirma la casilla de duración de campaña (90 días).";
+        errEl.classList.remove("hidden");
+        return;
+      }
+
+      const aliasRaw = (aliasInp?.value || "").trim().replace(/[^a-zA-Z0-9._-]/g, "");
+      const refCode = aliasRaw || generarAliasColaborador(contacto);
+      if (aliasInp && !aliasInp.value) aliasInp.value = refCode;
+
+      const createdAt = Date.now();
+      const expiresAt = createdAt + CAMPANA_COLAB_MS;
+      const url = `https://app.level-i.com/suelo-residencial/la-rapita-4200-techo/?ref=${encodeURIComponent(refCode)}&rt=${createdAt}`;
+
+      const record = {
+        ref: refCode,
+        contacto,
+        whatsapp_limpio: esEmail ? "" : limpiarTelefonoZapi(contacto),
+        email: esEmail ? contacto.toLowerCase() : "",
+        createdAt,
+        expiresAt,
+        url
+      };
+      miRefColaborador = record;
+      try { localStorage.setItem(MY_COLAB_STORAGE_KEY, JSON.stringify(record)); } catch (_) {}
+
+      btn.disabled = true;
+      btn.textContent = "Registrando campaña de 90 días...";
+
+      let statusMsg = "Enlace generado localmente. Pendiente de confirmación del servidor de control.";
+      const destinoWebhook = ACTIVO.webhook_piloto || ACTIVO.webhook_leads;
+      if (destinoWebhook) {
+        try {
+          const res = await fetch(destinoWebhook, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              accion: "registrar_enlace_colaborador",
+              evento: "registrar_enlace_colaborador",
+              activo_id: ACTIVO.id_inmueble,
+              rc: ACTIVO.rc,
+              ref_colaborador: refCode,
+              contacto_colaborador: contacto,
+              email_colaborador: record.email,
+              whatsapp_limpio: record.whatsapp_limpio,
+              duracion_dias: CAMPANA_COLAB_DIAS,
+              bases_aceptadas: true,
+              bases_version: "SIMP-90D-V2",
+              fecha_inicio_iso: new Date(createdAt).toISOString(),
+              fecha_caducidad_iso: new Date(expiresAt).toISOString(),
+              url_generada: url
+            })
+          });
+          if (res.ok) {
+            statusMsg = `✅ Campaña registrada en Level.immo: del ${formatearFechaES(createdAt)} al ${formatearFechaES(expiresAt)} (90 días).`;
+          } else {
+            statusMsg = `ℹ️ Enlace listo (válido hasta el ${formatearFechaES(expiresAt)}). El servidor devolvió aviso al registrar; guarda una copia de tu enlace.`;
+          }
+        } catch (_) {
+          statusMsg = `ℹ️ Enlace listo (válido hasta el ${formatearFechaES(expiresAt)}). No se pudo confirmar el aviso en servidor desde este navegador; si el comprador entra por este enlace, el código viajará igualmente en su registro.`;
+        }
+      }
+
+      pintarResultadoSimpatizante(record, statusMsg);
+      btn.disabled = false;
+      btn.textContent = "Generar enlace y registrar campaña (90 días) →";
+    }
+
     function copiarEnlaceSimpatizante() {
       const txt = document.getElementById("simp-link-txt").textContent;
-      navigator.clipboard?.writeText(txt).catch(() => {});
-      alert("✅ Enlace trazable copiado al portapapeles.");
+      const fb = document.getElementById("simp-copy-fb");
+      const showDone = () => {
+        if (!fb) return;
+        fb.textContent = "✅ Enlace trazable copiado al portapapeles.";
+        fb.classList.remove("hidden");
+        setTimeout(() => fb.classList.add("hidden"), 2500);
+      };
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(txt).then(showDone).catch(() => { fallbackCopiar(txt); showDone(); });
+      } else {
+        fallbackCopiar(txt);
+        showDone();
+      }
     }
+
+    function abrirCompartirDesdeSimpatizante() {
+      cerrarModalSimpatizantes();
+      abrirModalCompartir();
+    }
+
+    document.addEventListener("keydown", (ev) => {
+      if (ev.key === "Escape") cerrarModalSimpatizantes();
+    });
 
     /* === TRADUCTOR (INCLUYE CHINO MANDARÍN zh-CN) + ARRANQUE === */
     function googleTranslateElementInit() {
@@ -2399,9 +2636,50 @@
         }
       }
 
-      const refUrl = (params.get("ref") || "").trim();
-      if (refUrl) sessionStorage.setItem("level_ref", refUrl);
-      refColaborador = refUrl || sessionStorage.getItem("level_ref") || "";
+      // Atribución persistente de 90 días desde la creación/envío del enlace (?ref=...&rt=...)
+      const ahora = Date.now();
+      let storedRef = null;
+      try {
+        const rawStored = localStorage.getItem(REF_STORAGE_KEY);
+        if (rawStored) {
+          const parsed = JSON.parse(rawStored);
+          if (parsed && parsed.ref && parsed.expiresAt && ahora <= parsed.expiresAt) {
+            storedRef = parsed;
+          } else {
+            localStorage.removeItem(REF_STORAGE_KEY);
+          }
+        }
+      } catch (_) {}
+
+      const refUrl = (params.get("ref") || "").trim().replace(/[^a-zA-Z0-9._@-]/g, "");
+      if (refUrl && !storedRef) {
+        const rtRaw = Number(params.get("rt"));
+        // Si el enlace trae marca de tiempo válida (no futura y no >365 días), los 90 días cuentan desde el envío
+        const createdAt = (rtRaw > 0 && rtRaw <= ahora && (ahora - rtRaw) <= 365 * 24 * 60 * 60 * 1000) ? rtRaw : ahora;
+        const expiresAt = createdAt + CAMPANA_COLAB_MS;
+        if (ahora <= expiresAt) {
+          storedRef = { ref: refUrl, createdAt, expiresAt };
+          try { localStorage.setItem(REF_STORAGE_KEY, JSON.stringify(storedRef)); } catch (_) {}
+        }
+      }
+
+      if (storedRef) {
+        refMeta = storedRef;
+        refColaborador = storedRef.ref;
+      } else {
+        refMeta = null;
+        refColaborador = "";
+      }
+
+      // Cargar propio código colaborador vigente si existe en este dispositivo
+      try {
+        const rawMine = localStorage.getItem(MY_COLAB_STORAGE_KEY);
+        if (rawMine) {
+          const mine = JSON.parse(rawMine);
+          if (mine && mine.expiresAt && ahora <= mine.expiresAt) miRefColaborador = mine;
+          else localStorage.removeItem(MY_COLAB_STORAGE_KEY);
+        }
+      } catch (_) {}
 
       // Si llega por el enlace directo de invitación a La Propiedad (?modo=propiedad)
       if (params.get("modo") === "propiedad") {
@@ -2420,6 +2698,7 @@
   </script>
 </body>
 </html>
+
 
 
 
