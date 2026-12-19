@@ -3,13 +3,13 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>LEVEL-i CAMPUS · Instituto de Comportamiento del Consumidor Inmobiliario</title>
+  <title>LEVEL-i CAMPUS · Campus de Formación y Reciclaje de Talento · 2027</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <style>
     /* ==========================================================================
-       DESIGN TOKENS · EXECUTIVE PRIVATE INSTITUTE (LEVEL-i)
+       DESIGN TOKENS · EXECUTIVE PRIVATE CAMPUS (LEVEL-i)
        ========================================================================== */
     :root {
       --bg-main: #090C12;
@@ -49,7 +49,10 @@
       line-height: 1.55;
       -webkit-font-smoothing: antialiased;
       overflow-x: hidden;
+      top: 0 !important;
     }
+
+    .goog-te-banner-frame, .skiptranslate { display: none !important; }
 
     button, input, select, textarea {
       font-family: inherit;
@@ -59,21 +62,101 @@
     button { cursor: pointer; border: none; background: none; }
     a { color: inherit; text-decoration: none; }
 
-    /* Custom Scrollbar */
     ::-webkit-scrollbar { width: 6px; height: 6px; }
     ::-webkit-scrollbar-track { background: var(--bg-main); }
     ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.14); border-radius: 999px; }
     ::-webkit-scrollbar-thumb:hover { background: rgba(212,175,55,0.4); }
 
     /* ==========================================================================
-       APP SHELL LAYOUT
+       BLOQUEO DIFUMINADO (MODO DEMO BLOQUEADO SIN SESIÓN AUTORIZADA)
        ========================================================================== */
     .app-shell {
       display: flex;
       min-height: 100vh;
+      transition: filter 0.35s ease, opacity 0.35s ease;
     }
 
-    /* Sidebar */
+    body.is-locked {
+      overflow: hidden;
+    }
+
+    body.is-locked .app-shell {
+      filter: blur(10px) brightness(0.55);
+      pointer-events: none;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    #campus-auth-gate {
+      position: fixed;
+      inset: 0;
+      z-index: 120;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      overflow-y: auto;
+      background: radial-gradient(circle at 20% 20%, rgba(212, 175, 55, 0.12), transparent 45%),
+                  radial-gradient(circle at 80% 80%, rgba(16, 185, 129, 0.12), transparent 45%),
+                  rgba(6, 9, 15, 0.72);
+      backdrop-filter: blur(4px);
+    }
+
+    body.is-locked #campus-auth-gate {
+      display: flex;
+    }
+
+    .gate-card {
+      width: 100%;
+      max-width: 560px;
+      background: rgba(17, 22, 34, 0.96);
+      border: 1px solid var(--gold-border);
+      border-radius: 20px;
+      padding: 28px;
+      box-shadow: 0 28px 80px rgba(0, 0, 0, 0.85);
+      margin: auto;
+    }
+
+    .gate-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      background: var(--bg-main);
+      padding: 5px;
+      border-radius: 12px;
+      border: 1px solid var(--border-subtle);
+      margin: 18px 0;
+    }
+
+    .gate-tab {
+      padding: 10px 12px;
+      border-radius: 9px;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--text-secondary);
+      transition: all var(--transition);
+    }
+
+    .gate-tab.active {
+      background: var(--gold-soft);
+      color: var(--gold-bright);
+      border: 1px solid var(--gold-border);
+    }
+
+    .gate-feedback {
+      margin-top: 10px;
+      padding: 10px 12px;
+      border-radius: 9px;
+      font-size: 12px;
+      font-weight: 600;
+      display: none;
+    }
+    .gate-feedback.ok { display: block; background: var(--emerald-soft); border: 1px solid rgba(16,185,129,0.4); color: var(--emerald); }
+    .gate-feedback.err { display: block; background: var(--coral-soft); border: 1px solid rgba(239,68,68,0.4); color: #fca5a5; }
+
+    /* ==========================================================================
+       SIDEBAR & SHELL
+       ========================================================================== */
     .sidebar {
       width: var(--sidebar-w);
       background: var(--bg-surface);
@@ -434,7 +517,7 @@
       font-size: 13.5px;
       color: var(--text-secondary);
       margin-top: 4px;
-      max-width: 700px;
+      max-width: 720px;
     }
 
     .card {
@@ -702,7 +785,20 @@
       cursor: pointer;
     }
 
-    /* Chat */
+    /* Chat + Fullscreen */
+    #chat-card-wrap:fullscreen {
+      background: var(--bg-main);
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      width: 100vw;
+      border-radius: 0;
+    }
+    #chat-card-wrap:fullscreen .chat-box {
+      flex: 1;
+      height: auto;
+    }
     .chat-box {
       height: 330px;
       overflow-y: auto;
@@ -724,6 +820,16 @@
     .chat-msg.mine {
       background: var(--gold-soft);
       border-color: var(--gold-border);
+    }
+    .chat-filter-alert {
+      display: none;
+      padding: 9px 12px;
+      border-radius: 8px;
+      background: var(--coral-soft);
+      border: 1px solid rgba(239,68,68,0.45);
+      color: #fca5a5;
+      font-size: 12px;
+      font-weight: 600;
     }
 
     /* Modal */
@@ -755,7 +861,7 @@
       position: fixed;
       bottom: 20px;
       right: 20px;
-      z-index: 80;
+      z-index: 150;
       display: flex;
       flex-direction: column;
       gap: 8px;
@@ -775,7 +881,6 @@
       gap: 8px;
     }
 
-    /* Sidebar Overlay Mobile */
     .sidebar-overlay {
       display: none;
       position: fixed;
@@ -785,9 +890,6 @@
     }
     .sidebar-overlay.open { display: block; }
 
-    /* ==========================================================================
-       RESPONSIVE
-       ========================================================================== */
     @media (max-width: 1024px) {
       .sidebar { transform: translateX(-100%); }
       .sidebar.open { transform: translateX(0); }
@@ -804,23 +906,124 @@
       .topbar { padding: 0 14px; }
       .grid-4, .grid-3, .grid-2 { grid-template-columns: 1fr; }
       .profile-meta { display: none; }
+      .gate-card { padding: 20px; }
     }
   </style>
 </head>
-<body>
+<body class="is-locked">
 
-  <!-- Toast Container -->
+  <div id="google_translate_element" style="display:none;"></div>
   <div id="toast-stack" class="toast-stack"></div>
-
-  <!-- Mobile Sidebar Overlay -->
   <div id="sidebar-overlay" class="sidebar-overlay" onclick="toggleSidebar(false)"></div>
 
+  <!-- =========================================================================
+       PUERTA PRIVADA DE ACCESO AL CAMPUS (BLOQUEO TOTAL EN MODO DEMO DIFUMINADO)
+       ========================================================================= -->
+  <div id="campus-auth-gate" role="dialog" aria-modal="true" aria-label="Acceso Privado LEVEL-i CAMPUS">
+    <div class="gate-card">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px;">
+        <div class="brand-lockup" translate="no">
+          <div class="brand-mark">L·i</div>
+          <div>
+            <div class="brand-title">LEVEL-i <span>CAMPUS</span></div>
+            <div class="brand-sub">API 4.173 · AICAT 14200</div>
+          </div>
+        </div>
+        <a href="https://level.immo" class="btn btn-outline btn-sm">← level.immo</a>
+      </div>
+
+      <div class="page-kicker" style="margin-bottom:4px;">Campus de Formación y Reciclaje de Talento · 2027</div>
+      <h2 style="font-size:20px;font-weight:800;color:#fff;line-height:1.25;margin-bottom:8px;">
+        Acceso privado para profesionales acreditados
+      </h2>
+      <p style="font-size:12.5px;color:var(--text-secondary);line-height:1.55;">
+        Para consultar la Biblioteca Viva, entrenar en la Arena de Tests y participar en las Salas de Colegas debes tener sesión iniciada con rol autorizado: <strong>Advisor</strong>, <strong>Advisor de Zona</strong> o <strong>Colaborador de 1.er Nivel</strong> (entrevistado por Dirección).
+      </p>
+
+      <div class="gate-tabs">
+        <button type="button" id="gtab-login" class="gate-tab active" onclick="switchGateTab('login')">🔑 Ya estoy registrado</button>
+        <button type="button" id="gtab-apply" class="gate-tab" onclick="switchGateTab('apply')">🤝 Solicitar Entrevista</button>
+      </div>
+
+      <!-- TAB 1: ACCESO REGISTRADOS -->
+      <form id="form-gate-login" onsubmit="handleCampusLogin(event)">
+        <div class="form-group">
+          <label class="form-label">Correo profesional registrado *</label>
+          <input type="email" id="gl-email" class="form-input" required placeholder="tu@correo.com" />
+        </div>
+        <div class="grid-2" style="gap:10px;">
+          <div class="form-group">
+            <label class="form-label">Rol acreditado *</label>
+            <select id="gl-role" class="form-select" required>
+              <option value="Advisor">Advisor</option>
+              <option value="Advisor de Zona">Advisor de Zona</option>
+              <option value="Colaborador 1.er Nivel">Colaborador 1.er Nivel</option>
+              <option value="Dirección">Dirección Level.immo</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Clave de acceso Campus *</label>
+            <input type="password" id="gl-code" class="form-input" required placeholder="Clave facilitada tras entrevista" />
+          </div>
+        </div>
+        <button type="submit" class="btn btn-gold" style="width:100%;padding:11px;margin-top:4px;">
+          Entrar al LEVEL-i CAMPUS →
+        </button>
+        <div id="gl-feedback" class="gate-feedback"></div>
+      </form>
+
+      <!-- TAB 2: CTA SOLICITAR ENTREVISTA CON DIRECCIÓN -->
+      <form id="form-gate-apply" style="display:none;" onsubmit="handleCampusInterview(event)">
+        <div class="grid-2" style="gap:10px;">
+          <div class="form-group">
+            <label class="form-label">Nombre y apellidos *</label>
+            <input type="text" id="ga-name" class="form-input" required placeholder="Tu nombre completo" />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Teléfono / WhatsApp *</label>
+            <input type="tel" id="ga-tel" class="form-input" required placeholder="+34 600 000 000" />
+          </div>
+        </div>
+        <div class="grid-2" style="gap:10px;">
+          <div class="form-group">
+            <label class="form-label">Correo electrónico *</label>
+            <input type="email" id="ga-email" class="form-input" required placeholder="tu@correo.com" />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Ciudad / Provincia *</label>
+            <input type="text" id="ga-city" class="form-input" required placeholder="Ej. Tarragona / Barcelona" />
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Perfil al que optas (entrevista previa con Dirección) *</label>
+          <select id="ga-role" class="form-select" required>
+            <option value="Advisor">Advisor (Comercialización y consultoría)</option>
+            <option value="Advisor de Zona">Advisor de Zona (Responsable territorial)</option>
+            <option value="Colaborador de 1.er Nivel">Colaborador de 1.er Nivel (Aprendizaje + Red)</option>
+          </select>
+        </div>
+        <button type="submit" id="btn-ga-submit" class="btn btn-emerald" style="width:100%;padding:11px;margin-top:4px;font-weight:700;">
+          Solicitar Entrevista para Acceso al Campus →
+        </button>
+        <div id="ga-feedback" class="gate-feedback"></div>
+      </form>
+
+      <div style="margin-top:16px;padding-top:12px;border-top:1px solid var(--border-subtle);display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;font-size:11px;color:var(--text-muted);">
+        <span>LEVEL PUNTO IMMO 24365 SLU</span>
+        <a href="https://app.level-i.com/entre-particulares/" style="color:var(--gold-bright);font-weight:600;">¿Buscas «Entre Particulares»? Ir aquí →</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================================
+       APP SHELL (DIFUMINADO Y BLOQUEADO HASTA AUTENTICACIÓN)
+       ========================================================================= -->
   <div class="app-shell">
     <!-- ==================== SIDEBAR ==================== -->
     <aside id="sidebar" class="sidebar">
       <div>
         <div class="sidebar-brand">
-          <div class="brand-lockup">
+          <div class="brand-lockup" translate="no">
             <div class="brand-mark">L·i</div>
             <div>
               <div class="brand-title">LEVEL-i <span>CAMPUS</span></div>
@@ -831,7 +1034,7 @@
         </div>
 
         <nav class="sidebar-nav">
-          <div class="nav-group-label">Instituto</div>
+          <div class="nav-group-label">Campus & Formación</div>
           <button class="nav-item active" data-section="inicio" onclick="navigate('inicio')">
             <span>◆</span><span>Panel Principal</span>
           </button>
@@ -848,11 +1051,7 @@
             <span class="nav-badge">±0,5</span>
           </button>
 
-          <div class="nav-group-label">Operativa & Expansión</div>
-          <button class="nav-item" data-section="particulares" onclick="navigate('particulares')">
-            <span>⚖</span><span>Entre Particulares</span>
-            <span class="nav-badge">2.500€</span>
-          </button>
+          <div class="nav-group-label">Comunidad & Expansión</div>
           <button class="nav-item" data-section="mentores" onclick="navigate('mentores')">
             <span>⬡</span><span>Mentores & Salas</span>
             <span class="nav-badge">300€</span>
@@ -873,7 +1072,7 @@
           <div class="progress-track">
             <div class="progress-fill" id="sidebar-progress-bar" style="width:0%"></div>
           </div>
-          <div style="display:flex;justify-content:space-between;margin-top:8px;font-size:10.5px;color:var(--text-muted);font-family:var(--font-mono);">
+          <div style="display:flex;justify-content:space-between;margin-top:8px;font-size:10.5px;color:var(--text-muted);font-family:var(--font-mono);" translate="no">
             <span>API 4.173 · AICAT 14200</span>
             <span style="color:var(--emerald);">● 2027</span>
           </div>
@@ -898,7 +1097,7 @@
             ← Volver a level.immo
           </a>
 
-          <select id="global-lang-select" class="lang-select" onchange="handleLangChange(this.value)" aria-label="Idioma del campus">
+          <select id="global-lang-select" class="lang-select" onchange="handleLangChange(this.value)" aria-label="Idioma del campus" translate="no">
             <option value="ES">ES</option>
             <option value="CA">CA</option>
             <option value="EN">EN</option>
@@ -910,7 +1109,7 @@
             <option value="AR">AR</option>
           </select>
 
-          <button class="profile-chip" onclick="openProfileModal()" title="Editar perfil del Advisor">
+          <button class="profile-chip" onclick="openProfileModal()" title="Editar perfil o cerrar sesión">
             <div class="avatar" id="topbar-avatar">JM</div>
             <div class="profile-meta">
               <div class="profile-name" id="topbar-name">Joan · Dirección</div>
@@ -925,17 +1124,20 @@
 
         <!-- =======================================================
              1. PANEL PRINCIPAL (INICIO)
-        ======================================================== -->
+             ======================================================= -->
         <section id="sec-inicio" class="section active">
           <div class="page-header">
             <div>
-              <div class="page-kicker">Instituto de Estudios de Comportamiento del Consumidor · Temporada Inaugural 2027</div>
+              <div class="page-kicker">CAMPUS DE FORMACIÓN Y RECICLAJE DE TALENTO · TEMPORADA INAUGURAL 2027</div>
               <h1 class="page-title" id="welcome-title">Bienvenido, Joan</h1>
               <p class="page-desc">
-                Terminal de formación ejecutiva, consulta legislativa autonómica, mesa online de arras notariales y red nacional de mentores de Level-i.
+                Terminal privada de formación ejecutiva, consulta legislativa autonómica, idiomas de trinchera, arena de evaluación y red nacional de mentores y colegas de Level-i.
               </p>
             </div>
-            <button class="btn btn-outline btn-sm" onclick="openProfileModal()">Editar perfil</button>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <button class="btn btn-outline btn-sm" onclick="openProfileModal()">Editar perfil</button>
+              <button class="btn btn-outline btn-sm" style="color:var(--coral);" onclick="logoutCampus()">🔒 Cerrar sesión</button>
+            </div>
           </div>
 
           <!-- 4 KPIs Reales -->
@@ -951,9 +1153,9 @@
               <div class="kpi-sub">Suelo mínimo garantizado en 0,0</div>
             </div>
             <div class="card">
-              <div class="kpi-label"><span>Entre Particulares</span><span class="tag tag-emerald">2.500 €</span></div>
-              <div class="kpi-value" id="kpi-expedientes">0</div>
-              <div class="kpi-sub">Expedientes activos hacia arras notariales</div>
+              <div class="kpi-label"><span>Rol Acreditado</span><span class="tag tag-emerald">Activo</span></div>
+              <div class="kpi-value" style="font-size:18px;padding-top:6px;" id="kpi-rol-activo">Dirección</div>
+              <div class="kpi-sub">Acceso a aprendizaje y chat entre colegas</div>
             </div>
             <div class="card">
               <div class="kpi-label"><span>Fondo 5% · Temp. 2027</span><span class="tag tag-neutral">Inaugural</span></div>
@@ -966,8 +1168,8 @@
             <!-- Accesos Rápidos -->
             <div class="card col-7">
               <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
-                <h2 style="font-size:15px;font-weight:700;color:#fff;">Accesos Directos de Operativa</h2>
-                <span style="font-family:var(--font-mono);font-size:11px;color:var(--text-muted);">6 MÓDULOS ACTIVOS</span>
+                <h2 style="font-size:15px;font-weight:700;color:#fff;">Accesos Directos del Campus</h2>
+                <span style="font-family:var(--font-mono);font-size:11px;color:var(--text-muted);">5 MÓDULOS ACTIVOS</span>
               </div>
               <div class="grid-2" style="gap:12px;">
                 <button class="card-elevated" style="text-align:left;transition:border-color .18s;" onclick="navigate('biblioteca')">
@@ -980,15 +1182,15 @@
                   <div style="font-weight:700;color:#fff;margin-bottom:3px;">Arena de Tests (20 preg.)</div>
                   <div style="font-size:12px;color:var(--text-secondary);">Banco aleatorio puntuable con revisión jurídica.</div>
                 </button>
-                <button class="card-elevated" style="text-align:left;" onclick="navigate('particulares')">
-                  <div style="font-family:var(--font-mono);font-size:11px;color:var(--emerald);margin-bottom:4px;">03 · SERVICIO ONLINE</div>
-                  <div style="font-weight:700;color:#fff;margin-bottom:3px;">Mesa Entre Particulares</div>
-                  <div style="font-size:12px;color:var(--text-secondary);">PV 2.500 € · Checklist en 5 fases a arras notariales.</div>
+                <button class="card-elevated" style="text-align:left;" onclick="navigate('idiomas')">
+                  <div style="font-family:var(--font-mono);font-size:11px;color:var(--emerald);margin-bottom:4px;">03 · INTERNACIONAL</div>
+                  <div style="font-weight:700;color:#fff;margin-bottom:3px;">Idiomas · Fonética (9)</div>
+                  <div style="font-size:12px;color:var(--text-secondary);">Lectura fonética directa y audio real de hospitalidad.</div>
                 </button>
                 <button class="card-elevated" style="text-align:left;" onclick="navigate('mentores')">
                   <div style="font-family:var(--font-mono);font-size:11px;color:var(--gold);margin-bottom:4px;">04 · RED NACIONAL</div>
                   <div style="font-weight:700;color:#fff;margin-bottom:3px;">Mentores & Chat de Equipo</div>
-                  <div style="font-size:12px;color:var(--text-secondary);">Simulador 300 €/venta real y salas por equipo.</div>
+                  <div style="font-size:12px;color:var(--text-secondary);">Simulador 300 €/venta real y sala común entre colegas.</div>
                 </button>
               </div>
             </div>
@@ -1013,7 +1215,7 @@
 
         <!-- =======================================================
              2. BIBLIOTECA VIVA
-        ======================================================== -->
+             ======================================================= -->
         <section id="sec-biblioteca" class="section">
           <div class="page-header">
             <div>
@@ -1046,7 +1248,7 @@
 
         <!-- =======================================================
              3. IDIOMAS · FONÉTICA DE TRINCHERA
-        ======================================================== -->
+             ======================================================= -->
         <section id="sec-idiomas" class="section">
           <div class="page-header">
             <div>
@@ -1062,7 +1264,7 @@
 
         <!-- =======================================================
              4. ARENA DE TESTS & RANKING
-        ======================================================== -->
+             ======================================================= -->
         <section id="sec-arena" class="section">
           <div class="page-header">
             <div>
@@ -1094,27 +1296,8 @@
         </section>
 
         <!-- =======================================================
-             5. MESA «ENTRE PARTICULARES» (PV 2.500 €)
-        ======================================================== -->
-        <section id="sec-particulares" class="section">
-          <div class="page-header">
-            <div>
-              <div class="page-kicker">Servicio 100% Online · Sin Publicidad · Arras Siempre Notariales</div>
-              <h1 class="page-title">Mesa «Entre Particulares» · PV 2.500 €</h1>
-              <p class="page-desc">Gestión directa y estandarizada en 5 fases desde la verificación documental hasta el otorgamiento de arras ante notario y escritura pública.</p>
-            </div>
-            <button class="btn btn-gold btn-sm" onclick="openNewExpModal()">+ Nuevo Expediente</button>
-          </div>
-
-          <div class="grid-12">
-            <div class="col-4" id="exp-list"></div>
-            <div class="col-8 card" id="exp-detail"></div>
-          </div>
-        </section>
-
-        <!-- =======================================================
-             6. CLUB DE MENTORES & SALAS DE EQUIPO
-        ======================================================== -->
+             5. CLUB DE MENTORES & SALAS DE EQUIPO
+             ======================================================= -->
         <section id="sec-mentores" class="section">
           <div class="page-header">
             <div>
@@ -1168,21 +1351,31 @@
               </div>
             </div>
 
-            <!-- Chat Multicanal -->
-            <div class="col-7 card" style="display:flex;flex-direction:column;gap:12px;">
+            <!-- Chat Común + Pantalla Completa + Filtro Anti-Teléfonos -->
+            <div class="col-7 card" id="chat-card-wrap" style="display:flex;flex-direction:column;gap:12px;">
               <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;">
-                <h2 style="font-size:15px;font-weight:700;color:#fff;">Salas de Equipo</h2>
-                <div class="pills-row" style="margin-bottom:0;" id="chat-channels">
-                  <button class="pill-btn active" onclick="switchChannel('#General España', this)">#General España</button>
-                  <button class="pill-btn" onclick="switchChannel('#Equipo BCN-ZAZ-MAD-EXT', this)">#Equipo BCN-ZAZ-MAD-EXT</button>
-                  <button class="pill-btn" onclick="switchChannel('#Dudas Jurídicas y Notaría', this)">#Dudas Jurídicas y Notaría</button>
+                <div>
+                  <h2 style="font-size:15px;font-weight:700;color:#fff;">Salas de Colegas · Campus</h2>
+                  <div style="font-size:11px;color:var(--text-muted);">Chat común activo · Salas por zona próximamente según crecimiento de la red</div>
                 </div>
+                <button type="button" class="btn btn-outline btn-sm" onclick="toggleChatFullscreen()">⛶ Pantalla completa</button>
+              </div>
+
+              <div class="pills-row" style="margin-bottom:0;" id="chat-channels">
+                <button class="pill-btn active" onclick="switchChannel('#General España', this)">#General España (Común)</button>
+                <button class="pill-btn" onclick="switchChannel('#Dudas Jurídicas y Notaría', this)">#Dudas Jurídicas y Notaría</button>
+                <button class="pill-btn" onclick="switchChannel('#Eventos y Encuentros', this)">#Eventos y Encuentros</button>
+              </div>
+
+              <div style="background:rgba(212,175,55,0.08);border:1px solid var(--gold-border);border-radius:9px;padding:8px 11px;font-size:11px;color:var(--text-secondary);">
+                🛡️ <strong style="color:var(--gold-bright);">Norma de sala entre colegas:</strong> Espacio para sumar, resolver dudas técnicas y organizar eventos. <strong>Bloqueo automático</strong> de teléfonos (en cifras o escritos en cualquier idioma), correos y enlaces externos.
               </div>
 
               <div id="chat-messages" class="chat-box"></div>
+              <div id="chat-filter-alert" class="chat-filter-alert"></div>
 
               <form onsubmit="sendChat(event)" style="display:flex;gap:8px;">
-                <input type="text" id="chat-input" class="form-input" placeholder="Escribe un mensaje en la sala seleccionada..." />
+                <input type="text" id="chat-input" class="form-input" autocomplete="off" placeholder="Escribe un mensaje en la sala seleccionada..." />
                 <button type="submit" class="btn btn-gold">Enviar</button>
               </form>
             </div>
@@ -1190,8 +1383,8 @@
         </section>
 
         <!-- =======================================================
-             7. GALA PREMIOS LEVEL-i 2027 (SOBRIA Y TRANSPARENTE)
-        ======================================================== -->
+             6. GALA PREMIOS LEVEL-i 2027 (SOBRIA Y TRANSPARENTE)
+             ======================================================= -->
         <section id="sec-gala" class="section">
           <div class="page-header">
             <div>
@@ -1275,7 +1468,7 @@
   <!-- Profile Modal -->
   <div id="modal-profile" class="modal-backdrop" onclick="if(event.target===this) closeModal('modal-profile')">
     <div class="modal-card">
-      <h3 style="font-size:17px;font-weight:700;color:#fff;margin-bottom:14px;">Perfil del Advisor</h3>
+      <h3 style="font-size:17px;font-weight:700;color:#fff;margin-bottom:14px;">Perfil del Profesional</h3>
       <form onsubmit="saveProfile(event)">
         <div class="form-group">
           <label class="form-label">Nombre y Rol</label>
@@ -1285,9 +1478,12 @@
           <label class="form-label">Ciudad / Zona</label>
           <input type="text" id="prof-city" class="form-input" required placeholder="Ej. Barcelona / La Ràpita" />
         </div>
-        <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:16px;">
-          <button type="button" class="btn btn-outline btn-sm" onclick="closeModal('modal-profile')">Cancelar</button>
-          <button type="submit" class="btn btn-gold btn-sm">Guardar perfil</button>
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:16px;flex-wrap:wrap;">
+          <button type="button" class="btn btn-outline btn-sm" style="color:var(--coral);" onclick="closeModal('modal-profile'); logoutCampus();">🔒 Cerrar sesión</button>
+          <div style="display:flex;gap:8px;">
+            <button type="button" class="btn btn-outline btn-sm" onclick="closeModal('modal-profile')">Cancelar</button>
+            <button type="submit" class="btn btn-gold btn-sm">Guardar perfil</button>
+          </div>
         </div>
       </form>
     </div>
@@ -1337,53 +1533,6 @@
     </div>
   </div>
 
-  <!-- New Expediente Modal -->
-  <div id="modal-exp" class="modal-backdrop" onclick="if(event.target===this) closeModal('modal-exp')">
-    <div class="modal-card">
-      <h3 style="font-size:17px;font-weight:700;color:#fff;margin-bottom:14px;">Abrir Expediente · Entre Particulares (2.500 €)</h3>
-      <form onsubmit="saveNewExp(event)">
-        <div class="grid-2" style="gap:10px;">
-          <div class="form-group">
-            <label class="form-label">Referencia</label>
-            <input type="text" id="ex-ref" class="form-input" required placeholder="EP-2027-001" />
-          </div>
-          <div class="form-group">
-            <label class="form-label">Precio compraventa (€)</label>
-            <input type="text" id="ex-price" class="form-input" required placeholder="185.000 €" />
-          </div>
-        </div>
-        <div class="grid-2" style="gap:10px;">
-          <div class="form-group">
-            <label class="form-label">Inmueble</label>
-            <input type="text" id="ex-prop" class="form-input" required placeholder="Piso 3 hab. C/ Mayor" />
-          </div>
-          <div class="form-group">
-            <label class="form-label">Ciudad</label>
-            <input type="text" id="ex-city" class="form-input" required placeholder="Valencia / La Ràpita" />
-          </div>
-        </div>
-        <div class="grid-2" style="gap:10px;">
-          <div class="form-group">
-            <label class="form-label">Vendedor</label>
-            <input type="text" id="ex-seller" class="form-input" required placeholder="Nombre vendedor" />
-          </div>
-          <div class="form-group">
-            <label class="form-label">Comprador</label>
-            <input type="text" id="ex-buyer" class="form-input" required placeholder="Nombre comprador" />
-          </div>
-        </div>
-        <div class="form-group">
-          <label class="form-label">Notaría prevista (Arras Notariales)</label>
-          <input type="text" id="ex-notary" class="form-input" required placeholder="Notaría Central / Por asignar" />
-        </div>
-        <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:16px;">
-          <button type="button" class="btn btn-outline btn-sm" onclick="closeModal('modal-exp')">Cancelar</button>
-          <button type="submit" class="btn btn-gold btn-sm">Crear expediente</button>
-        </div>
-      </form>
-    </div>
-  </div>
-
   <!-- Manual Rank Modal -->
   <div id="modal-rank" class="modal-backdrop" onclick="if(event.target===this) closeModal('modal-rank')">
     <div class="modal-card">
@@ -1405,20 +1554,14 @@
     </div>
   </div>
 
-  <!-- ==========================================================================
-       ARQUITECTURA MODULAR DE DATOS + MOTOR DE APLICACIÓN (VANILLA JS)
-       ========================================================================== -->
   <script>
-    /**
-     * =========================================================================
-     * window.LEVEL_CAMPUS_DATA
-     * -------------------------------------------------------------------------
-     * ÚNICO PUNTO DE EDICIÓN DE CONTENIDOS.
-     * Para añadir nuevas leyes autonómicas, impuestos, preguntas de test o
-     * idiomas, simplemente copia y pega un objeto dentro de su array sin tocar
-     * nada del código de la interfaz.
-     * =========================================================================
-     */
+    const CAMPUS_CONFIG = {
+      WEBHOOK_MASTER: "https://hook.eu1.make.com/loy5kvv4qmnvo748fmxo2qvt48mbf986",
+      WEBHOOK_CHATS: "", // Conectar aquí el escenario único de tabla CHATS
+      WEBHOOK_AUTH: "",  // Conectar aquí validación contra CONTACTOS LEVEL-i (por roles)
+      CLAVES_VALIDAS_DEMO: ["4173", "LEVEL2027", "CAMPUS2027"]
+    };
+
     window.LEVEL_CAMPUS_DATA = {
       motivations: [
         {
@@ -1435,7 +1578,6 @@
         }
       ],
 
-      /* 10 FICHAS MAESTRAS DE BIBLIOTECA VIVA */
       fichas: [
         {
           id: "jur-arras",
@@ -1448,7 +1590,7 @@
             "<strong>Arras Confirmatorias:</strong> Simple anticipo del precio. No permiten echarse atrás unilateralmente; la parte cumplidora puede exigir cumplimiento forzoso o resolución + daños.",
             "<strong>Arras Penales:</strong> Fijan una indemnización tasada en caso de incumplimiento, pero no facultan para desistir libremente."
           ],
-          alert: "Estándar Level-i: En nuestro servicio Entre Particulares (2.500 €) las arras son SIEMPRE NOTARIALES para blindar identidad, titularidad, cargas al instante y fecha fehaciente."
+          alert: "Estándar Level-i: En nuestro servicio Entre Particulares (app.level-i.com/entre-particulares) las arras son SIEMPRE NOTARIALES para blindar identidad, titularidad, cargas al instante y fecha fehaciente."
         },
         {
           id: "jur-condicion",
@@ -1575,7 +1717,6 @@
         }
       ],
 
-      /* 9 IDIOMAS · FONÉTICA DE TRINCHERA (6 FRASES POR IDIOMA) */
       phonetics: {
         ZH: {
           name: "Chino Mandarín", code: "ZH", bcp: "zh-CN", rtl: false,
@@ -1678,7 +1819,6 @@
         }
       },
 
-      /* 24 PREGUNTAS RIGUROSAS PARA LA ARENA DE TESTS */
       questions: [
         { q: "¿Qué artículo del Código Civil debe citarse expresamente para que unas arras sean penitenciales?", opts: ["Art. 1454 CC", "Art. 1504 CC", "Art. 1124 CC", "Art. 1255 CC"], ans: 0, exp: "Sin cita expresa del Art. 1454 CC (o pacto inequívoco de desistimiento), los tribunales presumen que son confirmatorias." },
         { q: "Si un contrato de arras solo dice 'entrega a cuenta del precio' sin mencionar desistimiento, ¿qué tipo de arras son?", opts: ["Penitenciales", "Confirmatorias", "Penales", "Nulas"], ans: 1, exp: "Son arras confirmatorias: actúan como anticipo y permiten exigir el cumplimiento forzoso de la compraventa." },
@@ -1700,26 +1840,18 @@
         { q: "Al 3%–3,5% TIN a 30 años, ¿cuál es la cuota mensual aproximada por cada 100.000 € de hipoteca?", opts: ["250–280 €/mes", "425–450 €/mes", "650–700 €/mes", "800 €/mes"], ans: 1, exp: "La regla rápida de 425–450 €/mes por cada 100.000 € a 30 años permite calcular cuotas de cabeza en mesa." },
         { q: "¿Cuál es el techo habitual de endeudamiento hipotecario aceptado por la banca sobre ingresos netos?", opts: ["15%", "30%–35%", "55%", "65%"], ans: 1, exp: "Los bancos fijan el límite de esfuerzo financiero en torno al 30%–35% de los ingresos netos mensuales." },
         { q: "¿Qué retención se practica al vendedor NO residente en España al escriturar la venta?", opts: ["3% (Modelo 211)", "10% (Modelo 600)", "19% en notaría", "Ninguna"], ans: 0, exp: "El comprador debe retener el 3% del precio e ingresarlo en Hacienda mediante el Modelo 211." },
-        { q: "En el servicio 'Entre Particulares' de Level-i (PV 2.500 €), ¿cómo se firman siempre las arras?", opts: ["Documento privado simple", "Siempre Arras Notariales", "Por correo electrónico", "No se firman"], ans: 1, exp: "El estándar Level-i exige otorgar siempre arras ante notario para máxima seguridad jurídica." },
+        { q: "En el servicio 'Entre Particulares' de Level-i, ¿cómo se firman siempre las arras?", opts: ["Documento privado simple", "Siempre Arras Notariales", "Por correo electrónico", "No se firman"], ans: 1, exp: "El estándar Level-i exige otorgar siempre arras ante notario para máxima seguridad jurídica." },
         { q: "¿Qué peso tiene la Valoración del Consumidor en el Índice de Excelencia de Level-i?", opts: ["20%", "25%", "55%", "100%"], ans: 2, exp: "La satisfacción verificada del consumidor pesa un 55%, la velocidad 25% y la agilidad documental 20%." },
         { q: "¿Cómo se pronuncia 'Hola' en chino mandarín según nuestra guía de fonética directa?", opts: ["Sié-sie", "Ni jao", "Juan-yíng", "Mar-ja-bá"], ans: 1, exp: "你好 (Nǐ hǎo) se lee fonéticamente como 'Ni jao'." },
         { q: "En la Arena de Tests (+0,5 / -0,5), si tu cálculo bruto da -2,0, ¿qué nota oficial emite el sistema?", opts: ["-2,0", "-1,0", "0,0 (suelo mínimo)", "Se anula el perfil"], ans: 2, exp: "La fórmula oficial es Math.max(0, aciertos*0.5 - errores*0.5): nunca se emiten notas negativas." }
-      ],
-
-      /* 5 FASES ESTÁNDAR DE ENTRE PARTICULARES */
-      expedientePhases: [
-        "1. Documentación verificada (Nota Simple, IBI, CEE, Comunidad, DNI)",
-        "2. Condiciones económicas y plazos cerrados entre partes",
-        "3. Borrador de Arras Notariales revisado y validado",
-        "4. Firma de Arras ante Notario (Arras Notariales)",
-        "5. Escritura de Compraventa y encuesta al consumidor"
       ]
     };
 
     /* =========================================================================
-       PERSISTENCIA EN LOCALSTORAGE
+       PERSISTENCIA Y CONTROL DE SESIÓN AUTORIZADA
        ========================================================================= */
-    const STORAGE_KEY = "level_i_campus_state_v2";
+    const STORAGE_KEY = "level_i_campus_state_v3";
+    const AUTH_SESSION_KEY = "level_i_campus_auth_v1";
 
     function loadState() {
       try {
@@ -1727,17 +1859,16 @@
         if (raw) return JSON.parse(raw);
       } catch (e) {}
       return {
-        profile: { name: "Joan · Dirección / Advisor", city: "España" },
+        profile: { name: "Joan · Dirección / Advisor", city: "España", role: "Dirección", email: "level@level.immo" },
         readFichas: [],
         customFichas: [],
         ranking: [],
-        expedientes: [],
         chats: {
           "#General España": [
-            { author: "Dirección Level-i", time: "Inicio", text: "Bienvenidos a la Temporada Inaugural 2027 del Campus Level-i. Aquí compartimos criterio, operativa y logros reales." }
+            { author: "Dirección Level-i", time: "Inicio", text: "Bienvenidos al Campus de Formación y Reciclaje de Talento 2027. Chat común para sumar entre colegas, resolver dudas técnicas y organizar encuentros." }
           ],
-          "#Equipo BCN-ZAZ-MAD-EXT": [],
-          "#Dudas Jurídicas y Notaría": []
+          "#Dudas Jurídicas y Notaría": [],
+          "#Eventos y Encuentros": []
         }
       };
     }
@@ -1745,6 +1876,195 @@
     let state = loadState();
     function saveState() {
       try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+    }
+
+    function checkAuthLock() {
+      let auth = null;
+      try {
+        const raw = sessionStorage.getItem(AUTH_SESSION_KEY);
+        if (raw) auth = JSON.parse(raw);
+      } catch (_) {}
+
+      const rolesValidos = ["Advisor", "Advisor de Zona", "Colaborador 1.er Nivel", "Dirección"];
+      if (auth && auth.email && rolesValidos.includes(auth.role)) {
+        document.body.classList.remove("is-locked");
+        state.profile.role = auth.role;
+        state.profile.email = auth.email;
+        if (auth.name) state.profile.name = auth.name;
+        saveState();
+        renderProfileAndKPIs();
+      } else {
+        document.body.classList.add("is-locked");
+      }
+    }
+
+    function switchGateTab(tab) {
+      document.getElementById("gtab-login").classList.toggle("active", tab === "login");
+      document.getElementById("gtab-apply").classList.toggle("active", tab === "apply");
+      document.getElementById("form-gate-login").style.display = tab === "login" ? "block" : "none";
+      document.getElementById("form-gate-apply").style.display = tab === "apply" ? "block" : "none";
+    }
+
+    async function handleCampusLogin(e) {
+      e.preventDefault();
+      const email = document.getElementById("gl-email").value.trim().toLowerCase();
+      const role = document.getElementById("gl-role").value;
+      const code = document.getElementById("gl-code").value.trim().toUpperCase();
+      const fb = document.getElementById("gl-feedback");
+      fb.className = "gate-feedback";
+
+      if (!email.includes("@") || !code) {
+        fb.className = "gate-feedback err";
+        fb.textContent = "Introduce tu correo profesional y tu clave de acceso.";
+        return;
+      }
+
+      if (!CAMPUS_CONFIG.CLAVES_VALIDAS_DEMO.includes(code)) {
+        fb.className = "gate-feedback err";
+        fb.textContent = "Clave de acceso no válida. Si aún no tienes acceso acreditado, solicita entrevista en la pestaña 'Solicitar Entrevista'.";
+        return;
+      }
+
+      const displayName = email.split("@")[0].replace(/[._-]+/g, " ").replace(/\b\w/g, c => c.toUpperCase());
+      const sessionObj = { email, role, name: `${displayName} · ${role}`, ts: Date.now() };
+      try { sessionStorage.setItem(AUTH_SESSION_KEY, JSON.stringify(sessionObj)); } catch (_) {}
+      checkAuthLock();
+      showToast(`Bienvenido al Campus (${role})`);
+    }
+
+    async function handleCampusInterview(e) {
+      e.preventDefault();
+      const btn = document.getElementById("btn-ga-submit");
+      const fb = document.getElementById("ga-feedback");
+      fb.className = "gate-feedback";
+
+      const payload = {
+        evento: "solicitud_entrevista_campus",
+        origen: "app.level-i.com/campus/",
+        fecha_iso: new Date().toISOString(),
+        candidato: {
+          nombre: document.getElementById("ga-name").value.trim(),
+          telefono: document.getElementById("ga-tel").value.trim(),
+          email: document.getElementById("ga-email").value.trim().toLowerCase(),
+          ciudad_zona: document.getElementById("ga-city").value.trim(),
+          perfil_solicitado: document.getElementById("ga-role").value
+        }
+      };
+
+      btn.disabled = true;
+      btn.textContent = "Enviando solicitud...";
+      try {
+        await fetch(CAMPUS_CONFIG.WEBHOOK_MASTER, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        });
+        fb.className = "gate-feedback ok";
+        fb.textContent = "✅ Solicitud registrada. Dirección se pondrá en contacto contigo para concertar la entrevista de acceso al Campus.";
+        e.target.reset();
+      } catch (_) {
+        fb.className = "gate-feedback err";
+        fb.textContent = "No se pudo enviar en este momento. Escribe directamente a level@level.immo.";
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Solicitar Entrevista para Acceso al Campus →";
+      }
+    }
+
+    function logoutCampus() {
+      try { sessionStorage.removeItem(AUTH_SESSION_KEY); } catch (_) {}
+      checkAuthLock();
+      showToast("Sesión cerrada");
+    }
+
+    /* =========================================================================
+       FILTRO ESTRICTO ANTI-TELÉFONOS MULTI-IDIOMA (CIFRAS Y TEXTO)
+       ========================================================================= */
+    const PALABRAS_NUM_MULTI = new Set([
+      // ES / CA
+      "cero","zero","uno","un","una","dos","dues","tres","cuatro","quatre","cinco","cinc","seis","sis","siete","set","ocho","vuit","huit","nueve","nou",
+      // EN
+      "one","two","three","four","five","six","seven","eight","nine","oh",
+      // FR
+      "deux","trois","cinq","sept","neuf",
+      // DE
+      "null","eins","zwei","drei","vier","funf","fünf","sechs","sieben","acht","neun",
+      // NL
+      "een","twee","drie","vijf","zes","zeven","acht","negen",
+      // IT / PT
+      "quattro","cinque","sei","sette","otto","nove","um","dois","quatro","sete","oito","nove",
+      // RU (translit & cyrillic)
+      "nol","odin","dva","tri","chetyre","pyat","shest","sem","vosem","devyat",
+      "ноль","один","два","три","четыре","пять","шесть","семь","восемь","девять",
+      // ZH (pinyin & hanzi)
+      "ling","yi","er","san","si","wu","liu","qi","ba","jiu",
+      "零","一","二","三","四","五","六","七","八","九",
+      // AR (translit & arabic)
+      "sifr","wahid","ithnan","thalatha","arbaa","khamsa","sitta","sabaa","thamaniya","tisaa",
+      "صفر","واحد","اثنان","ثلاثة","أربعة","خمسة","ستة","سبعة","ثمانية","تسعة"
+    ]);
+
+    function detectarFugaContactoChat(texto) {
+      const s = String(texto || "");
+      // 1. Correos o enlaces/apps de mensajería
+      if (/[a-z0-9._%+-]+\s*@\s*[a-z0-9.-]+\.[a-z]{2,}/i.test(s) || /(https?:\/\/|www\.|wa\.me|whatsapp|telegram|t\.me|instagram|linkedin)/i.test(s)) {
+        return "Bloqueado: no se permiten correos, redes ni enlaces externos en las salas de colegas.";
+      }
+      // 2. Dígitos arábigos occidentales u orientales (5+ dígitos fuera de importes con €/m²)
+      const normalizadoDig = s.replace(/[٠-٩]/g, d => String("٠١٢٣٤٥٦٧٨٩".indexOf(d)));
+      const sinImportes = normalizadoDig.replace(/\b\d{1,3}(?:[.,]\d{3})*(?:\s*(?:€|eur|euros|m2|m²|%))?\b/gi, m => (/[€%m]|eur/i.test(m) ? "" : m));
+      if (sinImportes.replace(/[^0-9]/g, "").length >= 5) {
+        return "Bloqueado: por norma de red no se pueden compartir números de teléfono en el chat.";
+      }
+      // 3. Dígitos escritos con letra en cualquier idioma (4 o más en un mismo mensaje)
+      const tokens = s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[.,;:!?()[\]{}"'\/\\-]+/g, " ").split(/\s+/).filter(Boolean);
+      let countWords = 0;
+      tokens.forEach(t => { if (PALABRAS_NUM_MULTI.has(t)) countWords++; });
+      // Comprobar también caracteres chinos sueltos (sin espacios)
+      const hanziNums = (s.match(/[零一二三四五六七八九]/g) || []).length;
+      if (countWords >= 4 || hanziNums >= 4) {
+        return "Bloqueado: no se permiten números de teléfono escritos con letra (en ningún idioma).";
+      }
+      return null;
+    }
+
+    /* =========================================================================
+       TRADUCTOR REAL (GOOGLE TRANSLATE + MEMORIA DE SESIÓN)
+       ========================================================================= */
+    const LANG_TO_GTRANS = {
+      ES: "es", CA: "ca", EN: "en", FR: "fr", DE: "de", NL: "nl", RU: "ru", ZH: "zh-CN", AR: "ar"
+    };
+
+    function googleTranslateElementInit() {
+      new google.translate.TranslateElement({
+        pageLanguage: "es",
+        includedLanguages: "es,ca,en,fr,de,nl,ru,zh-CN,ar",
+        autoDisplay: false
+      }, "google_translate_element");
+    }
+
+    (function cargarTraductorCampus() {
+      const s = document.createElement("script");
+      s.src = "//translate.google.com/translate_a/element.js?cb=googleTranslateElementInit";
+      document.body.appendChild(s);
+    })();
+
+    function aplicarCookieIdioma(codeUpper) {
+      const gt = LANG_TO_GTRANS[codeUpper] || "es";
+      const val = gt === "es" ? "/es/es" : `/es/${gt}`;
+      document.cookie = `googtrans=${val}; path=/`;
+      document.cookie = `googtrans=${val}; path=/; domain=.${location.hostname}`;
+    }
+
+    function handleLangChange(code) {
+      const upper = String(code || "ES").toUpperCase();
+      try { sessionStorage.setItem("level_campus_lang", upper); } catch (_) {}
+      if (window.LEVEL_CAMPUS_DATA.phonetics[upper]) {
+        selectedPhonetic = upper;
+        renderPhonetics();
+      }
+      aplicarCookieIdioma(upper);
+      location.reload();
     }
 
     /* =========================================================================
@@ -1793,14 +2113,6 @@
       document.body.removeChild(ta);
     }
 
-    function handleLangChange(code) {
-      showToast("Idioma seleccionado: " + code + " (sincronizable con level.immo)");
-      if (window.LEVEL_CAMPUS_DATA.phonetics[code]) {
-        selectedPhonetic = code;
-        renderPhonetics();
-      }
-    }
-
     function handleGlobalSearch(q) {
       const term = q.trim();
       if (term.length >= 2) {
@@ -1818,12 +2130,15 @@
     function renderProfileAndKPIs() {
       const name = state.profile.name || "Advisor Level-i";
       const city = state.profile.city || "España";
+      const role = state.profile.role || "Advisor";
       const initials = name.split(" ").map(w => w[0]).join("").substring(0, 2).toUpperCase();
 
       document.getElementById("topbar-avatar").textContent = initials;
       document.getElementById("topbar-name").textContent = name;
-      document.getElementById("topbar-city").textContent = city;
+      document.getElementById("topbar-city").textContent = `${city} · ${role}`;
       document.getElementById("welcome-title").textContent = "Bienvenido, " + name.split("·")[0].trim();
+      const kpiRol = document.getElementById("kpi-rol-activo");
+      if (kpiRol) kpiRol.textContent = role;
 
       const allFichas = getAllFichas();
       const readCount = state.readFichas.filter(id => allFichas.some(f => f.id === id)).length;
@@ -1836,9 +2151,7 @@
 
       const best = state.ranking.length ? Math.max(...state.ranking.map(r => r.score)) : null;
       document.getElementById("kpi-best-score").textContent = best !== null ? `${best.toFixed(1).replace(".", ",")} / 10,0` : "— / 10,0";
-      document.getElementById("kpi-expedientes").textContent = state.expedientes.length;
 
-      // Countdown to 8 Dec 2027
       const target = new Date(2027, 11, 8, 0, 0, 0);
       const days = Math.max(0, Math.ceil((target - new Date()) / (1000 * 60 * 60 * 24)));
       document.getElementById("gala-days-left").textContent = `${days} días`;
@@ -2078,7 +2391,7 @@
       const selected = pool.slice(0, Math.min(count, pool.length));
       quiz = {
         questions: selected,
-        answers: new Array(selected.length).fill(null), // null = en blanco
+        answers: new Array(selected.length).fill(null),
         index: 0
       };
       renderQuizQuestion();
@@ -2119,15 +2432,8 @@
       `;
     }
 
-    function selectQuizOpt(val) {
-      quiz.answers[quiz.index] = val;
-      renderQuizQuestion();
-    }
-
-    function moveQuiz(delta) {
-      quiz.index = Math.max(0, Math.min(quiz.questions.length - 1, quiz.index + delta));
-      renderQuizQuestion();
-    }
+    function selectQuizOpt(val) { quiz.answers[quiz.index] = val; renderQuizQuestion(); }
+    function moveQuiz(delta) { quiz.index = Math.max(0, Math.min(quiz.questions.length - 1, quiz.index + delta)); renderQuizQuestion(); }
 
     function submitQuiz() {
       let hits = 0, misses = 0, blanks = 0;
@@ -2141,7 +2447,6 @@
       const rawScore = hits * 0.5 - misses * 0.5;
       const officialScore = Math.max(0, rawScore);
 
-      // Guardar en ranking real de temporada 2027
       state.ranking.push({
         name: `${state.profile.name.split("·")[0].trim()} (${state.profile.city})`,
         score: officialScore,
@@ -2221,145 +2526,7 @@
     }
 
     /* =========================================================================
-       MÓDULO 5: MESA «ENTRE PARTICULARES» (PV 2.500 €)
-       ========================================================================= */
-    let selectedExpId = null;
-
-    function openNewExpModal() { openModal("modal-exp"); }
-
-    function saveNewExp(e) {
-      e.preventDefault();
-      const exp = {
-        id: "exp-" + Date.now(),
-        ref: document.getElementById("ex-ref").value.trim(),
-        price: document.getElementById("ex-price").value.trim(),
-        prop: document.getElementById("ex-prop").value.trim(),
-        city: document.getElementById("ex-city").value.trim(),
-        seller: document.getElementById("ex-seller").value.trim(),
-        buyer: document.getElementById("ex-buyer").value.trim(),
-        notary: document.getElementById("ex-notary").value.trim(),
-        steps: [false, false, false, false, false]
-      };
-      state.expedientes.unshift(exp);
-      selectedExpId = exp.id;
-      saveState();
-      e.target.reset();
-      closeModal("modal-exp");
-      renderExpedientes();
-      renderProfileAndKPIs();
-      showToast("Expediente creado: " + exp.ref);
-    }
-
-    function renderExpedientes() {
-      const listEl = document.getElementById("exp-list");
-      const detEl = document.getElementById("exp-detail");
-
-      if (!state.expedientes.length) {
-        listEl.innerHTML = `<div class="card" style="text-align:center;color:var(--text-muted);font-size:13px;">No hay expedientes abiertos.</div>`;
-        detEl.innerHTML = `
-          <div style="text-align:center;padding:36px 16px;">
-            <div style="font-family:var(--font-mono);font-size:11px;color:var(--emerald);margin-bottom:6px;">MESA ONLINE · PV 2.500 €</div>
-            <h3 style="font-size:18px;font-weight:700;color:#fff;margin-bottom:8px;">Abre tu primer expediente Entre Particulares</h3>
-            <p style="font-size:13px;color:var(--text-secondary);max-width:440px;margin:0 auto 18px;">
-              Controla las 5 fases hasta firma de arras notariales y copia el resumen ejecutivo con un clic para enviarlo a cliente o notaría.
-            </p>
-            <button class="btn btn-gold btn-sm" onclick="openNewExpModal()">+ Abrir Expediente 2.500 €</button>
-          </div>
-        `;
-        return;
-      }
-
-      if (!state.expedientes.some(x => x.id === selectedExpId)) {
-        selectedExpId = state.expedientes[0].id;
-      }
-
-      listEl.innerHTML = state.expedientes.map(ex => {
-        const done = ex.steps.filter(Boolean).length;
-        return `
-          <button class="ficha-item ${ex.id === selectedExpId ? "active" : ""}" onclick="selectExp('${ex.id}')">
-            <div style="display:flex;justify-content:space-between;font-family:var(--font-mono);font-size:11px;margin-bottom:4px;">
-              <span style="color:var(--gold-bright);">${ex.ref}</span>
-              <span style="color:var(--emerald);">${done}/5 fases</span>
-            </div>
-            <div style="font-size:13.5px;font-weight:700;color:#fff;">${ex.prop}</div>
-            <div style="font-size:11.5px;color:var(--text-secondary);margin-top:2px;">${ex.city} · ${ex.price}</div>
-          </button>
-        `;
-      }).join("");
-
-      const active = state.expedientes.find(x => x.id === selectedExpId);
-      const doneCount = active.steps.filter(Boolean).length;
-      const pct = Math.round((doneCount / 5) * 100);
-
-      detEl.innerHTML = `
-        <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-start;gap:12px;padding-bottom:14px;border-bottom:1px solid var(--border-subtle);margin-bottom:16px;">
-          <div>
-            <span class="tag tag-emerald">${active.ref} · PV 2.500 € · ARRAS NOTARIALES</span>
-            <h3 style="font-size:19px;font-weight:800;color:#fff;margin-top:6px;">${active.prop} (${active.city})</h3>
-            <div style="font-size:12.5px;color:var(--text-secondary);margin-top:4px;">
-              Vendedor: <strong>${active.seller}</strong> · Comprador: <strong>${active.buyer}</strong> · Precio: <strong style="color:var(--gold-bright);">${active.price}</strong>
-            </div>
-            <div style="font-size:12px;color:var(--text-muted);margin-top:2px;">Notaría prevista: ${active.notary}</div>
-          </div>
-          <div style="text-align:right;">
-            <div style="font-family:var(--font-mono);font-size:22px;font-weight:800;color:var(--gold-bright);">${pct}%</div>
-            <div style="font-size:11px;color:var(--text-muted);">Progreso</div>
-          </div>
-        </div>
-
-        <div class="progress-track" style="margin-bottom:16px;">
-          <div class="progress-fill" style="width:${pct}%"></div>
-        </div>
-
-        <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:18px;">
-          ${window.LEVEL_CAMPUS_DATA.expedientePhases.map((label, idx) => `
-            <label class="card-elevated" style="display:flex;align-items:center;justify-content:space-between;gap:12px;padding:11px 14px;cursor:pointer;">
-              <div style="display:flex;align-items:center;gap:10px;">
-                <input type="checkbox" ${active.steps[idx] ? "checked" : ""} onchange="toggleExpStep('${active.id}', ${idx})" style="width:16px;height:16px;accent-color:var(--gold);cursor:pointer;" />
-                <span style="font-size:13px;${active.steps[idx] ? "text-decoration:line-through;color:var(--text-muted);" : "color:#fff;"}">${label}</span>
-              </div>
-              <span class="tag ${active.steps[idx] ? "tag-emerald" : "tag-neutral"}">${active.steps[idx] ? "COMPLETADA" : "PENDIENTE"}</span>
-            </label>
-          `).join("")}
-        </div>
-
-        <div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;">
-          <button class="btn btn-gold btn-sm" onclick="copyExpSummary('${active.id}')">Copiar resumen para WhatsApp / Notaría</button>
-          <button class="btn btn-outline btn-sm" style="color:var(--coral);" onclick="deleteExp('${active.id}')">Eliminar expediente</button>
-        </div>
-      `;
-    }
-
-    function selectExp(id) { selectedExpId = id; renderExpedientes(); }
-
-    function toggleExpStep(id, idx) {
-      const ex = state.expedientes.find(x => x.id === id);
-      if (!ex) return;
-      ex.steps[idx] = !ex.steps[idx];
-      saveState();
-      renderExpedientes();
-    }
-
-    function copyExpSummary(id) {
-      const ex = state.expedientes.find(x => x.id === id);
-      if (!ex) return;
-      const phasesTxt = window.LEVEL_CAMPUS_DATA.expedientePhases
-        .map((p, i) => `${ex.steps[i] ? "[✓]" : "[ ]"} ${p}`)
-        .join("\n");
-      const summary = `LEVEL-i · EXPEDIENTE ENTRE PARTICULARES (${ex.ref})\nInmueble: ${ex.prop} (${ex.city})\nPrecio: ${ex.price}\nVendedor: ${ex.seller} | Comprador: ${ex.buyer}\nNotaría: ${ex.notary}\n\nEstado (Arras Notariales):\n${phasesTxt}`;
-      copyTextSafe(summary);
-    }
-
-    function deleteExp(id) {
-      state.expedientes = state.expedientes.filter(x => x.id !== id);
-      saveState();
-      renderExpedientes();
-      renderProfileAndKPIs();
-      showToast("Expediente eliminado");
-    }
-
-    /* =========================================================================
-       MÓDULO 6: MENTORES & CHAT MULTICANAL
+       MÓDULO 5: MENTORES & CHAT COMÚN (CON PANTALLA COMPLETA + ANTI-TELÉFONOS)
        ========================================================================= */
     let currentChannel = "#General España";
 
@@ -2377,10 +2544,17 @@
       document.getElementById("sim-ops").textContent = `${ops} operaciones × 300 €`;
     }
 
+    function toggleChatFullscreen() {
+      const el = document.getElementById("chat-card-wrap");
+      if (!document.fullscreenElement) el.requestFullscreen().catch(() => {});
+      else document.exitFullscreen().catch(() => {});
+    }
+
     function switchChannel(ch, btn) {
       currentChannel = ch;
       document.querySelectorAll("#chat-channels .pill-btn").forEach(b => b.classList.remove("active"));
       if (btn) btn.classList.add("active");
+      document.getElementById("chat-filter-alert").style.display = "none";
       renderChat();
     }
 
@@ -2388,7 +2562,7 @@
       const box = document.getElementById("chat-messages");
       const msgs = state.chats[currentChannel] || [];
       if (!msgs.length) {
-        box.innerHTML = `<div style="color:var(--text-muted);text-align:center;margin:auto;font-size:12.5px;">Sala ${currentChannel} lista. Escribe el primer mensaje para tu equipo.</div>`;
+        box.innerHTML = `<div style="color:var(--text-muted);text-align:center;margin:auto;font-size:12.5px;">Sala ${currentChannel} lista. Escribe el primer mensaje para tus colegas.</div>`;
         return;
       }
       box.innerHTML = msgs.map(m => `
@@ -2403,16 +2577,27 @@
       box.scrollTop = box.scrollHeight;
     }
 
-    function sendChat(e) {
+    async function sendChat(e) {
       e.preventDefault();
       const input = document.getElementById("chat-input");
+      const alertBox = document.getElementById("chat-filter-alert");
       const text = input.value.trim();
+      alertBox.style.display = "none";
       if (!text) return;
+
+      const bloqueo = detectarFugaContactoChat(text);
+      if (bloqueo) {
+        alertBox.textContent = "⛔ " + bloqueo;
+        alertBox.style.display = "block";
+        return;
+      }
+
       const now = new Date();
       const time = `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
       if (!state.chats[currentChannel]) state.chats[currentChannel] = [];
+      const autor = `${state.profile.name} (${state.profile.city})`;
       state.chats[currentChannel].push({
-        author: `${state.profile.name} (${state.profile.city})`,
+        author: autor,
         time,
         text: text.replace(/</g, "&lt;"),
         mine: true
@@ -2420,20 +2605,54 @@
       saveState();
       input.value = "";
       renderChat();
+
+      // Sincronización lista para tabla unificada CHATS vía Make
+      if (CAMPUS_CONFIG.WEBHOOK_CHATS) {
+        try {
+          await fetch(CAMPUS_CONFIG.WEBHOOK_CHATS, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              evento: "mensaje_chat_level",
+              area: "Campus",
+              sala_id: "CAMPUS-" + currentChannel.replace(/[^a-zA-Z0-9]/g, "").toUpperCase(),
+              autor_nombre: autor,
+              autor_rol: state.profile.role || "Advisor",
+              autor_email: state.profile.email || "",
+              mensaje: text,
+              fecha_iso: now.toISOString()
+            })
+          });
+        } catch (_) {}
+      }
     }
 
     /* =========================================================================
        INIT
        ========================================================================= */
-    renderProfileAndKPIs();
-    renderMotivation();
-    renderBiblioteca();
-    renderPhonetics();
-    renderQuizIdle();
-    renderRanking();
-    renderExpedientes();
-    updateMentorSim();
-    renderChat();
+    window.addEventListener("DOMContentLoaded", () => {
+      const params = new URLSearchParams(location.search);
+      const savedLang = (params.get("lang") || sessionStorage.getItem("level_campus_lang") || "ES").toUpperCase();
+      const picker = document.getElementById("global-lang-select");
+      if (picker && LANG_TO_GTRANS[savedLang]) {
+        picker.value = savedLang;
+        if (window.LEVEL_CAMPUS_DATA.phonetics[savedLang]) selectedPhonetic = savedLang;
+      }
+      const gt = LANG_TO_GTRANS[savedLang] || "es";
+      if (gt !== "es" && !document.cookie.includes(`googtrans=/es/${gt}`)) {
+        aplicarCookieIdioma(savedLang);
+      }
+
+      checkAuthLock();
+      renderProfileAndKPIs();
+      renderMotivation();
+      renderBiblioteca();
+      renderPhonetics();
+      renderQuizIdle();
+      renderRanking();
+      updateMentorSim();
+      renderChat();
+    });
   </script>
 </body>
 </html>
