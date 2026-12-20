@@ -618,11 +618,11 @@
             </div>
           </div>
 
-          <!-- Selector de Salas Activas (VISIBLE SOLO PARA LA PROPIEDAD AUTENTICADA) -->
+          <!-- Selector de Salas Activas (VISIBLE SOLO PARA LA PROPIEDAD O PANEL LEVEL.IMMO) -->
           <div id="panel-salas-propiedad" class="hidden bg-amber-950/30 border border-amber-500/50 rounded-xl p-3.5 space-y-2">
             <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
-              <span class="font-black text-amber-300 uppercase tracking-wider">🏛️ Panel de La Propiedad · Selecciona una Sala Activa para Responder</span>
-              <button type="button" onclick="salirModoPropiedad()" class="text-[11px] text-red-300 hover:underline font-bold cursor-pointer">Cerrar sesión Propiedad</button>
+              <span id="titulo-panel-salas" class="font-black text-amber-300 uppercase tracking-wider">🏛️ Panel de La Propiedad · Selecciona una Sala Activa para Responder</span>
+              <button type="button" id="btn-cerrar-sesion-panel" onclick="salirModoPropiedad()" class="text-[11px] text-red-300 hover:underline font-bold cursor-pointer">Cerrar sesión Propiedad</button>
             </div>
             <div id="lista-salas-propiedad" class="flex flex-wrap gap-2"></div>
           </div>
@@ -726,6 +726,37 @@
       </form>
 
       <div id="prop-feedback" class="hidden text-xs font-bold rounded-lg px-3 py-2"></div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL PANEL PRIVADO LEVEL.IMMO (SOLO ACCESIBLE POR ?modo=panel)       -->
+  <!-- ===================================================================== -->
+  <div id="modal-panel-admin" onclick="if(event.target===this) cerrarModalPanelAdmin()" class="hidden fixed inset-0 z-50 bg-black/90 backdrop-blur-md items-center justify-center p-4 overflow-y-auto no-print">
+    <div class="bg-[#0d1322] border-2 border-emerald-500/60 rounded-2xl max-w-md w-full p-6 space-y-4 shadow-2xl my-auto">
+      <div class="flex items-center justify-between border-b border-gray-800 pb-3">
+        <div>
+          <div class="text-[11px] font-black uppercase text-emerald-400">Panel de Control · Level.immo</div>
+          <h3 class="text-lg font-black text-white">🛡️ Acceso Directo a Salas</h3>
+        </div>
+        <button type="button" onclick="cerrarModalPanelAdmin()" class="w-8 h-8 rounded-full bg-gray-800 hover:bg-red-600 text-white font-black cursor-pointer">✕</button>
+      </div>
+
+      <form id="form-panel-admin" onsubmit="validarClavePanelAdmin(event)" class="space-y-3 text-xs">
+        <p class="text-gray-300 leading-relaxed">
+          Introduce tu clave de Dirección para abrir el panel de supervisión de salas en directo (validación en servidor).
+        </p>
+        <div id="admin-panel-sala-badge" class="hidden bg-sky-950/40 border border-sky-500/40 rounded-lg px-3 py-2 text-[11px] text-sky-200 font-mono"></div>
+        <div>
+          <label for="admin-panel-clave" class="block font-bold text-gray-200 mb-1">Clave de acceso *</label>
+          <input type="password" id="admin-panel-clave" required autocomplete="current-password" class="input-dark w-full rounded-lg px-3.5 py-2.5 text-sm font-mono border-emerald-500/50" placeholder="••••••••">
+        </div>
+        <button type="submit" id="btn-admin-panel-entrar" class="w-full bg-emerald-500 hover:bg-emerald-400 text-gray-950 font-black py-2.5 rounded-xl text-xs cursor-pointer shadow-lg shadow-emerald-500/20">
+          🔓 Abrir Panel Level.immo →
+        </button>
+      </form>
+
+      <div id="admin-panel-feedback" class="hidden text-xs font-bold rounded-lg px-3 py-2"></div>
     </div>
   </div>
 
@@ -1022,6 +1053,8 @@
     let pendienteInteresado = null;
     let otpLocalPrueba = null;
     let modoPropiedadActivo = false;
+    let modoAdminActivo = false;
+    let salaUrlSolicitada = "";
     let propPendiente = null;
     let propOtpLocal = null;
     const CAMPANA_COLAB_DIAS = 90;
@@ -1285,6 +1318,7 @@
 
       usuarioVerificado = { ...pendienteInteresado, otp_verificado: true, fecha_verificacion: new Date().toISOString() };
       modoPropiedadActivo = false;
+      modoAdminActivo = false;
       salaActivaId = `${ACTIVO.sala_chat_prefijo}-${usuarioVerificado.dni}`;
       try { sessionStorage.setItem("level_activo_rapita4200_user", JSON.stringify(usuarioVerificado)); } catch (_) {}
       desbloquearContenido(usuarioVerificado);
@@ -1436,6 +1470,7 @@
       }
 
       modoPropiedadActivo = true;
+      modoAdminActivo = false;
       usuarioVerificado = {
         nombre: ACTIVO.etiqueta_propiedad,
         dni: "PROPIEDAD",
@@ -1450,11 +1485,100 @@
       try { sessionStorage.setItem("level_activo_rapita4200_user", JSON.stringify(usuarioVerificado)); } catch (_) {}
       cerrarModalPropiedad();
       desbloquearContenido(usuarioVerificado);
-      activarPanelSalasPropiedad();
+    }
+
+    /* =========================================================================
+       PANEL PRIVADO LEVEL.IMMO (?modo=panel · VALIDACIÓN EN SERVIDOR MAKE)
+       ========================================================================= */
+    function abrirModalPanelAdmin() {
+      const m = document.getElementById("modal-panel-admin");
+      const fb = document.getElementById("admin-panel-feedback");
+      const salaBadge = document.getElementById("admin-panel-sala-badge");
+      if (fb) fb.classList.add("hidden");
+      if (salaBadge) {
+        if (salaUrlSolicitada) {
+          salaBadge.textContent = `Sala destino: ${salaUrlSolicitada}`;
+          salaBadge.classList.remove("hidden");
+        } else {
+          salaBadge.classList.add("hidden");
+        }
+      }
+      const inp = document.getElementById("admin-panel-clave");
+      if (inp) inp.value = "";
+      m.classList.remove("hidden");
+      m.classList.add("flex");
+      setTimeout(() => inp && inp.focus(), 100);
+    }
+
+    function cerrarModalPanelAdmin() {
+      const m = document.getElementById("modal-panel-admin");
+      m.classList.add("hidden");
+      m.classList.remove("flex");
+    }
+
+    async function validarClavePanelAdmin(e) {
+      e.preventDefault();
+      const clave = (document.getElementById("admin-panel-clave")?.value || "").trim();
+      const fb = document.getElementById("admin-panel-feedback");
+      const btn = document.getElementById("btn-admin-panel-entrar");
+      fb.classList.add("hidden");
+      if (!clave) return;
+
+      btn.disabled = true;
+      btn.textContent = "Verificando acceso...";
+
+      let ok = false;
+      try {
+        const res = await fetch(ACTIVO.webhook_piloto, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            accion: "validar_panel_admin",
+            activo_id: ACTIVO.id_inmueble,
+            sala_id: salaUrlSolicitada || "",
+            clave
+          })
+        });
+        const data = await res.json().catch(() => ({}));
+        if (res.ok && data.ok) ok = true;
+        else fb.textContent = "⚠️ " + (data.mensaje || "Clave incorrecta.");
+      } catch (_) {
+        fb.textContent = "⚠️ Error de conexión al validar el acceso.";
+      }
+
+      btn.disabled = false;
+      btn.textContent = "🔓 Abrir Panel Level.immo →";
+
+      if (!ok) {
+        fb.className = "text-xs font-bold rounded-lg px-3 py-2 bg-red-950/50 border border-red-500/40 text-red-300";
+        return;
+      }
+
+      modoAdminActivo = true;
+      modoPropiedadActivo = false;
+      if (salaUrlSolicitada) salaActivaId = salaUrlSolicitada;
+      usuarioVerificado = {
+        nombre: "Dirección Técnica · Level.immo (API 4173)",
+        dni: "ADMIN-LEVEL",
+        tel: "",
+        email: "level@level.immo",
+        empresa: "LEVEL PUNTO IMMO 24365 SLU",
+        perfil: "Level.immo",
+        rol_acceso: "Level.immo",
+        otp_verificado: true,
+        fecha_verificacion: new Date().toISOString()
+      };
+      try { sessionStorage.setItem("level_activo_rapita4200_user", JSON.stringify(usuarioVerificado)); } catch (_) {}
+      cerrarModalPanelAdmin();
+      desbloquearContenido(usuarioVerificado);
+      setTimeout(() => {
+        document.getElementById("seccion-chat-directo")?.scrollIntoView({ behavior: "smooth", block: "start" });
+      }, 250);
     }
 
     function salirModoPropiedad() {
       modoPropiedadActivo = false;
+      modoAdminActivo = false;
       try { sessionStorage.removeItem("level_activo_rapita4200_user"); } catch (_) {}
       location.reload();
     }
@@ -1467,17 +1591,23 @@
       document.getElementById("contenido-desbloqueado").classList.remove("hidden");
 
       const esProp = usr.rol_acceso === "Propiedad";
+      const esAdmin = usr.rol_acceso === "Level.immo";
       modoPropiedadActivo = esProp;
+      modoAdminActivo = esAdmin;
 
-      document.getElementById("badge-sesion-rol").textContent = esProp
-        ? "🏛️ Sesión Verificada · La Propiedad (Acceso a todas las salas)"
-        : "✅ Acceso Legal Verificado por Código de 6 Dígitos";
+      document.getElementById("badge-sesion-rol").textContent = esAdmin
+        ? "🛡️ Sesión Dirección · Level.immo (Panel de Control de Salas)"
+        : esProp
+          ? "🏛️ Sesión Verificada · La Propiedad (Acceso a todas las salas)"
+          : "✅ Acceso Legal Verificado por Código de 6 Dígitos";
       document.getElementById("usr-verificado-nombre").textContent = usr.nombre;
       document.getElementById("usr-verificado-dni").textContent = usr.dni;
       document.getElementById("usr-verificado-perfil").textContent = usr.perfil || "---";
-      document.getElementById("chat-participante-tu").textContent = esProp
-        ? "La Propiedad (Tú)"
-        : usr.nombre + (usr.empresa ? ` (${usr.empresa})` : "");
+      document.getElementById("chat-participante-tu").textContent = esAdmin
+        ? "Level.immo (Tú · Dirección)"
+        : esProp
+          ? "La Propiedad (Tú)"
+          : usr.nombre + (usr.empresa ? ` (${usr.empresa})` : "");
       if (usr.empresa) {
         document.getElementById("usr-verificado-empresa").textContent = usr.empresa;
         document.getElementById("usr-verificado-empresa-wrap").classList.remove("hidden");
@@ -1497,7 +1627,7 @@
       renderizarListaDocumentos();
       iniciarMapaActivo();
       recalcularSimulador();
-      if (esProp) activarPanelSalasPropiedad();
+      if (esProp || esAdmin) activarPanelSalasPropiedad();
       else {
         salaActivaId = `${ACTIVO.sala_chat_prefijo}-${usr.dni}`;
         inicializarChatTripartito();
@@ -2028,11 +2158,31 @@
     async function activarPanelSalasPropiedad() {
       const panel = document.getElementById("panel-salas-propiedad");
       const listaEl = document.getElementById("lista-salas-propiedad");
+      const tituloEl = document.getElementById("titulo-panel-salas");
+      const btnCerrar = document.getElementById("btn-cerrar-sesion-panel");
       panel.classList.remove("hidden");
-      document.getElementById("btn-modo-propiedad").textContent = "🏛️ Sesión: La Propiedad";
+
+      if (modoAdminActivo) {
+        if (tituloEl) tituloEl.textContent = "🛡️ Panel Dirección Level.immo · Selecciona una Sala Activa para Responder";
+        if (btnCerrar) btnCerrar.textContent = "Cerrar sesión Panel";
+        document.getElementById("btn-modo-propiedad").textContent = "🛡️ Sesión: Level.immo";
+      } else {
+        if (tituloEl) tituloEl.textContent = "🏛️ Panel de La Propiedad · Selecciona una Sala Activa para Responder";
+        if (btnCerrar) btnCerrar.textContent = "Cerrar sesión Propiedad";
+        document.getElementById("btn-modo-propiedad").textContent = "🏛️ Sesión: La Propiedad";
+      }
 
       const salasSrv = await cargarSalasDesdeServidor();
-      const salas = (salasSrv && salasSrv.length) ? salasSrv : obtenerSalasGuardadasLocal();
+      let salas = (salasSrv && salasSrv.length) ? [...salasSrv] : obtenerSalasGuardadasLocal();
+
+      // Si se abrió desde WhatsApp con ?sala=..., asegurar que aparece y queda seleccionada
+      if (salaUrlSolicitada) {
+        if (!salas.some(s => s.sala_id === salaUrlSolicitada)) {
+          salas.unshift({ sala_id: salaUrlSolicitada, etiqueta: salaUrlSolicitada.replace(`${ACTIVO.sala_chat_prefijo}-`, "Sala ") });
+        }
+        if (!salaActivaId) salaActivaId = salaUrlSolicitada;
+      }
+
       if (!salaActivaId || !salas.some(s => s.sala_id === salaActivaId)) {
         salaActivaId = salas[0].sala_id;
       }
@@ -2056,7 +2206,7 @@
         const raw = localStorage.getItem(getChatStorageKey(salaActivaId));
         if (raw) return JSON.parse(raw);
       } catch (_) {}
-      const nom = modoPropiedadActivo ? "La Propiedad" : (usuarioVerificado?.nombre || "Inversor");
+      const nom = modoAdminActivo ? "Dirección Level.immo" : modoPropiedadActivo ? "La Propiedad" : (usuarioVerificado?.nombre || "Inversor");
       return [
         {
           autor: "Dirección Técnica · Level.immo (API 4173)",
@@ -2086,8 +2236,9 @@
       cont.innerHTML = lista.map(m => {
         const rolNorm = String(m.rol || m.Autor_Rol || "").toLowerCase();
         const esProp = rolNorm === "propiedad";
+        const esLevel = rolNorm === "level" || rolNorm === "level.immo";
         const esComp = rolNorm === "comprador" || rolNorm === "inversor";
-        const esYo = (modoPropiedadActivo && esProp) || (!modoPropiedadActivo && esComp);
+        const esYo = (modoAdminActivo && esLevel) || (modoPropiedadActivo && esProp) || (!modoPropiedadActivo && !modoAdminActivo && esComp);
         const estilo = esYo
           ? "bg-emerald-950/50 border-emerald-500/40 ml-auto"
           : esProp
@@ -2158,11 +2309,16 @@
       }
 
       const lista = obtenerMensajesChat();
-      const msgObj = {
-        autor: modoPropiedadActivo
+      const rolActual = modoAdminActivo ? "Level.immo" : modoPropiedadActivo ? "Propiedad" : "Inversor";
+      const autorActual = modoAdminActivo
+        ? "Dirección Técnica · Level.immo (API 4173)"
+        : modoPropiedadActivo
           ? ACTIVO.etiqueta_propiedad
-          : `${usuarioVerificado?.nombre || "Interesado"}${usuarioVerificado?.empresa ? " (" + usuarioVerificado.empresa + ")" : ""}`,
-        rol: modoPropiedadActivo ? "Propiedad" : "Inversor",
+          : `${usuarioVerificado?.nombre || "Interesado"}${usuarioVerificado?.empresa ? " (" + usuarioVerificado.empresa + ")" : ""}`;
+
+      const msgObj = {
+        autor: autorActual,
+        rol: rolActual,
         hora: new Date().toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit" }),
         texto
       };
@@ -2186,7 +2342,7 @@
               sala_id: salaActivaId,
               activo_id: ACTIVO.id_inmueble,
               autor_nombre: msgObj.autor,
-              autor_rol: modoPropiedadActivo ? "Propiedad" : "Inversor",
+              autor_rol: rolActual,
               autor_dni: usuarioVerificado?.dni || "",
               autor_email: usuarioVerificado?.email || "",
               mensaje: texto,
@@ -2460,7 +2616,10 @@
     }
 
     document.addEventListener("keydown", (ev) => {
-      if (ev.key === "Escape") cerrarModalCompartir();
+      if (ev.key === "Escape") {
+        cerrarModalCompartir();
+        cerrarModalPanelAdmin();
+      }
     });
 
     /* === CLUB COLABORADORES SIMPATIZANTES (REGISTRO + CAMPAÑA 90 DÍAS) === */
@@ -2713,19 +2872,36 @@
         }
       } catch (_) {}
 
-      // Si llega por el enlace directo de invitación a La Propiedad (?modo=propiedad)
-      if (params.get("modo") === "propiedad") {
-        abrirModalPropiedad();
-      }
+      // Capturar sala directa si llega por WhatsApp (?sala=...)
+      salaUrlSolicitada = (params.get("sala") || "").trim();
 
-      // Restaurar sesión verificada (solo si pasó OTP)
+      // Restaurar sesión verificada (solo si pasó OTP o Panel Admin)
+      let sesionRestaurada = false;
       try {
         const saved = sessionStorage.getItem("level_activo_rapita4200_user");
         if (saved) {
           usuarioVerificado = JSON.parse(saved);
-          if (usuarioVerificado?.otp_verificado) desbloquearContenido(usuarioVerificado);
+          if (usuarioVerificado?.otp_verificado) {
+            if (salaUrlSolicitada && (usuarioVerificado.rol_acceso === "Level.immo" || usuarioVerificado.rol_acceso === "Propiedad")) {
+              salaActivaId = salaUrlSolicitada;
+            }
+            desbloquearContenido(usuarioVerificado);
+            sesionRestaurada = true;
+          }
         }
       } catch (_) {}
+
+      // Si llega por enlace privado del Panel Level.immo (?modo=panel)
+      if (params.get("modo") === "panel") {
+        if (!sesionRestaurada || usuarioVerificado?.rol_acceso !== "Level.immo") {
+          abrirModalPanelAdmin();
+        }
+      } else if (params.get("modo") === "propiedad") {
+        // Si llega por el enlace directo de invitación a La Propiedad (?modo=propiedad)
+        if (!sesionRestaurada || usuarioVerificado?.rol_acceso !== "Propiedad") {
+          abrirModalPropiedad();
+        }
+      }
     });
   </script>
 </body>
