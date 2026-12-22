@@ -4,36 +4,57 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Level.immo | Suelo Urbano Residencial 4.828 m² Techo · La Ràpita · API 4173</title>
-  <meta name="description" content="Suelo urbano consolidado en La Ràpita (Tarragona): 1.180 m² de solar, 4.828 m² de techo edificable (PB + 3). Dossier técnico, documentación urbanística protegida, plano azul oscuro con comercios y simulador promotor. API 4173 · AICAT 14200.">
+  <meta name="description" content="Suelo urbano consolidado en La Ràpita (Tarragona): 1.180 m² de solar, 4.828 m² de techo edificable (PB + 3). Dossier técnico, documentación urbanística protegida, mapa interactivo con comercios, vuelo 3D Google Earth, Catastro y simulador promotor. API 4173 · AICAT 14200.">
   <meta property="og:title" content="Level.immo · Suelo Urbano 4.828 m² Techo · La Ràpita (700.000 €)">
   <meta property="og:description" content="Solar de 1.180 m² · Edificabilidad PB+3 (Clave 1.2) · Dossier técnico público y simulador financiero promotor bajo protocolo API 4173.">
   <meta property="og:image" content="https://app.level-i.com/suelo-residencial/la-rapita-4200-techo/fachada.jpg">
   <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
   <style>
     * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
     body {
       background-color: #070b14;
       color: #f8fafc;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
       top: 0 !important;
       -webkit-font-smoothing: antialiased;
     }
-    .card-dark { background-color: #111827; border: 1px solid #263248; }
-    .input-dark { background-color: #070b14; border: 1px solid #334155; color: #f8fafc; }
+    .card-dark {
+      background-color: #111827;
+      border: 1px solid #263248;
+      box-shadow: 0 18px 45px -24px rgba(0, 0, 0, 0.85);
+    }
+    .hero-surface {
+      background:
+        radial-gradient(900px 360px at 88% -10%, rgba(245, 158, 11, 0.11), transparent 60%),
+        radial-gradient(700px 320px at 8% 0%, rgba(16, 185, 129, 0.10), transparent 55%),
+        #111827;
+      border: 1px solid #263248;
+      border-top: 2px solid rgba(251, 191, 36, 0.65);
+      box-shadow: 0 24px 60px -28px rgba(0, 0, 0, 0.9);
+    }
+    .price-card {
+      background: linear-gradient(165deg, rgba(15, 23, 42, 0.95) 0%, #070b14 100%);
+      border: 1px solid rgba(245, 158, 11, 0.5);
+      box-shadow: 0 16px 38px -18px rgba(245, 158, 11, 0.28);
+    }
+    .num-tabular { font-variant-numeric: tabular-nums; }
+    .input-dark { background-color: #070b14; border: 1px solid #334155; color: #f8fafc; transition: border-color 0.15s ease; }
     .input-dark:focus { outline: none; border-color: #10b981; }
     .goog-te-banner-frame, .skiptranslate { display: none !important; }
 
-    /* Mapa Azul Oscuro Corporativo (OSM sin clave API) */
-    #mapa-activo { height: 420px; width: 100%; border-radius: 12px; z-index: 10; border: 1px solid #1e3a5f; background: #071226; }
-    #mapa-activo.modo-azul-oscuro .leaflet-tile-pane {
-      filter: invert(100%) hue-rotate(192deg) brightness(86%) contrast(98%) saturate(150%);
+    /* Contenedor Mapa Pantalla Completa (Modal botón "Map") */
+    #mapa-catastro-fs, #mapa-google-fs-iframe {
+      width: 100%;
+      height: 100%;
+      border: 0;
     }
-    #mapa-activo:fullscreen { height: 100vh; width: 100vw; border-radius: 0; }
-    .poi-chip { cursor: pointer; transition: all 0.15s ease; }
-    .poi-chip.is-off { opacity: 0.35; }
 
     /* Visor PDF Seguro (Sin descarga / Solo lectura en Canvas) */
     #pdf-canvas-stage {
@@ -72,16 +93,16 @@
     </div>
 
     <div class="flex flex-wrap items-center gap-2 text-xs">
-      <a href="https://level.immo" class="bg-gray-800 hover:bg-gray-700 text-gray-200 border border-gray-700 px-3 py-1.5 rounded-lg font-bold">
+      <a href="https://level.immo" class="bg-gray-800 hover:bg-gray-700 text-gray-200 border border-gray-700 px-3 py-1.5 rounded-lg font-bold transition">
         ← level.immo
       </a>
-      <a href="https://app.level-i.com/valoraciones" class="bg-amber-400 hover:bg-amber-300 text-gray-950 px-3 py-1.5 rounded-lg font-black">
+      <a href="https://app.level-i.com/valoraciones" class="bg-amber-400 hover:bg-amber-300 text-gray-950 px-3 py-1.5 rounded-lg font-black transition">
         🔑 Acceso Consolas
       </a>
       <button type="button" onclick="abrirModalCompartir()" class="bg-white/[0.06] hover:bg-white/[0.13] border border-amber-400/45 text-amber-200 px-3 py-1.5 rounded-lg font-bold cursor-pointer inline-flex items-center gap-1.5 transition">
         <span>↗</span><span>Compartir</span>
       </button>
-      <button type="button" onclick="abrirModalSimpatizantes()" class="bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/40 text-emerald-300 px-3 py-1.5 rounded-lg font-bold cursor-pointer">
+      <button type="button" onclick="abrirModalSimpatizantes()" class="bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/40 text-emerald-300 px-3 py-1.5 rounded-lg font-bold cursor-pointer transition">
         🤝 Colaborar (500 €)
       </button>
       <select id="level-lang-picker" onchange="cambiarIdiomaLevel(this.value)" class="bg-black/40 border border-gray-700 text-gray-200 px-2.5 py-1.5 rounded-lg font-bold cursor-pointer" translate="no">
@@ -100,24 +121,25 @@
   <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-7 space-y-6">
 
     <!-- HERO RESUMEN -->
-    <section class="card-dark rounded-2xl p-6 sm:p-7 space-y-5 relative overflow-hidden">
-      <div class="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-5">
-        <div class="space-y-2.5 max-w-3xl">
-          <div class="flex flex-wrap items-center gap-2 text-[11px] font-black uppercase tracking-wider">
-            <span class="px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/40">✅ Ficha Pública · Acceso Directo</span>
+    <section class="hero-surface rounded-2xl p-6 sm:p-8 space-y-6 relative overflow-hidden">
+      <div class="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-6">
+        <div class="space-y-3.5 max-w-3xl">
+          <div class="flex flex-wrap items-center gap-2 text-[10.5px] font-black uppercase tracking-widest">
+            <span class="px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/40">✅ Dossier Público · Acceso Directo</span>
             <span class="px-2.5 py-1 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/40">Venta sujeta a IVA</span>
+            <span class="px-2.5 py-1 rounded-full bg-white/[0.05] text-gray-300 border border-gray-700">La Ràpita · Tarragona</span>
           </div>
-          <h1 class="text-2xl sm:text-4xl font-black text-white leading-tight">
-            Suelo Urbano Residencial · 4.828 m² de Techo Edificable en La Ràpita
+          <h1 class="text-2xl sm:text-4xl lg:text-[2.55rem] font-black text-white leading-[1.12] tracking-tight">
+            Suelo Urbano Residencial en Manzana Exenta · <span class="text-emerald-400">4.828 m²</span> de Techo Edificable
           </h1>
-          <p class="text-sm text-gray-300 leading-relaxed">
-            Manzana exenta de <strong>1.180 m² de solar</strong> (antigua edificación industrial para derribo y nueva promoción residencial + planta baja comercial/restauración/oficinas). Dossier urbanístico completo, documentación técnica protegida, mapa azul oscuro con entorno comercial y simulador financiero promotor.
+          <p class="text-sm sm:text-[15px] text-gray-300 leading-relaxed max-w-2xl">
+            Parcela consolidada de <strong class="text-white">1.180 m² de solar</strong> frente a la Estación de Autobuses de La Ràpita (antigua edificación industrial para derribo). Pensada para promoción residencial <strong class="text-white">PB + 3</strong> con planta baja comercial, restauración u oficinas. Incluye documentación técnica protegida, entorno 3D/Catastro y simulador financiero promotor en vivo.
           </p>
-          <div class="pt-2 flex flex-wrap items-center gap-2.5 no-print">
-            <a id="btn-wa-hero" href="https://wa.me/34641451736?text=Hola%20Level.immo%2C%20estoy%20interesado%20en%20el%20suelo%20urbano%20de%20La%20R%C3%A0pita%20(4.828%20m%C2%B2%20techo%20%C2%B7%20700.000%20%E2%82%AC)." target="_blank" rel="noopener noreferrer" class="bg-emerald-500 hover:bg-emerald-400 text-gray-950 font-black px-5 py-2.5 rounded-xl text-xs shadow-lg shadow-emerald-500/25 inline-flex items-center gap-1.5">
+          <div class="pt-1 flex flex-wrap items-center gap-2.5 no-print">
+            <a id="btn-wa-hero" href="https://wa.me/34641451736?text=Hola%20Level.immo%2C%20estoy%20interesado%20en%20el%20suelo%20urbano%20de%20La%20R%C3%A0pita%20(4.828%20m%C2%B2%20techo%20%C2%B7%20700.000%20%E2%82%AC)." target="_blank" rel="noopener noreferrer" class="bg-emerald-500 hover:bg-emerald-400 text-gray-950 font-black px-5 py-2.5 rounded-xl text-xs shadow-lg shadow-emerald-500/25 inline-flex items-center gap-1.5 transition">
               💬 Contactar por WhatsApp (Level.immo) →
             </a>
-            <a href="mailto:level@level.immo?subject=Consulta%20Suelo%20La%20Rapita%204828m2" class="bg-gray-800 hover:bg-gray-700 text-gray-100 border border-gray-700 font-bold px-4 py-2.5 rounded-xl text-xs">
+            <a href="mailto:level@level.immo?subject=Consulta%20Suelo%20La%20Rapita%204828m2" class="bg-gray-800 hover:bg-gray-700 text-gray-100 border border-gray-700 font-bold px-4 py-2.5 rounded-xl text-xs transition">
               ✉️ Email Level.immo
             </a>
             <button type="button" onclick="abrirModalCompartir()" class="group inline-flex items-center gap-2.5 px-4 py-2 rounded-xl bg-gradient-to-r from-[#162033] to-[#0f172a] hover:from-[#1d2b45] hover:to-[#162033] border border-amber-400/40 hover:border-amber-300/80 text-xs font-bold text-white shadow-lg shadow-black/30 cursor-pointer transition">
@@ -128,17 +150,20 @@
           </div>
         </div>
 
-        <div class="bg-[#070b14] border border-amber-500/40 rounded-2xl p-5 min-w-[265px] space-y-3 shrink-0">
-          <div class="text-[11px] font-bold uppercase tracking-wider text-amber-300">Precio de Venta</div>
-          <div class="text-3xl font-black text-white">700.000 €</div>
-          <div class="text-xs text-emerald-300 font-bold">+ 3 % + IVA honorarios comprador (venta sujeta a IVA)</div>
-          <div class="grid grid-cols-2 gap-2 pt-2 border-t border-gray-800 text-[11px]">
-            <div class="bg-[#111827] rounded-lg p-2"><span class="text-gray-400 block">Solar</span><strong class="text-white">1.180 m²</strong></div>
-            <div class="bg-[#111827] rounded-lg p-2"><span class="text-gray-400 block">Techo</span><strong class="text-emerald-400">4.828 m²</strong></div>
-            <div class="bg-[#111827] rounded-lg p-2"><span class="text-gray-400 block">Altura / Clave</span><strong class="text-white">PB+3 · Cl. 1.2</strong></div>
-            <div class="bg-[#111827] rounded-lg p-2"><span class="text-gray-400 block">Repercusión</span><strong class="text-amber-300">145 €/m²t</strong></div>
+        <div class="price-card rounded-2xl p-5 min-w-[272px] space-y-3 shrink-0">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-[10.5px] font-black uppercase tracking-widest text-amber-300">Precio de Venta</span>
+            <span class="text-[10px] font-mono text-gray-400">ID · RAP-4200</span>
           </div>
-          <div class="flex items-center gap-2.5 pt-2 border-t border-gray-800" translate="no">
+          <div class="text-3xl sm:text-[2.1rem] font-black text-white tracking-tight num-tabular leading-none">700.000 €</div>
+          <div class="text-[11.5px] text-emerald-300 font-semibold leading-snug">+ 3 % + IVA honorarios comprador (venta sujeta a IVA)</div>
+          <div class="grid grid-cols-2 gap-2 pt-2.5 border-t border-gray-800/90 text-[11px] num-tabular">
+            <div class="bg-[#111827]/90 border border-gray-800/80 rounded-lg p-2.5"><span class="text-gray-400 block text-[10px] uppercase font-semibold">Solar</span><strong class="text-white text-sm">1.180 m²</strong></div>
+            <div class="bg-[#111827]/90 border border-gray-800/80 rounded-lg p-2.5"><span class="text-gray-400 block text-[10px] uppercase font-semibold">Techo</span><strong class="text-emerald-400 text-sm">4.828 m²</strong></div>
+            <div class="bg-[#111827]/90 border border-gray-800/80 rounded-lg p-2.5"><span class="text-gray-400 block text-[10px] uppercase font-semibold">Altura / Clave</span><strong class="text-white">PB+3 · Cl. 1.2</strong></div>
+            <div class="bg-[#111827]/90 border border-gray-800/80 rounded-lg p-2.5"><span class="text-gray-400 block text-[10px] uppercase font-semibold">Repercusión</span><strong class="text-amber-300">145 €/m²t</strong></div>
+          </div>
+          <div class="flex items-center gap-2.5 pt-2.5 border-t border-gray-800/90" translate="no">
             <a href="https://apiplataforma.com/endpoint/check_certificate_api?id=R46D___VOpFLvxVeiil10wVA==&lic=kkU3x---221UjbF3kaKFBojw==" target="_blank" rel="noopener noreferrer" class="bg-white p-1 rounded shrink-0">
               <img src="https://level.immo/branding/qr-api-4173.png" alt="QR API 4173" width="38" height="38" class="block">
             </a>
@@ -149,29 +174,57 @@
           </div>
         </div>
       </div>
+
+      <!-- PUNTOS DIFERENCIALES DEL ACTIVO -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-2.5 pt-5 border-t border-gray-800/80 text-[11.5px]">
+        <div class="bg-[#090d16]/75 border border-gray-800/80 rounded-xl px-3.5 py-2.5 flex items-center gap-2.5">
+          <span class="text-base shrink-0">🏗️</span>
+          <div class="leading-tight"><strong class="text-white block">Manzana exenta</strong><span class="text-gray-400 text-[10.5px]">100 % ocupación en PB</span></div>
+        </div>
+        <div class="bg-[#090d16]/75 border border-gray-800/80 rounded-xl px-3.5 py-2.5 flex items-center gap-2.5">
+          <span class="text-base shrink-0">📍</span>
+          <div class="leading-tight"><strong class="text-white block">Eje estratégico</strong><span class="text-gray-400 text-[10.5px]">Frente a Estación de Bus</span></div>
+        </div>
+        <div class="bg-[#090d16]/75 border border-gray-800/80 rounded-xl px-3.5 py-2.5 flex items-center gap-2.5">
+          <span class="text-base shrink-0">🔒</span>
+          <div class="leading-tight"><strong class="text-white block">Dossier protegido</strong><span class="text-gray-400 text-[10.5px]">PDF solo lectura + marca</span></div>
+        </div>
+        <div class="bg-[#090d16]/75 border border-gray-800/80 rounded-xl px-3.5 py-2.5 flex items-center gap-2.5">
+          <span class="text-base shrink-0">🌐</span>
+          <div class="leading-tight"><strong class="text-white block">Difusión internacional</strong><span class="text-gray-400 text-[10.5px]">8 idiomas + simulador</span></div>
+        </div>
+      </div>
     </section>
+
+    <!-- NAVEGACIÓN RÁPIDA INTERNA -->
+    <nav class="flex flex-wrap items-center gap-2 text-[11.5px] font-bold no-print" aria-label="Secciones del dossier">
+      <a href="#seccion-activo" class="px-3 py-1.5 rounded-full bg-[#111827] hover:bg-gray-800 border border-gray-800 hover:border-emerald-500/50 text-gray-200 transition">📸 Galería y Ficha Técnica</a>
+      <a href="#seccion-documentos" class="px-3 py-1.5 rounded-full bg-[#111827] hover:bg-gray-800 border border-gray-800 hover:border-amber-400/50 text-gray-200 transition">📑 Documentación Protegida</a>
+      <a href="#seccion-mapa" class="px-3 py-1.5 rounded-full bg-[#111827] hover:bg-gray-800 border border-gray-800 hover:border-sky-400/50 text-gray-200 transition">🌍 Mapa, Comercios y 3D</a>
+      <a href="#simulador-promotor" class="px-3 py-1.5 rounded-full bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 transition">📊 Simulador Promotor</a>
+    </nav>
 
     <!-- CONTENIDO PÚBLICO -->
     <div id="contenido-publico" class="space-y-6">
 
-      <!-- BLOQUE 1: GALERÍA + FICHA URBANÍSTICA OFICIAL + MAPA AZUL OSCURO / COMERCIOS / CATASTRO -->
-      <section class="card-dark rounded-2xl p-6 space-y-6">
+      <!-- BLOQUE 1: GALERÍA + FICHA URBANÍSTICA OFICIAL + DOCUMENTACIÓN + MÓDULO MAPA (ESTILO ÀNGELS) -->
+      <section id="seccion-activo" class="card-dark rounded-2xl p-6 space-y-6 scroll-mt-20">
         <div class="flex flex-wrap items-center justify-between gap-3 border-b border-gray-800 pb-4">
           <div>
             <span class="text-[11px] font-black uppercase tracking-wider text-emerald-400">1. Identificación Oficial, Material Gráfico y Normativa Urbanística</span>
-            <h2 class="text-xl font-black text-white mt-0.5">Av. dels Esports, 19 · Frente a Estación de Autobuses · La Ràpita (Tarragona)</h2>
+            <h2 class="text-xl font-black text-white mt-0.5 tracking-tight">Av. dels Esports, 19 · Frente a Estación de Autobuses · La Ràpita (Tarragona)</h2>
           </div>
           <div class="flex flex-wrap gap-2 text-xs no-print">
-            <a id="btn-catastro-ficha" href="#" target="_blank" rel="noopener noreferrer" class="bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/40 font-bold px-3 py-2 rounded-lg">
+            <a id="btn-catastro-ficha" href="#" target="_blank" rel="noopener noreferrer" class="bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/40 font-bold px-3 py-2 rounded-lg transition">
               🏛️ Ficha Catastro ↗
             </a>
-            <a id="btn-catastro-pdf" href="#" target="_blank" rel="noopener noreferrer" class="bg-purple-500/15 hover:bg-purple-500/25 text-purple-300 border border-purple-500/40 font-bold px-3 py-2 rounded-lg">
+            <a id="btn-catastro-pdf" href="#" target="_blank" rel="noopener noreferrer" class="bg-purple-500/15 hover:bg-purple-500/25 text-purple-300 border border-purple-500/40 font-bold px-3 py-2 rounded-lg transition">
               📄 Hoja Catastro PDF ↗
             </a>
-            <button type="button" onclick="comoLlegarActivo()" class="bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/40 font-bold px-3 py-2 rounded-lg cursor-pointer">
+            <button type="button" onclick="comoLlegarActivo()" class="bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/40 font-bold px-3 py-2 rounded-lg cursor-pointer transition">
               🧭 Cómo llegar (GPS)
             </button>
-            <a href="https://app.level-i.com/valoraciones" target="_blank" rel="noopener noreferrer" class="bg-gray-800 hover:bg-gray-700 text-gray-200 border border-gray-600 font-bold px-3 py-2 rounded-lg">
+            <a href="https://app.level-i.com/valoraciones" target="_blank" rel="noopener noreferrer" class="bg-gray-800 hover:bg-gray-700 text-gray-200 border border-gray-600 font-bold px-3 py-2 rounded-lg transition">
               📐 Valorar con Catastro ↗
             </a>
           </div>
@@ -179,109 +232,128 @@
 
         <!-- Galería 4 imágenes (clic para ampliar) -->
         <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
-          <figure class="group cursor-pointer rounded-xl overflow-hidden border border-gray-800 bg-black relative h-44" onclick="ampliarImagen(this.querySelector('img').src, 'Fachada principal · Antigua Panificadora (Av. dels Esports, 19)')">
+          <figure class="group cursor-pointer rounded-xl overflow-hidden border border-gray-800 hover:border-amber-400/50 bg-black relative h-48 transition" onclick="ampliarImagen(this.querySelector('img').src, 'Fachada principal · Antigua Panificadora (Av. dels Esports, 19)')">
             <img src="fachada.jpg" onerror="this.onerror=null;this.src='https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?auto=format&fit=crop&w=900&q=80';" alt="Fachada Antigua Panificadora La Ràpita" class="w-full h-full object-cover group-hover:scale-105 transition duration-300">
-            <figcaption class="absolute bottom-0 inset-x-0 bg-gradient-to-t from-black/90 to-transparent px-3 py-2 text-[11px] font-bold text-white">Fachada · Edificio a derribar</figcaption>
+            <span class="absolute top-2.5 right-2.5 px-2 py-0.5 rounded-md bg-black/70 border border-white/15 text-[10px] font-bold text-gray-200 opacity-0 group-hover:opacity-100 transition">⤢ Ampliar</span>
+            <figcaption class="absolute bottom-0 inset-x-0 bg-gradient-to-t from-black/95 via-black/60 to-transparent px-3 py-2.5 text-[11px] font-bold text-white">Fachada · Edificio a derribar</figcaption>
           </figure>
-          <figure class="group cursor-pointer rounded-xl overflow-hidden border border-gray-800 bg-black relative h-44" onclick="ampliarImagen(this.querySelector('img').src, 'Vista aérea general · Proximidad al Puerto y Mar')">
+          <figure class="group cursor-pointer rounded-xl overflow-hidden border border-gray-800 hover:border-amber-400/50 bg-black relative h-48 transition" onclick="ampliarImagen(this.querySelector('img').src, 'Vista aérea general · Proximidad al Puerto y Mar')">
             <img src="aerea1.jpg" onerror="this.onerror=null;this.src='https://images.unsplash.com/photo-1500382017468-9049fed747ef?auto=format&fit=crop&w=900&q=80';" alt="Vista aérea La Ràpita y Puerto" class="w-full h-full object-cover group-hover:scale-105 transition duration-300">
-            <figcaption class="absolute bottom-0 inset-x-0 bg-gradient-to-t from-black/90 to-transparent px-3 py-2 text-[11px] font-bold text-white">Vista aérea · Cerca del Puerto</figcaption>
+            <span class="absolute top-2.5 right-2.5 px-2 py-0.5 rounded-md bg-black/70 border border-white/15 text-[10px] font-bold text-gray-200 opacity-0 group-hover:opacity-100 transition">⤢ Ampliar</span>
+            <figcaption class="absolute bottom-0 inset-x-0 bg-gradient-to-t from-black/95 via-black/60 to-transparent px-3 py-2.5 text-[11px] font-bold text-white">Vista aérea · Cerca del Puerto</figcaption>
           </figure>
-          <figure class="group cursor-pointer rounded-xl overflow-hidden border border-gray-800 bg-black relative h-44" onclick="ampliarImagen(this.querySelector('img').src, 'Vista aérea detalle · Manzana exenta a 4 calles')">
+          <figure class="group cursor-pointer rounded-xl overflow-hidden border border-gray-800 hover:border-amber-400/50 bg-black relative h-48 transition" onclick="ampliarImagen(this.querySelector('img').src, 'Vista aérea detalle · Manzana exenta a 4 calles')">
             <img src="aerea2.jpg" onerror="this.onerror=null;this.src='https://images.unsplash.com/photo-1477959858617-67f85cf4f1df?auto=format&fit=crop&w=900&q=80';" alt="Vista aérea parcela manzana exenta" class="w-full h-full object-cover group-hover:scale-105 transition duration-300">
-            <figcaption class="absolute bottom-0 inset-x-0 bg-gradient-to-t from-black/90 to-transparent px-3 py-2 text-[11px] font-bold text-white">Detalle manzana exenta</figcaption>
+            <span class="absolute top-2.5 right-2.5 px-2 py-0.5 rounded-md bg-black/70 border border-white/15 text-[10px] font-bold text-gray-200 opacity-0 group-hover:opacity-100 transition">⤢ Ampliar</span>
+            <figcaption class="absolute bottom-0 inset-x-0 bg-gradient-to-t from-black/95 via-black/60 to-transparent px-3 py-2.5 text-[11px] font-bold text-white">Detalle manzana exenta</figcaption>
           </figure>
-          <figure class="group cursor-pointer rounded-xl overflow-hidden border border-gray-800 bg-white relative h-44" onclick="ampliarImagen(this.querySelector('img').src, 'Plano urbanístico · Clave 1.2 / IV (SUC)')">
+          <figure class="group cursor-pointer rounded-xl overflow-hidden border border-gray-800 hover:border-amber-400/50 bg-white relative h-48 transition" onclick="ampliarImagen(this.querySelector('img').src, 'Plano urbanístico · Clave 1.2 / IV (SUC)')">
             <img src="plano.jpg" onerror="this.onerror=null;this.src='https://images.unsplash.com/photo-1503387762-592deb58ef4e?auto=format&fit=crop&w=900&q=80';" alt="Plano urbanístico Clave 1.2 IV" class="w-full h-full object-cover group-hover:scale-105 transition duration-300">
-            <figcaption class="absolute bottom-0 inset-x-0 bg-gradient-to-t from-black/90 to-transparent px-3 py-2 text-[11px] font-bold text-white">Plano urbanístico · Clave 1.2</figcaption>
+            <span class="absolute top-2.5 right-2.5 px-2 py-0.5 rounded-md bg-black/75 border border-white/15 text-[10px] font-bold text-gray-200 opacity-0 group-hover:opacity-100 transition">⤢ Ampliar</span>
+            <figcaption class="absolute bottom-0 inset-x-0 bg-gradient-to-t from-black/95 via-black/60 to-transparent px-3 py-2.5 text-[11px] font-bold text-white">Plano urbanístico · Clave 1.2</figcaption>
           </figure>
         </div>
 
-        <!-- Ficha urbanística + Mapa Azul Oscuro + Comercios -->
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
-          <div class="lg:col-span-7 space-y-4">
-            <div class="bg-[#090d16] border border-gray-800 rounded-xl p-5 space-y-4 text-xs">
+        <!-- Ficha urbanística + Documentación protegida -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+          <div class="lg:col-span-7 bg-[#090d16] border border-gray-800 rounded-xl p-5 space-y-4 text-xs flex flex-col justify-between">
+            <div class="space-y-4">
               <div class="flex flex-wrap items-center justify-between gap-2 border-b border-gray-800 pb-2.5">
                 <h3 class="text-sm font-black text-amber-300 uppercase tracking-wider">Parámetros Urbanísticos Oficiales</h3>
-                <span class="font-mono text-emerald-400 font-bold">RC: 6298401BE9969G0001YS</span>
+                <button type="button" onclick="copiarRcActivo(this)" title="Copiar Referencia Catastral" class="font-mono text-emerald-400 hover:text-emerald-300 font-bold bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/30 px-2.5 py-1 rounded-md text-[11px] cursor-pointer transition inline-flex items-center gap-1.5" translate="no">
+                  <span>RC: 6298401BE9969G0001YS</span>
+                  <span class="text-[10px] opacity-80">⧉</span>
+                </button>
               </div>
 
-              <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
-                <div class="bg-[#111827] border border-gray-800 rounded-lg p-2.5"><span class="text-gray-400 block">Superficie Solar</span><strong class="text-white text-sm">1.180 m²</strong></div>
-                <div class="bg-[#111827] border border-gray-800 rounded-lg p-2.5"><span class="text-gray-400 block">Techo Edificable</span><strong class="text-emerald-400 text-sm">4.828 m²</strong></div>
-                <div class="bg-[#111827] border border-gray-800 rounded-lg p-2.5"><span class="text-gray-400 block">Ocupación Máx.</span><strong class="text-white text-sm">100 %</strong></div>
-                <div class="bg-[#111827] border border-gray-800 rounded-lg p-2.5"><span class="text-gray-400 block">Edificabilidad</span><strong class="text-white">PB + 3 plantas</strong></div>
-                <div class="bg-[#111827] border border-gray-800 rounded-lg p-2.5"><span class="text-gray-400 block">Altura Máxima</span><strong class="text-white">14,20 m</strong></div>
-                <div class="bg-[#111827] border border-gray-800 rounded-lg p-2.5"><span class="text-gray-400 block">Repercusión</span><strong class="text-amber-300">145 €/m²t</strong></div>
-              </div>
-
-              <div class="space-y-1.5 text-gray-300 leading-relaxed">
-                <div><strong class="text-white">Calificación:</strong> Clave 1.2 · Núcleo Urbano Compacto (SUC) · Ordenación: Edificación alineada a vial.</div>
-                <div><strong class="text-white">Usos admitidos:</strong> Vivienda (unifamiliar y plurifamiliar), residencia, pequeños establecimientos comerciales (PEC) y almacén en planta baja, restauración (PB y planta piso vinculada o edificio exclusivo), oficinas y administrativo, hotelero, educativo/cultural, deportivo, sanitario (pequeños dispensarios) y recreativo (excepto actividades musicales).</div>
-                <div><strong class="text-white">Situación actual:</strong> Antigua Panificadora para derribo y desarrollo de promoción integral de obra nueva.</div>
+              <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5 num-tabular">
+                <div class="bg-[#111827] border border-gray-800 rounded-lg p-3"><span class="text-gray-400 block text-[10.5px]">Superficie Solar</span><strong class="text-white text-[15px] font-black">1.180 m²</strong></div>
+                <div class="bg-[#111827] border border-emerald-500/30 rounded-lg p-3"><span class="text-emerald-300/90 block text-[10.5px]">Techo Edificable</span><strong class="text-emerald-400 text-[15px] font-black">4.828 m²</strong></div>
+                <div class="bg-[#111827] border border-gray-800 rounded-lg p-3"><span class="text-gray-400 block text-[10.5px]">Ocupación Máx.</span><strong class="text-white text-[15px] font-black">100 %</strong></div>
+                <div class="bg-[#111827] border border-gray-800 rounded-lg p-3"><span class="text-gray-400 block text-[10.5px]">Edificabilidad</span><strong class="text-white text-sm font-bold">PB + 3 plantas</strong></div>
+                <div class="bg-[#111827] border border-gray-800 rounded-lg p-3"><span class="text-gray-400 block text-[10.5px]">Altura Máxima</span><strong class="text-white text-sm font-bold">14,20 m</strong></div>
+                <div class="bg-[#111827] border border-amber-500/30 rounded-lg p-3"><span class="text-amber-200/90 block text-[10.5px]">Repercusión</span><strong class="text-amber-300 text-sm font-black">145 €/m²t</strong></div>
               </div>
             </div>
 
-            <!-- DOCUMENTACIÓN PROTEGIDA (SOLO LECTURA · SIN DESCARGA · MARCA DE AGUA) -->
-            <div id="seccion-documentos" class="bg-[#090d16] border border-amber-500/40 rounded-xl p-5 space-y-3 text-xs no-print">
-              <div class="flex flex-wrap items-center justify-between gap-2 border-b border-gray-800 pb-2.5">
-                <div>
-                  <h3 class="text-sm font-black text-amber-300 uppercase tracking-wider">📑 Documentación Aportada por La Propiedad</h3>
-                  <p class="text-[11px] text-gray-400 mt-0.5">Visualización protegida en modo <strong>solo lectura (sin descarga)</strong> con marca de agua corporativa.</p>
-                </div>
-                <span class="px-2.5 py-0.5 rounded-full bg-red-500/15 border border-red-400/40 text-red-300 font-bold text-[10px]">🔒 NO DESCARGABLE</span>
-              </div>
-              <div id="lista-documentos" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+            <div class="space-y-2 text-gray-300 leading-relaxed pt-2 border-t border-gray-800/70">
+              <div><strong class="text-white">Calificación:</strong> Clave 1.2 · Núcleo Urbano Compacto (SUC) · Ordenación: Edificación alineada a vial.</div>
+              <div><strong class="text-white">Usos admitidos:</strong> Vivienda (unifamiliar y plurifamiliar), residencia, pequeños establecimientos comerciales (PEC) y almacén en planta baja, restauración (PB y planta piso vinculada o edificio exclusivo), oficinas y administrativo, hotelero, educativo/cultural, deportivo, sanitario (pequeños dispensarios) y recreativo (excepto actividades musicales).</div>
+              <div><strong class="text-white">Situación actual:</strong> Antigua Panificadora para derribo y desarrollo de promoción integral de obra nueva.</div>
             </div>
           </div>
 
-          <div class="lg:col-span-5 space-y-2.5">
-            <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
-              <span class="font-bold text-sky-400 uppercase tracking-wider">🗺️ Mapa Azul Oscuro · Entorno Comercial</span>
-              <span class="font-mono text-emerald-300 text-[11px]" id="coords-badge">40.622322, 0.590372 · Radio 650 m</span>
-            </div>
-            <div class="flex flex-wrap items-center justify-between gap-1.5 text-[11px] no-print">
-              <div class="flex flex-wrap gap-1.5">
-                <button type="button" id="btn-capa-azul" onclick="cambiarCapaMapa('azul')" class="bg-sky-500/25 border border-sky-400 text-sky-200 font-bold px-2.5 py-1 rounded-lg cursor-pointer">
-                  🌌 Azul Oscuro + Comercios
-                </button>
-                <button type="button" id="btn-capa-sat" onclick="cambiarCapaMapa('satelite')" class="bg-gray-800 border border-gray-700 text-gray-300 hover:text-white font-bold px-2.5 py-1 rounded-lg cursor-pointer">
-                  🛰️ Satélite + Catastro
-                </button>
+          <!-- DOCUMENTACIÓN PROTEGIDA (SOLO LECTURA · SIN DESCARGA · MARCA DE AGUA) -->
+          <div id="seccion-documentos" class="lg:col-span-5 bg-[#090d16] border border-amber-500/40 rounded-xl p-5 space-y-3 text-xs no-print flex flex-col scroll-mt-20">
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-gray-800 pb-2.5">
+              <div>
+                <h3 class="text-sm font-black text-amber-300 uppercase tracking-wider">📑 Documentación Aportada por La Propiedad</h3>
+                <p class="text-[11px] text-gray-400 mt-0.5">Visualización protegida en modo <strong>solo lectura (sin descarga)</strong> con marca de agua corporativa.</p>
               </div>
-              <button type="button" id="btn-mapa-fs" onclick="toggleMapaFullScreen()" class="bg-gray-800 hover:bg-gray-700 text-gray-200 border border-gray-700 font-bold px-2.5 py-1 rounded-lg cursor-pointer">
-                ⛶ Pantalla completa
+              <span class="px-2.5 py-0.5 rounded-full bg-red-500/15 border border-red-400/40 text-red-300 font-bold text-[10px]">🔒 NO DESCARGABLE</span>
+            </div>
+            <div id="lista-documentos" class="grid grid-cols-1 gap-3 flex-1"></div>
+          </div>
+        </div>
+
+        <!-- MÓDULO MAPA (ESTILO ACTIVO ÀNGELS: SATÉLITE HÍBRIDO CON COMERCIOS + VUELO 3D + BOTÓN MAP) -->
+        <div id="seccion-mapa" class="bg-[#090d16] border border-gray-800 rounded-xl p-5 sm:p-6 space-y-4 scroll-mt-20">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <span class="text-[11px] font-bold uppercase tracking-wider text-amber-400 block">
+                🌍 Google Earth 3D · Entorno Comercial y Servicios
+              </span>
+              <h3 class="text-sm sm:text-base font-bold text-white mt-0.5">
+                La Ràpita · Av. dels Esports, 19 · Frente a Estación de Autobuses
+              </h3>
+            </div>
+            <div class="flex items-center gap-2 flex-wrap no-print">
+              <span id="coords-badge" class="text-xs font-mono text-gray-400 bg-[#0b111a] px-2.5 py-1.5 rounded border border-gray-800" translate="no">
+                40.622322, 0.590372
+              </span>
+              <a href="https://earth.google.com/web/@40.622322,0.590372,13a,420d,35y,0h,55t,0r" target="_blank" rel="noopener noreferrer" class="px-3.5 py-1.5 rounded-lg bg-sky-500/20 hover:bg-sky-500/30 border border-sky-500/40 text-sky-300 text-xs font-extrabold transition inline-flex items-center gap-1.5">
+                <span>🌍</span> <span>Vuelo 3D Google Earth</span>
+              </a>
+              <button type="button" onclick="abrirModalMapa('google')" class="px-3.5 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-gray-950 text-xs font-black transition inline-flex items-center gap-1.5 shadow-lg shadow-emerald-500/20 cursor-pointer">
+                <span>🗺️</span> <span>Map</span>
               </button>
             </div>
-            <div id="mapa-activo" class="modo-azul-oscuro"></div>
-            <div class="flex flex-wrap gap-1.5 text-[10.5px] no-print" id="poi-filtros-bar">
-              <button type="button" data-cat="comercio" onclick="toggleCategoriaPOI('comercio', this)" class="poi-chip px-2 py-1 rounded-full bg-amber-500/15 border border-amber-400/50 text-amber-200 font-bold">🛒 Comercios (<span id="cnt-comercio">…</span>)</button>
-              <button type="button" data-cat="restauracion" onclick="toggleCategoriaPOI('restauracion', this)" class="poi-chip px-2 py-1 rounded-full bg-pink-500/15 border border-pink-400/50 text-pink-200 font-bold">🍽️ Restauración (<span id="cnt-restauracion">…</span>)</button>
-              <button type="button" data-cat="transporte" onclick="toggleCategoriaPOI('transporte', this)" class="poi-chip px-2 py-1 rounded-full bg-sky-500/15 border border-sky-400/50 text-sky-200 font-bold">🚌 Transporte (<span id="cnt-transporte">…</span>)</button>
-              <button type="button" data-cat="educacion" onclick="toggleCategoriaPOI('educacion', this)" class="poi-chip px-2 py-1 rounded-full bg-purple-500/15 border border-purple-400/50 text-purple-200 font-bold">🏫 Educación (<span id="cnt-educacion">…</span>)</button>
-              <button type="button" data-cat="salud" onclick="toggleCategoriaPOI('salud', this)" class="poi-chip px-2 py-1 rounded-full bg-emerald-500/15 border border-emerald-400/50 text-emerald-200 font-bold">🏥 Salud (<span id="cnt-salud">…</span>)</button>
-            </div>
-            <div id="entorno-pois-resumen" class="bg-[#090d16] border border-gray-800 rounded-xl p-3 text-[11px] text-gray-300 leading-relaxed">
-              ⏳ Cargando comercios, supermercados, restauración, transporte y servicios en radio de 650 m...
-            </div>
+          </div>
+
+          <div class="w-full h-80 sm:h-96 rounded-xl overflow-hidden border border-gray-700/80 shadow-2xl relative bg-gray-950">
+            <iframe
+              id="mapa-google-iframe"
+              class="w-full h-full border-0"
+              loading="lazy"
+              allowfullscreen
+              referrerpolicy="no-referrer-when-downgrade"
+              src="https://maps.google.com/maps?q=40.622322,0.590372&z=17&t=h&hl=es&output=embed">
+            </iframe>
+          </div>
+
+          <div class="grid grid-cols-2 lg:grid-cols-4 gap-2 text-[11px] pt-0.5">
+            <div class="bg-[#111827] border border-gray-800/80 rounded-lg px-3 py-2 text-gray-300">🚌 <strong class="text-white">Estación de Autobuses</strong> enfrente</div>
+            <div class="bg-[#111827] border border-gray-800/80 rounded-lg px-3 py-2 text-gray-300">🛒 <strong class="text-white">Comercios y restauración</strong> inmediatos</div>
+            <div class="bg-[#111827] border border-gray-800/80 rounded-lg px-3 py-2 text-gray-300">🏫 <strong class="text-white">Colegios y servicios</strong> urbanos</div>
+            <div class="bg-[#111827] border border-gray-800/80 rounded-lg px-3 py-2 text-gray-300">⛵ <strong class="text-white">Puerto y playas</strong> a minutos</div>
           </div>
         </div>
       </section>
 
       <!-- BLOQUE 2: ÁREA TÉCNICO-FINANCIERA · SIMULADOR PROMOTOR -->
-      <section id="simulador-promotor" class="card-dark rounded-2xl p-6 space-y-6">
+      <section id="simulador-promotor" class="card-dark rounded-2xl p-6 space-y-6 scroll-mt-20">
         <div class="flex flex-wrap items-center justify-between gap-3 border-b border-gray-800 pb-4">
           <div>
             <span class="text-[11px] font-black uppercase tracking-wider text-amber-300">2. Área Técnico-Financiera · Estudio de Viabilidad Promotora</span>
-            <h2 class="text-xl sm:text-2xl font-black text-white mt-0.5">Simulador de Derribo, Obra Nueva, Fiscalidad y Apalancamiento</h2>
+            <h2 class="text-xl sm:text-2xl font-black text-white mt-0.5 tracking-tight">Simulador de Derribo, Obra Nueva, Fiscalidad y Apalancamiento</h2>
             <p class="text-xs text-gray-400 mt-1">Ajusta costes de derribo, €/m² de construcción, planta baja comercial, precio de venta y financiación para calcular el beneficio neto y ROE al instante.</p>
           </div>
-          <button type="button" onclick="window.print()" class="no-print bg-gray-800 hover:bg-gray-700 text-white border border-gray-600 font-bold px-3.5 py-2 rounded-lg text-xs cursor-pointer">
+          <button type="button" onclick="window.print()" class="no-print bg-gray-800 hover:bg-gray-700 text-white border border-gray-600 font-bold px-3.5 py-2 rounded-lg text-xs cursor-pointer transition">
             🖨️ Imprimir Estudio
           </button>
         </div>
 
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
           <!-- CONTROLES EDITABLES -->
           <div class="lg:col-span-7 space-y-5 text-xs">
 
@@ -299,7 +371,7 @@
                 </div>
                 <div>
                   <label class="block text-gray-300 font-semibold mb-1">Precio oferta compra suelo (€)</label>
-                  <input type="number" id="sim-precio-suelo" value="700000" step="10000" min="100000" oninput="recalcularSimulador()" class="input-dark w-full rounded-lg px-3 py-2 text-sm font-bold text-amber-300">
+                  <input type="number" id="sim-precio-suelo" value="700000" step="10000" min="100000" oninput="recalcularSimulador()" class="input-dark num-tabular w-full rounded-lg px-3 py-2 text-sm font-bold text-amber-300">
                 </div>
               </div>
               <div class="text-[11px] text-gray-400">
@@ -312,11 +384,11 @@
               <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label class="block text-gray-300 font-semibold mb-1">Planta Baja comercial / oficinas / rest. + comunes (m²)</label>
-                  <input type="number" id="sim-m2-pb" value="1050" min="0" max="1180" step="10" oninput="recalcularSimulador()" class="input-dark w-full rounded-lg px-3 py-2 text-sm font-bold">
+                  <input type="number" id="sim-m2-pb" value="1050" min="0" max="1180" step="10" oninput="recalcularSimulador()" class="input-dark num-tabular w-full rounded-lg px-3 py-2 text-sm font-bold">
                 </div>
                 <div>
                   <label class="block text-gray-300 font-semibold mb-1">Techo Viviendas (auto = 4.828 - PB)</label>
-                  <input type="number" id="sim-m2-viv" readonly value="3778" class="input-dark w-full rounded-lg px-3 py-2 text-sm font-bold text-emerald-400">
+                  <input type="number" id="sim-m2-viv" readonly value="3778" class="input-dark num-tabular w-full rounded-lg px-3 py-2 text-sm font-bold text-emerald-400">
                 </div>
               </div>
             </div>
@@ -326,23 +398,23 @@
               <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
                 <div>
                   <label class="block text-gray-300 font-semibold mb-1">Derribo + residuos (€)</label>
-                  <input type="number" id="sim-derribo" value="95000" step="5000" min="0" oninput="recalcularSimulador()" class="input-dark w-full rounded-lg px-3 py-2 text-sm">
+                  <input type="number" id="sim-derribo" value="95000" step="5000" min="0" oninput="recalcularSimulador()" class="input-dark num-tabular w-full rounded-lg px-3 py-2 text-sm">
                 </div>
                 <div>
                   <label class="block text-gray-300 font-semibold mb-1">Obra sobre rasante (€/m²)</label>
-                  <input type="number" id="sim-obra-m2" value="1350" step="25" min="600" oninput="recalcularSimulador()" class="input-dark w-full rounded-lg px-3 py-2 text-sm">
+                  <input type="number" id="sim-obra-m2" value="1350" step="25" min="600" oninput="recalcularSimulador()" class="input-dark num-tabular w-full rounded-lg px-3 py-2 text-sm">
                 </div>
                 <div>
                   <label class="block text-gray-300 font-semibold mb-1">Proyecto + Arq. + Geotéc. (%)</label>
-                  <input type="number" id="sim-pct-arq" value="7" step="0.5" min="0" max="20" oninput="recalcularSimulador()" class="input-dark w-full rounded-lg px-3 py-2 text-sm">
+                  <input type="number" id="sim-pct-arq" value="7" step="0.5" min="0" max="20" oninput="recalcularSimulador()" class="input-dark num-tabular w-full rounded-lg px-3 py-2 text-sm">
                 </div>
                 <div>
                   <label class="block text-gray-300 font-semibold mb-1">Licencias + ICIO + Tasas (%)</label>
-                  <input type="number" id="sim-pct-lic" value="5" step="0.5" min="0" max="15" oninput="recalcularSimulador()" class="input-dark w-full rounded-lg px-3 py-2 text-sm">
+                  <input type="number" id="sim-pct-lic" value="5" step="0.5" min="0" max="15" oninput="recalcularSimulador()" class="input-dark num-tabular w-full rounded-lg px-3 py-2 text-sm">
                 </div>
                 <div>
                   <label class="block text-gray-300 font-semibold mb-1">Altas, acometidas y OCT (€)</label>
-                  <input type="number" id="sim-acometidas" value="65000" step="5000" min="0" oninput="recalcularSimulador()" class="input-dark w-full rounded-lg px-3 py-2 text-sm">
+                  <input type="number" id="sim-acometidas" value="65000" step="5000" min="0" oninput="recalcularSimulador()" class="input-dark num-tabular w-full rounded-lg px-3 py-2 text-sm">
                 </div>
               </div>
               <div class="text-[11px] text-gray-400">
@@ -355,11 +427,11 @@
               <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
                 <div>
                   <label class="block text-gray-300 font-semibold mb-1">Venta Viviendas (€/m²)</label>
-                  <input type="number" id="sim-vta-viv" value="2350" step="50" min="1000" oninput="recalcularSimulador()" class="input-dark w-full rounded-lg px-3 py-2 text-sm font-bold text-emerald-300">
+                  <input type="number" id="sim-vta-viv" value="2350" step="50" min="1000" oninput="recalcularSimulador()" class="input-dark num-tabular w-full rounded-lg px-3 py-2 text-sm font-bold text-emerald-300">
                 </div>
                 <div>
                   <label class="block text-gray-300 font-semibold mb-1">Venta PB Comercial (€/m²)</label>
-                  <input type="number" id="sim-vta-pb" value="1450" step="50" min="400" oninput="recalcularSimulador()" class="input-dark w-full rounded-lg px-3 py-2 text-sm">
+                  <input type="number" id="sim-vta-pb" value="1450" step="50" min="400" oninput="recalcularSimulador()" class="input-dark num-tabular w-full rounded-lg px-3 py-2 text-sm">
                 </div>
                 <div>
                   <label class="block text-gray-300 font-semibold mb-1">Financiación Promotor: <strong id="lbl-fin-pct" class="text-sky-300">65 %</strong></label>
@@ -367,50 +439,53 @@
                 </div>
                 <div>
                   <label class="block text-gray-300 font-semibold mb-1">Interés anual (%)</label>
-                  <input type="number" id="sim-fin-int" value="4.25" step="0.25" min="0" max="15" oninput="recalcularSimulador()" class="input-dark w-full rounded-lg px-3 py-2 text-sm">
+                  <input type="number" id="sim-fin-int" value="4.25" step="0.25" min="0" max="15" oninput="recalcularSimulador()" class="input-dark num-tabular w-full rounded-lg px-3 py-2 text-sm">
                 </div>
                 <div>
                   <label class="block text-gray-300 font-semibold mb-1">Plazo obra + ventas (meses)</label>
-                  <input type="number" id="sim-fin-meses" value="24" step="3" min="12" max="48" oninput="recalcularSimulador()" class="input-dark w-full rounded-lg px-3 py-2 text-sm">
+                  <input type="number" id="sim-fin-meses" value="24" step="3" min="12" max="48" oninput="recalcularSimulador()" class="input-dark num-tabular w-full rounded-lg px-3 py-2 text-sm">
                 </div>
               </div>
             </div>
           </div>
 
-          <!-- PANEL DE RESULTADOS EN VIVO -->
-          <div class="lg:col-span-5 space-y-4">
-            <div class="bg-gradient-to-br from-emerald-950/60 via-[#0d1526] to-[#090d16] border-2 border-emerald-500/50 rounded-2xl p-5 space-y-4">
-              <div class="text-[11px] font-black uppercase tracking-wider text-emerald-300">Cuenta de Resultados Estimada</div>
-              <div class="grid grid-cols-2 gap-3">
-                <div class="bg-black/40 border border-gray-800 rounded-xl p-3">
-                  <div class="text-[10px] text-gray-400 uppercase font-bold">Beneficio Neto Est.</div>
+          <!-- PANEL DE RESULTADOS EN VIVO (STICKY) -->
+          <div class="lg:col-span-5 lg:sticky lg:top-20 space-y-4">
+            <div class="bg-gradient-to-br from-emerald-950/60 via-[#0d1526] to-[#090d16] border-2 border-emerald-500/50 rounded-2xl p-5 space-y-4 shadow-2xl shadow-emerald-950/40">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-[11px] font-black uppercase tracking-widest text-emerald-300">Cuenta de Resultados Estimada</span>
+                <span class="text-[10px] font-mono px-2 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/35 text-emerald-200 font-bold">EN VIVO</span>
+              </div>
+              <div class="grid grid-cols-2 gap-3 num-tabular">
+                <div class="bg-black/45 border border-emerald-500/35 rounded-xl p-3.5">
+                  <div class="text-[10px] text-gray-400 uppercase font-bold tracking-wider">Beneficio Neto Est.</div>
                   <div id="kpi-beneficio" class="text-xl sm:text-2xl font-black text-emerald-400 mt-0.5">---</div>
                 </div>
-                <div class="bg-black/40 border border-gray-800 rounded-xl p-3">
-                  <div class="text-[10px] text-gray-400 uppercase font-bold">ROE / Apalancamiento</div>
+                <div class="bg-black/45 border border-amber-500/30 rounded-xl p-3.5">
+                  <div class="text-[10px] text-gray-400 uppercase font-bold tracking-wider">ROE / Apalancamiento</div>
                   <div id="kpi-roe" class="text-xl sm:text-2xl font-black text-amber-300 mt-0.5">---</div>
                 </div>
                 <div class="bg-black/40 border border-gray-800 rounded-xl p-3">
-                  <div class="text-[10px] text-gray-400 uppercase font-bold">Margen s/ Ventas</div>
+                  <div class="text-[10px] text-gray-400 uppercase font-bold tracking-wider">Margen s/ Ventas</div>
                   <div id="kpi-margen" class="text-lg font-black text-white mt-0.5">---</div>
                 </div>
                 <div class="bg-black/40 border border-gray-800 rounded-xl p-3">
-                  <div class="text-[10px] text-gray-400 uppercase font-bold">ROI s/ Coste Total</div>
+                  <div class="text-[10px] text-gray-400 uppercase font-bold tracking-wider">ROI s/ Coste Total</div>
                   <div id="kpi-roi" class="text-lg font-black text-sky-300 mt-0.5">---</div>
                 </div>
               </div>
 
-              <div class="bg-black/40 border border-gray-800 rounded-xl p-3.5 space-y-1.5 text-xs">
+              <div class="bg-black/40 border border-gray-800 rounded-xl p-3.5 space-y-1.5 text-xs num-tabular">
                 <div class="flex justify-between"><span class="text-gray-400">Facturación Total Estimada:</span><strong id="out-ingresos" class="text-emerald-300">---</strong></div>
                 <div class="flex justify-between"><span class="text-gray-400">Coste Total Promoción:</span><strong id="out-coste-total" class="text-white">---</strong></div>
                 <div class="flex justify-between border-t border-gray-800 pt-1.5"><span class="text-gray-400">Préstamo Promotor Estimado:</span><strong id="out-prestamo" class="text-sky-300">---</strong></div>
                 <div class="flex justify-between"><span class="text-gray-400">Capital Propio Aportado:</span><strong id="out-capital-propio" class="text-amber-300">---</strong></div>
               </div>
 
-              <div class="bg-black/30 border border-gray-800 rounded-xl p-3.5 space-y-1 text-[11px] text-gray-300" id="out-desglose-costes"></div>
+              <div class="bg-black/30 border border-gray-800 rounded-xl p-3.5 space-y-1 text-[11px] text-gray-300 num-tabular" id="out-desglose-costes"></div>
 
               <div class="pt-1 no-print">
-                <a id="btn-wa-simulador" href="https://wa.me/34641451736?text=Hola%20Level.immo%2C%20he%20revisado%20el%20simulador%20del%20suelo%20de%20La%20R%C3%A0pita%20(4.828%20m%C2%B2%20techo)%20y%20me%20interesa%20ampliar%20informaci%C3%B3n." target="_blank" rel="noopener noreferrer" class="block w-full text-center bg-emerald-500 hover:bg-emerald-400 text-gray-950 font-black py-3 px-4 rounded-xl text-xs shadow-lg shadow-emerald-500/25">
+                <a id="btn-wa-simulador" href="https://wa.me/34641451736?text=Hola%20Level.immo%2C%20he%20revisado%20el%20simulador%20del%20suelo%20de%20La%20R%C3%A0pita%20(4.828%20m%C2%B2%20techo)%20y%20me%20interesa%20ampliar%20informaci%C3%B3n." target="_blank" rel="noopener noreferrer" class="block w-full text-center bg-emerald-500 hover:bg-emerald-400 text-gray-950 font-black py-3 px-4 rounded-xl text-xs shadow-lg shadow-emerald-500/25 transition">
                   💬 Me encajan los números · Hablar por WhatsApp (Level.immo) →
                 </a>
               </div>
@@ -430,6 +505,40 @@
     <strong class="text-gray-200">LEVEL PUNTO IMMO 24365 SLU</strong> · NIF B-26745430 · API n.º 4.173 · AICAT 14200 · Travessera de Gràcia, 56, 3-1a, 08006 Barcelona ·
     <a href="mailto:level@level.immo" class="text-emerald-400 hover:underline font-semibold">level@level.immo</a>
   </footer>
+
+  <!-- MODAL MAPA PANTALLA COMPLETA (BOTÓN "MAP": COMERCIOS GOOGLE + SATÉLITE/CATASTRO WMS) -->
+  <div id="modal-mapa-fs" onclick="if(event.target===this) cerrarModalMapa()" class="hidden fixed inset-0 z-50 bg-black/95 backdrop-blur-md flex-col p-3 sm:p-5 no-print">
+    <div onclick="event.stopPropagation()" class="w-full h-full max-w-6xl mx-auto bg-[#0b1120] border border-gray-800 rounded-2xl overflow-hidden flex flex-col shadow-2xl">
+      <div class="bg-[#0b1120] border-b border-gray-800 px-4 sm:px-5 py-3 flex flex-wrap items-center justify-between gap-2.5">
+        <div>
+          <div class="text-[10px] font-black uppercase tracking-wider text-amber-400">Mapa Interactivo · RC: 6298401BE9969G0001YS</div>
+          <div class="text-xs sm:text-sm font-bold text-white">Av. dels Esports, 19 · La Ràpita (40.622322, 0.590372)</div>
+        </div>
+        <div class="flex flex-wrap items-center gap-2 text-xs">
+          <button type="button" id="btn-modal-map-google" onclick="cambiarTabMapaModal('google')" class="px-3 py-1.5 rounded-lg bg-emerald-500/20 border border-emerald-400 text-emerald-200 font-bold cursor-pointer transition">
+            🛒 Comercios y Servicios
+          </button>
+          <button type="button" id="btn-modal-map-cat" onclick="cambiarTabMapaModal('catastro')" class="px-3 py-1.5 rounded-lg bg-gray-800 border border-gray-700 text-gray-300 hover:text-white font-bold cursor-pointer transition">
+            🛰️ Satélite + Catastro
+          </button>
+          <button type="button" onclick="cerrarModalMapa()" class="px-3 py-1.5 rounded-lg bg-red-600/85 hover:bg-red-600 text-white font-black cursor-pointer transition">
+            ✕ Cerrar
+          </button>
+        </div>
+      </div>
+      <div class="flex-1 relative bg-gray-950 min-h-0">
+        <iframe
+          id="mapa-google-fs-iframe"
+          class="w-full h-full border-0"
+          loading="lazy"
+          allowfullscreen
+          referrerpolicy="no-referrer-when-downgrade"
+          src="https://maps.google.com/maps?q=40.622322,0.590372&z=17&t=m&hl=es&output=embed">
+        </iframe>
+        <div id="mapa-catastro-fs" class="hidden w-full h-full"></div>
+      </div>
+    </div>
+  </div>
 
   <!-- MODAL VISOR PDF PROTEGIDO (CANVAS · SIN DESCARGA · MARCA DE AGUA) -->
   <div id="modal-visor-pdf" class="hidden fixed inset-0 z-50 bg-black/95 backdrop-blur-md flex-col no-print" oncontextmenu="return false;">
@@ -631,7 +740,7 @@
       pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
     }
 
-    let mapaActivo = null;
+    let mapaCatastroFs = null;
     const CAMPANA_COLAB_DIAS = 90;
     const CAMPANA_COLAB_MS = CAMPANA_COLAB_DIAS * 24 * 60 * 60 * 1000;
     const REF_STORAGE_KEY = "level_ref_rapita4200";
@@ -668,6 +777,21 @@
       };
     }
 
+    function copiarRcActivo(btn) {
+      const done = () => {
+        if (!btn) return;
+        const original = btn.innerHTML;
+        btn.textContent = "✓ RC copiada";
+        setTimeout(() => { btn.innerHTML = original; }, 2000);
+      };
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(ACTIVO.rc).then(done).catch(() => { fallbackCopiar(ACTIVO.rc); done(); });
+      } else {
+        fallbackCopiar(ACTIVO.rc);
+        done();
+      }
+    }
+
     function actualizarEnlacesWhatsAppInteresados() {
       const sufijoRef = (refColaborador && refMeta && Date.now() <= refMeta.expiresAt) ? ` [Ref: ${refColaborador}]` : "";
       const msgHero = `Hola Level.immo, estoy interesado en el suelo urbano de La Ràpita (4.828 m² techo · 700.000 €).${sufijoRef}`;
@@ -690,7 +814,7 @@
             <div class="font-bold text-white text-xs">📄 ${escaparHtml(d.titulo)}</div>
             <div class="text-[11px] text-gray-400 mt-1">${escaparHtml(d.subtitulo)}</div>
           </div>
-          <button type="button" onclick="abrirVisorPdf('${escaparHtml(d.archivo)}', '${escaparHtml(d.titulo)}')" class="w-full bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/45 text-amber-300 font-black py-2 px-3 rounded-lg text-xs cursor-pointer">
+          <button type="button" onclick="abrirVisorPdf('${escaparHtml(d.archivo)}', '${escaparHtml(d.titulo)}')" class="w-full bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/45 text-amber-300 font-black py-2 px-3 rounded-lg text-xs cursor-pointer transition">
             👁️ Visualizar sin descarga →
           </button>
         </div>
@@ -774,47 +898,38 @@
       pdfDocActual = null;
     }
 
-    /* === MAPA AZUL OSCURO + COMERCIOS OVERPASS === */
-    let capaAzulOscuro = null, capaSatelite = null, capaCatastroWms = null;
-    const poiLayerGroups = { comercio: null, restauracion: null, transporte: null, educacion: null, salud: null };
-    let poisCargados = false;
-
-    const POI_CONFIG = {
-      comercio:     { color: "#f59e0b", emoji: "🛒", label: "Comercio / Supermercado" },
-      restauracion: { color: "#ec4899", emoji: "🍽️", label: "Restauración / Café" },
-      transporte:   { color: "#38bdf8", emoji: "🚌", label: "Transporte / Bus" },
-      educacion:    { color: "#a855f7", emoji: "🏫", label: "Educación" },
-      salud:        { color: "#10b981", emoji: "🏥", label: "Salud / Farmacia" }
-    };
-
-    function distanciaMetros(lat1, lon1, lat2, lon2) {
-      const R = 6371000;
-      const dLat = (lat2 - lat1) * Math.PI / 180;
-      const dLon = (lon2 - lon1) * Math.PI / 180;
-      const a = Math.sin(dLat / 2) ** 2 + Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) * Math.sin(dLon / 2) ** 2;
-      return Math.round(R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)));
+    /* === MAPA ESTILO ÀNGELS (GOOGLE MAPS HÍBRIDO + MODAL COMERCIOS / SATÉLITE CATASTRO WMS) === */
+    function actualizarIframesGoogleMaps(lang) {
+      const hl = encodeURIComponent(lang || "es");
+      const iframeMain = document.getElementById("mapa-google-iframe");
+      const iframeFs = document.getElementById("mapa-google-fs-iframe");
+      if (iframeMain) {
+        iframeMain.src = `https://maps.google.com/maps?q=${ACTIVO.lat},${ACTIVO.lng}&z=17&t=h&hl=${hl}&output=embed`;
+      }
+      if (iframeFs) {
+        iframeFs.src = `https://maps.google.com/maps?q=${ACTIVO.lat},${ACTIVO.lng}&z=17&t=m&hl=${hl}&output=embed`;
+      }
     }
 
-    function iniciarMapaActivo() {
-      if (mapaActivo) {
-        setTimeout(() => mapaActivo.invalidateSize(), 200);
+    function iniciarMapaCatastroFs() {
+      if (mapaCatastroFs) {
+        setTimeout(() => mapaCatastroFs.invalidateSize(), 150);
         return;
       }
-      mapaActivo = L.map("mapa-activo", { scrollWheelZoom: false }).setView([ACTIVO.lat, ACTIVO.lng], 16);
+      mapaCatastroFs = L.map("mapa-catastro-fs", { scrollWheelZoom: true }).setView([ACTIVO.lat, ACTIVO.lng], 18);
 
-      capaAzulOscuro = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+      L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", {
         maxZoom: 19,
-        attribution: "&copy; OpenStreetMap contributors"
-      }).addTo(mapaActivo);
+        attribution: "&copy; Esri"
+      }).addTo(mapaCatastroFs);
 
-      capaSatelite = L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", { maxZoom: 19 });
-      capaCatastroWms = L.tileLayer.wms("https://ovc.catastro.meh.es/Cartografia/WMS/ServidorWMS.aspx", {
-        layers: "Catastro", format: "image/png", transparent: true, version: "1.1.1", maxZoom: 20
-      });
-
-      L.circle([ACTIVO.lat, ACTIVO.lng], {
-        radius: 500, color: "#10b981", weight: 1.5, dashArray: "4 6", fillColor: "#10b981", fillOpacity: 0.06
-      }).addTo(mapaActivo);
+      L.tileLayer.wms("https://ovc.catastro.meh.es/Cartografia/WMS/ServidorWMS.aspx", {
+        layers: "Catastro",
+        format: "image/png",
+        transparent: true,
+        version: "1.1.1",
+        maxZoom: 20
+      }).addTo(mapaCatastroFs);
 
       const iconoSolar = L.divIcon({
         className: "",
@@ -822,159 +937,53 @@
                  <span style="position:absolute;inset:-6px;border-radius:50%;background:rgba(16,185,129,0.35);border:2px solid #d4af37;"></span>
                  <span style="width:12px;height:12px;border-radius:50%;background:#10b981;border:2px solid #ffffff;box-shadow:0 0 12px #10b981;"></span>
                </div>`,
-        iconSize: [22, 22], iconAnchor: [11, 11]
+        iconSize: [22, 22],
+        iconAnchor: [11, 11]
       });
 
-      L.marker([ACTIVO.lat, ACTIVO.lng], { icon: iconoSolar, zIndexOffset: 1000 }).addTo(mapaActivo)
-        .bindPopup("<strong>🏗️ Suelo Urbano · 4.828 m² Techo</strong><br>Av. dels Esports, 19 · La Ràpita<br>Solar 1.180 m² · PB+3 · Clave 1.2<br><span style='font-family:monospace;font-size:11px;'>40.622322, 0.590372 (13 m)</span>")
+      L.marker([ACTIVO.lat, ACTIVO.lng], { icon: iconoSolar, zIndexOffset: 1000 }).addTo(mapaCatastroFs)
+        .bindPopup("<strong>🏗️ Suelo Urbano · 4.828 m² Techo</strong><br>Av. dels Esports, 19 · La Ràpita<br>Solar 1.180 m² · PB+3 · Clave 1.2<br><span style='font-family:monospace;font-size:11px;'>RC: 6298401BE9969G0001YS</span>")
         .openPopup();
-
-      Object.keys(poiLayerGroups).forEach(cat => { poiLayerGroups[cat] = L.layerGroup().addTo(mapaActivo); });
-      document.getElementById("coords-badge").textContent = `${ACTIVO.lat.toFixed(6)}, ${ACTIVO.lng.toFixed(6)} · Radio 650 m`;
-      cargarComerciosYEntornoMapa();
     }
 
-    function cambiarCapaMapa(modo) {
-      if (!mapaActivo) return;
-      const mapEl = document.getElementById("mapa-activo");
-      const btnAzul = document.getElementById("btn-capa-azul");
-      const btnSat = document.getElementById("btn-capa-sat");
-      if (modo === "satelite") {
-        if (mapaActivo.hasLayer(capaAzulOscuro)) mapaActivo.removeLayer(capaAzulOscuro);
-        if (!mapaActivo.hasLayer(capaSatelite)) capaSatelite.addTo(mapaActivo);
-        if (!mapaActivo.hasLayer(capaCatastroWms)) capaCatastroWms.addTo(mapaActivo);
-        mapEl.classList.remove("modo-azul-oscuro");
-        mapaActivo.setZoom(18);
-        btnSat.className = "bg-sky-500/25 border border-sky-400 text-sky-200 font-bold px-2.5 py-1 rounded-lg cursor-pointer";
-        btnAzul.className = "bg-gray-800 border border-gray-700 text-gray-300 hover:text-white font-bold px-2.5 py-1 rounded-lg cursor-pointer";
+    function abrirModalMapa(modo) {
+      const modal = document.getElementById("modal-mapa-fs");
+      if (!modal) return;
+      modal.classList.remove("hidden");
+      modal.classList.add("flex");
+      document.body.style.overflow = "hidden";
+      cambiarTabMapaModal(modo || "google");
+    }
+
+    function cambiarTabMapaModal(modo) {
+      const iframeFs = document.getElementById("mapa-google-fs-iframe");
+      const catFs = document.getElementById("mapa-catastro-fs");
+      const btnG = document.getElementById("btn-modal-map-google");
+      const btnC = document.getElementById("btn-modal-map-cat");
+
+      const activeClass = "px-3 py-1.5 rounded-lg bg-emerald-500/20 border border-emerald-400 text-emerald-200 font-bold cursor-pointer transition";
+      const inactiveClass = "px-3 py-1.5 rounded-lg bg-gray-800 border border-gray-700 text-gray-300 hover:text-white font-bold cursor-pointer transition";
+
+      if (modo === "catastro") {
+        iframeFs.classList.add("hidden");
+        catFs.classList.remove("hidden");
+        btnC.className = activeClass;
+        btnG.className = inactiveClass;
+        iniciarMapaCatastroFs();
       } else {
-        if (mapaActivo.hasLayer(capaSatelite)) mapaActivo.removeLayer(capaSatelite);
-        if (mapaActivo.hasLayer(capaCatastroWms)) mapaActivo.removeLayer(capaCatastroWms);
-        if (!mapaActivo.hasLayer(capaAzulOscuro)) capaAzulOscuro.addTo(mapaActivo);
-        mapEl.classList.add("modo-azul-oscuro");
-        mapaActivo.setZoom(16);
-        btnAzul.className = "bg-sky-500/25 border border-sky-400 text-sky-200 font-bold px-2.5 py-1 rounded-lg cursor-pointer";
-        btnSat.className = "bg-gray-800 border border-gray-700 text-gray-300 hover:text-white font-bold px-2.5 py-1 rounded-lg cursor-pointer";
+        catFs.classList.add("hidden");
+        iframeFs.classList.remove("hidden");
+        btnG.className = activeClass;
+        btnC.className = inactiveClass;
       }
     }
 
-    function toggleMapaFullScreen() {
-      const el = document.getElementById("mapa-activo");
-      if (!document.fullscreenElement) {
-        el.requestFullscreen().then(() => setTimeout(() => mapaActivo && mapaActivo.invalidateSize(), 250)).catch(() => {});
-      } else {
-        document.exitFullscreen().then(() => setTimeout(() => mapaActivo && mapaActivo.invalidateSize(), 250)).catch(() => {});
-      }
-    }
-
-    document.addEventListener("fullscreenchange", () => {
-      if (mapaActivo) setTimeout(() => mapaActivo.invalidateSize(), 200);
-    });
-
-    function toggleCategoriaPOI(cat, btn) {
-      const grp = poiLayerGroups[cat];
-      if (!grp || !mapaActivo) return;
-      if (mapaActivo.hasLayer(grp)) {
-        mapaActivo.removeLayer(grp);
-        btn.classList.add("is-off");
-      } else {
-        grp.addTo(mapaActivo);
-        btn.classList.remove("is-off");
-      }
-    }
-
-    async function consultarOverpassConRespaldo(query) {
-      const endpoints = [
-        "https://overpass-api.de/api/interpreter",
-        "https://overpass.kumi.systems/api/interpreter",
-        "https://lz4.overpass-api.de/api/interpreter"
-      ];
-      for (const ep of endpoints) {
-        const ctrl = new AbortController();
-        const t = setTimeout(() => ctrl.abort(), 9000);
-        try {
-          const res = await fetch(`${ep}?data=${encodeURIComponent(query)}`, { signal: ctrl.signal });
-          clearTimeout(t);
-          if (res.ok) {
-            const json = await res.json();
-            if (json && Array.isArray(json.elements)) return json.elements;
-          }
-        } catch (_) { clearTimeout(t); }
-      }
-      return null;
-    }
-
-    async function cargarComerciosYEntornoMapa() {
-      if (poisCargados) return;
-      poisCargados = true;
-      const box = document.getElementById("entorno-pois-resumen");
-      const { lat, lng } = ACTIVO;
-
-      const query = `[out:json][timeout:10];(
-        node(around:650,${lat},${lng})["shop"];
-        way(around:650,${lat},${lng})["shop"];
-        node(around:650,${lat},${lng})["amenity"~"restaurant|cafe|bar|school|kindergarten|clinic|hospital|pharmacy|bus_station|bank|marketplace"];
-        way(around:650,${lat},${lng})["amenity"~"restaurant|cafe|bar|school|kindergarten|clinic|hospital|pharmacy|bus_station|bank|marketplace"];
-        node(around:650,${lat},${lng})["highway"="bus_stop"];
-      );out center tags;`;
-
-      const els = await consultarOverpassConRespaldo(query);
-      if (els && els.length > 0) {
-        const vistos = new Set();
-        const listas = { comercio: [], restauracion: [], transporte: [], educacion: [], salud: [] };
-
-        els.forEach(el => {
-          const pLat = el.lat ?? el.center?.lat;
-          const pLon = el.lon ?? el.center?.lon;
-          if (!pLat || !pLon) return;
-          const t = el.tags || {};
-          let cat = null;
-          if (t.shop || t.amenity === "marketplace" || t.amenity === "bank") cat = "comercio";
-          else if (["restaurant","cafe","bar"].includes(t.amenity)) cat = "restauracion";
-          else if (t.amenity === "bus_station" || t.highway === "bus_stop") cat = "transporte";
-          else if (["school","kindergarten"].includes(t.amenity)) cat = "educacion";
-          else if (["clinic","hospital","pharmacy"].includes(t.amenity)) cat = "salud";
-          if (!cat) return;
-
-          const nombre = t.name || t.shop || t.amenity || POI_CONFIG[cat].label;
-          const key = `${cat}-${nombre}-${Math.round(pLat*10000)}-${Math.round(pLon*10000)}`;
-          if (vistos.has(key)) return;
-          vistos.add(key);
-
-          listas[cat].push({ nombre, dist: distanciaMetros(lat, lng, pLat, pLon), lat: pLat, lon: pLon });
-        });
-
-        Object.keys(listas).forEach(cat => {
-          listas[cat].sort((a, b) => a.dist - b.dist);
-          const cntEl = document.getElementById("cnt-" + cat);
-          if (cntEl) cntEl.textContent = String(listas[cat].length);
-          const cfg = POI_CONFIG[cat];
-          listas[cat].slice(0, 40).forEach(p => {
-            L.circleMarker([p.lat, p.lon], {
-              radius: 5.5, color: "#ffffff", weight: 1, fillColor: cfg.color, fillOpacity: 0.94
-            })
-            .bindPopup(`<strong>${cfg.emoji} ${escaparHtml(p.nombre)}</strong><br><span style="font-size:11px;color:#475569;">${cfg.label} · a ${p.dist} m del solar</span>`)
-            .addTo(poiLayerGroups[cat]);
-          });
-        });
-
-        const total = Object.values(listas).reduce((acc, a) => acc + a.length, 0);
-        const top = (arr, fallback) => arr[0] ? `${escaparHtml(arr[0].nombre)} (${arr[0].dist} m)` : fallback;
-        box.innerHTML = `
-          <div class="font-bold text-emerald-300 mb-1">📡 Radar Comercial y Servicios (650 m): ${total} puntos detectados</div>
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-1 text-[11px]">
-            <div>🛒 <strong>Comercio más cercano:</strong> ${top(listas.comercio, "Zona comercial consolidada")}</div>
-            <div>🍽️ <strong>Restauración:</strong> ${top(listas.restauracion, "Varios en entorno")}</div>
-            <div>🚌 <strong>Transporte:</strong> ${top(listas.transporte, "Estación de autobuses enfrente")}</div>
-            <div>🏥 <strong>Salud / Farmacia:</strong> ${top(listas.salud, "Servicios en núcleo urbano")}</div>
-          </div>`;
-      } else {
-        ["comercio","restauracion","transporte","educacion","salud"].forEach(cat => {
-          const c = document.getElementById("cnt-" + cat);
-          if (c) c.textContent = "—";
-        });
-        box.innerHTML = "ℹ️ <strong>Entorno consolidado:</strong> Frente a la Estación de Autobuses de La Ràpita, rodeado de comercios, restauración, colegios y a pocos minutos del puerto y playas.";
-      }
+    function cerrarModalMapa() {
+      const modal = document.getElementById("modal-mapa-fs");
+      if (!modal) return;
+      modal.classList.add("hidden");
+      modal.classList.remove("flex");
+      document.body.style.overflow = "";
     }
 
     function comoLlegarActivo() {
@@ -1395,8 +1404,10 @@
         }
         if (ev.key === "Escape") cerrarVisorPdf();
       } else if (ev.key === "Escape") {
+        cerrarModalMapa();
         cerrarModalCompartir();
         cerrarModalSimpatizantes();
+        document.getElementById("modal-lightbox")?.classList.add("hidden");
       }
     });
 
@@ -1479,9 +1490,10 @@
       const urls = construirUrlsCatastro(ACTIVO.rc);
       document.getElementById("btn-catastro-ficha").href = urls.ficha;
       document.getElementById("btn-catastro-pdf").href = urls.pdf;
+      document.getElementById("coords-badge").textContent = `${ACTIVO.lat.toFixed(6)}, ${ACTIVO.lng.toFixed(6)}`;
       actualizarEnlacesWhatsAppInteresados();
+      actualizarIframesGoogleMaps(lang);
       renderizarListaDocumentos();
-      iniciarMapaActivo();
       recalcularSimulador();
     });
   </script>
