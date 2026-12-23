@@ -1,1 +1,404 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Level.immo | Regalo de Navidad · Valoración Inmobiliaria Gratuita</title>
+  <meta name="description" content="Esta Navidad, Level.immo te regala la valoración profesional de tu propiedad. Descubre su valor real y publícala en minutos. API 4173 · AICAT 14200.">
+  <meta property="og:title" content="🎄 Tienes un regalo de Navidad de Level.immo">
+  <meta property="og:description" content="Abre tu tarjeta regalo y consigue gratis el informe de valoración profesional de tu vivienda.">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: radial-gradient(circle at 50% 25%, #16243d 0%, #070b14 75%);
+      color: #f8fafc;
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
 
+    #bg-video {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      object-fit: cover;
+      z-index: 1;
+      transition: filter 0.6s ease, transform 0.6s ease;
+    }
+    .video-dimmed {
+      filter: blur(6px) brightness(0.45);
+      transform: scale(1.04);
+    }
+
+    /* Vibración de impacto */
+    @keyframes impactShake {
+      0%, 100% { transform: translate(0, 0) rotate(0deg); }
+      15% { transform: translate(-10px, -6px) rotate(-1deg); }
+      30% { transform: translate(10px, 8px) rotate(1deg); }
+      45% { transform: translate(-8px, 6px) rotate(-0.8deg); }
+      60% { transform: translate(8px, -4px) rotate(0.8deg); }
+      75% { transform: translate(-4px, 3px) rotate(0deg); }
+    }
+    .shake-now {
+      animation: impactShake 0.45s cubic-bezier(.36,.07,.19,.97) both;
+    }
+
+    /* Flash blanco de impacto */
+    #impact-flash {
+      position: fixed;
+      inset: 0;
+      background: #ffffff;
+      opacity: 0;
+      pointer-events: none;
+      z-index: 30;
+    }
+    @keyframes flashBang {
+      0% { opacity: 0.85; }
+      100% { opacity: 0; }
+    }
+    .flash-active {
+      animation: flashBang 0.4s ease-out forwards;
+    }
+
+    /* Capa de cristal roto */
+    #crack-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 20;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.12s ease-out;
+    }
+    #crack-overlay.visible {
+      opacity: 1;
+    }
+
+    /* Regalo central */
+    @keyframes giftPop {
+      0% { transform: scale(0.2) rotate(-15deg); opacity: 0; }
+      70% { transform: scale(1.12) rotate(4deg); opacity: 1; }
+      100% { transform: scale(1) rotate(0deg); opacity: 1; }
+    }
+    @keyframes giftPulse {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.06); }
+    }
+    .gift-enter {
+      animation: giftPop 0.55s cubic-bezier(0.16, 1, 0.3, 1) forwards, giftPulse 1.4s ease-in-out 0.6s infinite;
+    }
+
+    /* Tarjeta regalo */
+    @keyframes cardReveal {
+      0% { transform: scale(0.75) translateY(30px); opacity: 0; }
+      100% { transform: scale(1) translateY(0); opacity: 1; }
+    }
+    .card-reveal {
+      animation: cardReveal 0.65s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    /* Nieve ligera en canvas */
+    #snow-canvas {
+      position: fixed;
+      inset: 0;
+      z-index: 10;
+      pointer-events: none;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- VÍDEO DE FONDO (se asigna dinámicamente vertical u horizontal) -->
+  <video id="bg-video" autoplay muted playsinline preload="auto"></video>
+
+  <!-- AUDIO NAVIDEÑO LIBRE DE COPYRIGHT -->
+  <audio id="bg-audio" loop preload="auto">
+    <source src="christmas-song.mp3" type="audio/mpeg">
+  </audio>
+
+  <!-- NIEVE SUAVE -->
+  <canvas id="snow-canvas"></canvas>
+
+  <!-- FLASH DE IMPACTO -->
+  <div id="impact-flash"></div>
+
+  <!-- EFECTO PANTALLA ROTA (SVG NÍTIDO EN CUALQUIER RESOLUCIÓN) -->
+  <div id="crack-overlay">
+    <svg viewBox="0 0 1000 1000" preserveAspectRatio="none" class="w-full h-full">
+      <defs>
+        <radialGradient id="impactGlow" cx="50%" cy="50%" r="50%">
+          <stop offset="0%" stop-color="rgba(255,255,255,0.45)" />
+          <stop offset="35%" stop-color="rgba(255,255,255,0.08)" />
+          <stop offset="100%" stop-color="rgba(255,255,255,0)" />
+        </radialGradient>
+      </defs>
+      <circle cx="500" cy="500" r="220" fill="url(#impactGlow)" />
+      <!-- Grietas principales -->
+      <g stroke="rgba(255,255,255,0.85)" stroke-width="2.4" fill="none" stroke-linecap="round">
+        <path d="M500,500 L430,360 L340,210 L210,40" />
+        <path d="M500,500 L560,340 L670,180 L810,20" />
+        <path d="M500,500 L660,460 L840,390 L990,340" />
+        <path d="M500,500 L630,610 L790,740 L960,920" />
+        <path d="M500,500 L480,680 L440,840 L390,990" />
+        <path d="M500,500 L350,590 L180,710 L20,860" />
+        <path d="M500,500 L330,470 L160,420 L10,360" />
+        <path d="M500,500 L515,310 L505,120 L520,0" />
+      </g>
+      <!-- Anillos concéntricos de fractura -->
+      <g stroke="rgba(255,255,255,0.55)" stroke-width="1.4" fill="none">
+        <path d="M430,360 L515,310 L560,340 L660,460 L630,610 L480,680 L350,590 L330,470 Z" />
+        <path d="M340,210 L505,120 L670,180 L840,390 L790,740 L440,840 L180,710 L160,420 Z" />
+      </g>
+    </svg>
+  </div>
+
+  <!-- BARRA SUPERIOR FLOTANTE -->
+  <header class="fixed top-0 inset-x-0 z-40 px-4 sm:px-6 py-3.5 flex items-center justify-between pointer-events-none">
+    <a href="https://level.immo" class="pointer-events-auto inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-black/55 backdrop-blur border border-white/15 text-sm font-black tracking-tight text-white">
+      L<span class="w-2 h-2 rounded-full bg-emerald-400 inline-block"></span>Level.immo
+    </a>
+
+    <div class="pointer-events-auto flex items-center gap-2">
+      <button id="btn-audio" type="button" onclick="toggleAudio()" class="px-3 py-1.5 rounded-full bg-black/60 hover:bg-black/80 backdrop-blur border border-amber-400/45 text-amber-200 text-xs font-bold cursor-pointer transition">
+        🔇 Activar música
+      </button>
+      <button id="btn-skip" type="button" onclick="mostrarTarjetaRegalo()" class="px-3 py-1.5 rounded-full bg-white/10 hover:bg-white/20 backdrop-blur border border-white/15 text-gray-200 text-xs font-bold cursor-pointer transition">
+        Abrir regalo →
+      </button>
+    </div>
+  </header>
+
+  <!-- ESCENA 2: REGALO IMPACTADO EN PANTALLA (PAUSA BREVE + CLICK PARA ABRIR) -->
+  <section id="stage-gift" class="hidden fixed inset-0 z-30 flex flex-col items-center justify-center p-6 text-center">
+    <button type="button" onclick="mostrarTarjetaRegalo()" class="gift-enter group relative cursor-pointer focus:outline-none">
+      <div class="w-36 h-36 sm:w-44 sm:h-44 rounded-3xl bg-gradient-to-br from-red-600 via-red-700 to-red-900 border-2 border-amber-300 shadow-[0_20px_60px_rgba(239,68,68,0.55)] flex items-center justify-center relative overflow-hidden">
+        <!-- Lazo dorado -->
+        <div class="absolute inset-y-0 w-7 bg-gradient-to-b from-amber-200 via-amber-400 to-amber-500"></div>
+        <div class="absolute inset-x-0 h-7 bg-gradient-to-r from-amber-200 via-amber-400 to-amber-500"></div>
+        <span class="relative z-10 text-5xl sm:text-6xl drop-shadow-lg">🎁</span>
+      </div>
+    </button>
+    <p class="mt-6 px-4 py-2 rounded-full bg-black/75 border border-amber-400/50 text-amber-200 text-xs sm:text-sm font-extrabold tracking-wide shadow-xl animate-pulse">
+      ✨ ¡Toca el regalo para abrir tu sorpresa!
+    </p>
+  </section>
+
+  <!-- ESCENA 3: TARJETA REGALO VALORACIÓN GRATUITA -->
+  <section id="stage-card" class="hidden fixed inset-0 z-30 flex items-center justify-center p-4 sm:p-6">
+    <div class="card-reveal w-full max-w-md rounded-3xl bg-gradient-to-b from-[#111827]/95 to-[#070b14]/98 backdrop-blur-xl border-2 border-amber-400/60 shadow-[0_30px_90px_rgba(0,0,0,0.9)] p-6 sm:p-8 text-center space-y-5 relative overflow-hidden">
+      <div class="absolute -top-20 -right-20 w-44 h-44 rounded-full bg-amber-400/15 blur-2xl pointer-events-none"></div>
+      <div class="absolute -bottom-20 -left-20 w-44 h-44 rounded-full bg-emerald-400/15 blur-2xl pointer-events-none"></div>
+
+      <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-400/15 border border-amber-400/45 text-amber-300 text-[11px] font-black uppercase tracking-widest">
+        🎄 Tarjeta Regalo de Navidad
+      </div>
+
+      <div class="space-y-2">
+        <h1 class="text-2xl sm:text-3xl font-black text-white leading-tight">
+          Valoración Inmobiliaria <span class="text-emerald-400">100 % Gratuita</span>
+        </h1>
+        <p class="text-xs sm:text-sm text-gray-300 leading-relaxed">
+          Descubre el valor real de tu propiedad con datos oficiales de Catastro e informe profesional en tu correo. Si decides vender, podrás fijar tu precio y subir 4 fotos para publicarla en minutos.
+        </p>
+      </div>
+
+      <div class="bg-black/45 border border-gray-800 rounded-2xl p-3.5 text-left text-[11.5px] text-gray-300 space-y-1.5">
+        <div class="flex items-center gap-2"><span class="text-emerald-400 font-black">✓</span> <span>Informe profesional directo en tu email</span></div>
+        <div class="flex items-center gap-2"><span class="text-emerald-400 font-black">✓</span> <span>3 escenarios de precio de mercado</span></div>
+        <div class="flex items-center gap-2"><span class="text-emerald-400 font-black">✓</span> <span>Sin compromiso · API n.º 4.173 · AICAT 14200</span></div>
+      </div>
+
+      <a id="cta-valoraciones" href="https://app.level-i.com/valoraciones" class="block w-full py-3.5 px-5 rounded-2xl bg-gradient-to-r from-emerald-400 to-emerald-500 hover:from-emerald-300 hover:to-emerald-400 text-gray-950 font-black text-sm shadow-lg shadow-emerald-500/30 transition transform hover:-translate-y-0.5">
+        🎁 Canjear mi Valoración Gratuita →
+      </a>
+
+      <div class="flex items-center justify-between text-[11px] text-gray-400 pt-1">
+        <button type="button" onclick="reiniciarExperiencia()" class="hover:text-white underline cursor-pointer">↺ Ver vídeo otra vez</button>
+        <span>LEVEL PUNTO IMMO 24365 SLU</span>
+      </div>
+    </div>
+  </section>
+
+  <script>
+    const CONFIG = {
+      videoVertical: "christmas-vertical.mp4",
+      videoHorizontal: "christmas-horizontal.mp4",
+      urlValoraciones: "https://app.level-i.com/valoraciones",
+      // Tiempo en ms hasta el impacto si el vídeo no carga o dura más de 6s
+      fallbackImpactoMs: 5800,
+      // Pausa tras pantalla rota antes de abrir el regalo automáticamente (recomendado 2200ms)
+      pausaAntesAbrirMs: 2500
+    };
+
+    const videoEl = document.getElementById("bg-video");
+    const audioEl = document.getElementById("bg-audio");
+    const btnAudio = document.getElementById("btn-audio");
+    const crackEl = document.getElementById("crack-overlay");
+    const flashEl = document.getElementById("impact-flash");
+    const stageGift = document.getElementById("stage-gift");
+    const stageCard = document.getElementById("stage-card");
+    const btnSkip = document.getElementById("btn-skip");
+
+    let impactoDisparado = false;
+    let tarjetaAbierta = false;
+    let timerAutoAbrir = null;
+    let timerFallback = null;
+    let audioActivo = false;
+
+    function elegirFuenteVideo() {
+      const esVertical = window.innerHeight > window.innerWidth;
+      const src = esVertical ? CONFIG.videoVertical : CONFIG.videoHorizontal;
+      if (videoEl.getAttribute("data-src") !== src) {
+        videoEl.setAttribute("data-src", src);
+        videoEl.src = src;
+        videoEl.load();
+        videoEl.play().catch(() => {});
+      }
+    }
+
+    function actualizarEnlaceCTA() {
+      const params = new URLSearchParams(window.location.search);
+      params.set("origen", "christmas");
+      const cta = document.getElementById("cta-valoraciones");
+      if (cta) cta.href = `${CONFIG.urlValoraciones}?${params.toString()}`;
+    }
+
+    function activarAudioSilencioso() {
+      if (audioActivo) return;
+      audioEl.volume = 0.55;
+      audioEl.play().then(() => {
+        audioActivo = true;
+        btnAudio.textContent = "🔊 Música ON";
+      }).catch(() => {});
+    }
+
+    function toggleAudio() {
+      if (audioEl.paused) {
+        audioEl.volume = 0.55;
+        audioEl.play().then(() => {
+          audioActivo = true;
+          btnAudio.textContent = "🔊 Música ON";
+        }).catch(() => {});
+      } else {
+        audioEl.pause();
+        audioActivo = false;
+        btnAudio.textContent = "🔇 Música OFF";
+      }
+    }
+
+    function dispararImpacto() {
+      if (impactoDisparado || tarjetaAbierta) return;
+      impactoDisparado = true;
+      clearTimeout(timerFallback);
+
+      videoEl.pause();
+      document.body.classList.add("shake-now");
+      flashEl.classList.add("flash-active");
+      crackEl.classList.add("visible");
+
+      setTimeout(() => {
+        stageGift.classList.remove("hidden");
+      }, 180);
+
+      timerAutoAbrir = setTimeout(() => {
+        if (!tarjetaAbierta) mostrarTarjetaRegalo();
+      }, CONFIG.pausaAntesAbrirMs);
+    }
+
+    function mostrarTarjetaRegalo() {
+      activarAudioSilencioso();
+      if (tarjetaAbierta) return;
+      tarjetaAbierta = true;
+      clearTimeout(timerAutoAbrir);
+      clearTimeout(timerFallback);
+
+      videoEl.pause();
+      videoEl.classList.add("video-dimmed");
+      stageGift.classList.add("hidden");
+      crackEl.classList.remove("visible");
+      btnSkip.classList.add("hidden");
+      stageCard.classList.remove("hidden");
+    }
+
+    function reiniciarExperiencia() {
+      tarjetaAbierta = false;
+      impactoDisparado = false;
+      clearTimeout(timerAutoAbrir);
+      clearTimeout(timerFallback);
+
+      document.body.classList.remove("shake-now");
+      flashEl.classList.remove("flash-active");
+      crackEl.classList.remove("visible");
+      videoEl.classList.remove("video-dimmed");
+      stageCard.classList.add("hidden");
+      stageGift.classList.add("hidden");
+      btnSkip.classList.remove("hidden");
+
+      videoEl.currentTime = 0;
+      videoEl.play().catch(() => {});
+      timerFallback = setTimeout(dispararImpacto, CONFIG.fallbackImpactoMs);
+    }
+
+    // Al terminar el vídeo, lanza el impacto de pantalla rota
+    videoEl.addEventListener("ended", dispararImpacto);
+    videoEl.addEventListener("error", () => {
+      timerFallback = setTimeout(dispararImpacto, 1800);
+    });
+
+    // Desbloquea la canción en el primer toque del usuario en cualquier parte
+    window.addEventListener("pointerdown", activarAudioSilencioso, { once: true });
+    window.addEventListener("resize", () => {
+      if (!impactoDisparado && !tarjetaAbierta) elegirFuenteVideo();
+    });
+
+    // Nieve ligera en canvas
+    (function initSnow() {
+      const c = document.getElementById("snow-canvas");
+      const ctx = c.getContext("2d");
+      let w, h, flakes = [];
+      function resize() {
+        w = c.width = window.innerWidth;
+        h = c.height = window.innerHeight;
+        flakes = Array.from({ length: 48 }, () => ({
+          x: Math.random() * w,
+          y: Math.random() * h,
+          r: Math.random() * 2.4 + 0.8,
+          s: Math.random() * 0.9 + 0.35
+        }));
+      }
+      function draw() {
+        ctx.clearRect(0, 0, w, h);
+        ctx.fillStyle = "rgba(255,255,255,0.65)";
+        ctx.beginPath();
+        for (const f of flakes) {
+          ctx.moveTo(f.x, f.y);
+          ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+          f.y += f.s;
+          f.x += Math.sin(f.y * 0.01) * 0.35;
+          if (f.y > h) { f.y = -5; f.x = Math.random() * w; }
+        }
+        ctx.fill();
+        requestAnimationFrame(draw);
+      }
+      resize();
+      window.addEventListener("resize", resize);
+      draw();
+    })();
+
+    // Arranque
+    window.addEventListener("DOMContentLoaded", () => {
+      actualizarEnlaceCTA();
+      elegirFuenteVideo();
+      timerFallback = setTimeout(dispararImpacto, CONFIG.fallbackImpactoMs);
+    });
+  </script>
+</body>
+</html>
