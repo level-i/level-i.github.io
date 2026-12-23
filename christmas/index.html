@@ -95,7 +95,294 @@
   </style>
 </head>
 <body>
+<!-- ==================== GATE IDIOMA + PING-PONG FUTURISTA ==================== -->
+<style>
+  #level-gate-pong {
+    position: fixed;
+    inset: 0;
+    z-index: 60;
+    background: radial-gradient(circle at 50% 20%, #0f1c33 0%, #050811 72%, #000 100%);
+    color: #f8fafc;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    overflow: hidden;
+  }
+  .ticker-track {
+    display: flex;
+    gap: 10px;
+    width: max-content;
+    animation: tickerX 28s linear infinite;
+  }
+  #level-lang-bar:hover .ticker-track { animation-play-state: paused; }
+  @keyframes tickerX {
+    0% { transform: translateX(0); }
+    100% { transform: translateX(-50%); }
+  }
+  .lang-chip {
+    flex: 0 0 auto;
+    padding: 8px 14px;
+    border-radius: 999px;
+    border: 1px solid rgba(251, 191, 36, 0.35);
+    background: rgba(15, 23, 42, 0.85);
+    color: #f8fafc;
+    font-size: 12px;
+    font-weight: 800;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+  }
+  .lang-chip:hover, .lang-chip.active {
+    border-color: #34d399;
+    box-shadow: 0 0 16px rgba(52, 211, 153, 0.35);
+    transform: translateY(-1px);
+  }
+  #pong-canvas {
+    width: 100%;
+    height: 100%;
+    display: block;
+    touch-action: none;
+  }
+</style>
 
+<div id="level-gate-pong" role="dialog" aria-label="Idioma y juego previo">
+  <!-- Barra superior: bolsa horizontal en PC / tira compacta en móvil -->
+  <div id="level-lang-bar" class="w-full border-b border-amber-400/30 bg-black/75 backdrop-blur py-3 px-3 overflow-hidden">
+    <div class="flex items-center justify-between gap-3 mb-2 px-1">
+      <span class="text-[11px] font-black uppercase tracking-[0.18em] text-amber-300">
+        🌐 Elige idioma · Todo en tu idioma
+      </span>
+      <button id="pong-skip-btn" type="button"
+        class="px-3 py-1 rounded-full bg-emerald-400 text-slate-950 text-xs font-black cursor-pointer hover:bg-emerald-300 transition">
+        Entrar al regalo →
+      </button>
+    </div>
+    <div id="ticker-track" class="ticker-track"></div>
+  </div>
+
+  <!-- Centro: Columna vertical rápida en móvil + Canvas Ping-Pong -->
+  <div class="relative flex-1 min-h-0 flex flex-col lg:flex-row items-stretch">
+    <aside id="mobile-lang-col" class="lg:hidden flex flex-row lg:flex-col gap-1.5 overflow-x-auto px-3 py-2 border-b border-white/10 bg-black/40 shrink-0"></aside>
+
+    <div class="relative flex-1 min-h-0">
+      <div class="pointer-events-none absolute top-3 left-1/2 -translate-x-1/2 z-10 flex items-center gap-4 px-4 py-1.5 rounded-full bg-black/65 border border-cyan-400/30 text-xs font-black tracking-widest">
+        <span class="text-emerald-300">PTS <span id="pong-score">0</span></span>
+        <span class="text-slate-500">|</span>
+        <span class="text-amber-300">MAX <span id="pong-best">0</span></span>
+      </div>
+      <canvas id="pong-canvas"></canvas>
+    </div>
+  </div>
+
+  <!-- Pie discreto -->
+  <div class="px-4 py-2.5 bg-black/80 border-t border-white/10 flex items-center justify-between text-[11px] text-slate-400">
+    <span>Arrastra o mueve el ratón para jugar · Pausa al pasar por la barra de idiomas</span>
+    <button id="pong-pause-btn" type="button" class="text-amber-300 hover:text-amber-200 underline cursor-pointer">
+      Pausar juego
+    </button>
+  </div>
+</div>
+
+<script>
+(() => {
+  const IDIOMAS = [
+    ["es","🇪🇸 Español"],["ca","🟨 Català"],["en","🇬🇧 English"],["fr","🇫🇷 Français"],
+    ["pt","🇵🇹 Português"],["it","🇮🇹 Italiano"],["de","🇩🇪 Deutsch"],["zh-CN","🇨🇳 中文"],
+    ["nl","🇳🇱 Nederlands"],["da","🇩🇰 Dansk"],["eu","🟢 Euskara"],["gn","🇵🇾 Guaraní"],
+    ["ru","🇷🇺 Русский"],["ar","🇦🇪 العربية"],["hi","🇮🇳 हिन्दी"],["ja","🇯🇵 日本語"],
+    ["el","🇬🇷 Ελληνικά"],["iw","🇮🇱 עברית"],["la","🏛️ Latina"]
+  ];
+
+  const gate = document.getElementById("level-gate-pong");
+  const track = document.getElementById("ticker-track");
+  const mobileCol = document.getElementById("mobile-lang-col");
+  const canvas = document.getElementById("pong-canvas");
+  const ctx = canvas.getContext("2d");
+  const scoreEl = document.getElementById("pong-score");
+  const bestEl = document.getElementById("pong-best");
+
+  let selectedLang = (typeof langActual === "string" && langActual) || "es";
+  let best = Number(localStorage.getItem("level_pong_best") || 0);
+  bestEl.textContent = best;
+
+  function seleccionarIdioma(lang) {
+    selectedLang = lang;
+    try {
+      localStorage.setItem("level_lang", lang);
+      sessionStorage.setItem("level_lang", lang);
+      document.cookie = `googtrans=${lang === "es" ? "/es/es" : `/es/${lang}`}; path=/`;
+    } catch (_) {}
+
+    if (typeof cambiarIdiomaLevel === "function") {
+      // Si prefieres no recargar toda la página al instante, actualiza picker y URL sin perder el gate
+      const picker = document.getElementById("level-lang-picker");
+      if (picker) picker.value = lang;
+    }
+    cerrarGateYArrancar();
+  }
+
+  function renderIdiomas() {
+    const items = [...IDIOMAS, ...IDIOMAS]; // duplicado para bucle continuo en PC
+    track.innerHTML = items.map(([code, label]) =>
+      `<button type="button" class="lang-chip ${code === selectedLang ? "active" : ""}" data-lang="${code}">${label}</button>`
+    ).join("");
+
+    mobileCol.innerHTML = IDIOMAS.map(([code, label]) =>
+      `<button type="button" class="lang-chip ${code === selectedLang ? "active" : ""}" data-lang="${code}">${label}</button>`
+    ).join("");
+
+    gate.querySelectorAll(".lang-chip").forEach(btn => {
+      btn.addEventListener("click", () => seleccionarIdioma(btn.dataset.lang));
+    });
+  }
+
+  // --- Ping-Pong 1 jugador ---
+  let w = 0, h = 0, rafId = null, paused = false, closed = false;
+  const paddle = { w: 110, h: 12, x: 0, y: 0 };
+  const ball = { x: 0, y: 0, r: 8, vx: 4.2, vy: -4.2, trail: [] };
+  let score = 0;
+
+  function resizePong() {
+    const rect = canvas.parentElement.getBoundingClientRect();
+    w = canvas.width = Math.max(300, rect.width);
+    h = canvas.height = Math.max(240, rect.height);
+    paddle.w = Math.min(130, Math.max(82, w * 0.22));
+    paddle.y = h - 34;
+    if (!paddle.x) paddle.x = (w - paddle.w) / 2;
+    if (!ball.x) resetBall();
+  }
+
+  function resetBall() {
+    ball.x = w / 2;
+    ball.y = h * 0.42;
+    const speed = Math.min(7.5, Math.max(4.2, h * 0.009));
+    const angle = (Math.random() * 0.7 - 0.35);
+    ball.vx = Math.sin(angle) * speed * (Math.random() < 0.5 ? -1 : 1);
+    ball.vy = -Math.cos(angle) * speed;
+    ball.trail = [];
+  }
+
+  function movePaddle(clientX) {
+    const rect = canvas.getBoundingClientRect();
+    paddle.x = Math.max(0, Math.min(w - paddle.w, clientX - rect.left - paddle.w / 2));
+  }
+
+  canvas.addEventListener("pointermove", e => movePaddle(e.clientX));
+  canvas.addEventListener("pointerdown", e => movePaddle(e.clientX));
+
+  function stepPong() {
+    if (closed) return;
+    if (!paused) {
+      ball.trail.push({ x: ball.x, y: ball.y });
+      if (ball.trail.length > 12) ball.trail.shift();
+
+      ball.x += ball.vx;
+      ball.y += ball.vy;
+
+      if (ball.x - ball.r < 0) { ball.x = ball.r; ball.vx *= -1; }
+      if (ball.x + ball.r > w) { ball.x = w - ball.r; ball.vx *= -1; }
+      if (ball.y - ball.r < 18) { ball.y = 18 + ball.r; ball.vy *= -1; }
+
+      if (
+        ball.vy > 0 &&
+        ball.y + ball.r >= paddle.y &&
+        ball.y - ball.r <= paddle.y + paddle.h &&
+        ball.x >= paddle.x - ball.r &&
+        ball.x <= paddle.x + paddle.w + ball.r
+      ) {
+        const hitPos = ((ball.x - (paddle.x + paddle.w / 2)) / (paddle.w / 2));
+        const speed = Math.min(10.5, Math.hypot(ball.vx, ball.vy) * 1.04);
+        ball.vx = hitPos * speed * 0.85;
+        ball.vy = -Math.sqrt(Math.max(4, speed * speed - ball.vx * ball.vx));
+        score += 1;
+        scoreEl.textContent = score;
+        if (score > best) {
+          best = score;
+          bestEl.textContent = best;
+          localStorage.setItem("level_pong_best", String(best));
+        }
+      }
+
+      if (ball.y - ball.r > h) {
+        score = 0;
+        scoreEl.textContent = 0;
+        resetBall();
+      }
+    }
+
+    // Dibujo futurista
+    ctx.fillStyle = "rgba(5, 8, 17, 0.34)";
+    ctx.fillRect(0, 0, w, h);
+
+    // Línea central punteada
+    ctx.strokeStyle = "rgba(56, 189, 248, 0.16)";
+    ctx.setLineDash([6, 10]);
+    ctx.beginPath();
+    ctx.moveTo(20, h * 0.5);
+    ctx.lineTo(w - 20, h * 0.5);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Estela
+    ball.trail.forEach((p, idx) => {
+      const alpha = (idx + 1) / ball.trail.length * 0.35;
+      ctx.fillStyle = `rgba(251, 191, 36, ${alpha})`;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, ball.r * (idx / ball.trail.length), 0, Math.PI * 2);
+      ctx.fill();
+    });
+
+    // Bola
+    ctx.shadowColor = "#fbbf24";
+    ctx.shadowBlur = 16;
+    ctx.fillStyle = "#fef08a";
+    ctx.beginPath();
+    ctx.arc(ball.x, ball.y, ball.r, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Pala
+    ctx.shadowColor = "#34d399";
+    ctx.shadowBlur = 18;
+    const grad = ctx.createLinearGradient(paddle.x, 0, paddle.x + paddle.w, 0);
+    grad.addColorStop(0, "#10b981");
+    grad.addColorStop(0.5, "#fef08a");
+    grad.addColorStop(1, "#38bdf8");
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.roundRect(paddle.x, paddle.y, paddle.w, paddle.h, 8);
+    ctx.fill();
+    ctx.shadowBlur = 0;
+
+    rafId = requestAnimationFrame(stepPong);
+  }
+
+  function cerrarGateYArrancar() {
+    closed = true;
+    cancelAnimationFrame(rafId);
+    gate.style.transition = "opacity 0.45s ease";
+    gate.style.opacity = "0";
+    setTimeout(() => gate.remove(), 460);
+
+    try {
+      const audio = document.getElementById("bg-audio");
+      const video = document.getElementById("bg-video");
+      if (audio) { audio.volume = 0.55; audio.play().catch(() => {}); }
+      if (video) { video.play().catch(() => {}); }
+    } catch (_) {}
+  }
+
+  document.getElementById("pong-skip-btn").addEventListener("click", () => seleccionarIdioma(selectedLang));
+  document.getElementById("pong-pause-btn").addEventListener("click", e => {
+    paused = !paused;
+    e.target.textContent = paused ? "Reanudar juego" : "Pausar juego";
+  });
+
+  renderIdiomas();
+  resizePong();
+  window.addEventListener("resize", resizePong);
+  stepPong();
+})();
+</script>
   <div id="google_translate_element" style="display:none;"></div>
 
   <video id="bg-video" autoplay muted playsinline preload="auto"></video>
