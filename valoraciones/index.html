@@ -146,13 +146,27 @@
                 🎵 Música: OFF
             </button>
             <select id="level-lang-picker" onchange="cambiarIdiomaLevel(this.value)" class="bg-black/40 border border-gray-700 text-gray-200 px-2.5 py-1.5 rounded-lg font-bold cursor-pointer" translate="no">
-                <option value="es">🇪🇸 ES</option>
-                <option value="ca">🇪🇸 CA</option>
-                <option value="en">🇬🇧 EN</option>
-                <option value="fr">🇫🇷 FR</option>
-                <option value="de">🇩🇪 DE</option>
-                <option value="it">🇮🇹 IT</option>
-                <option value="pt">🇵🇹 PT</option>
+                <option value="es">🇪🇸 ES · Castellano</option>
+                <option value="ca">🟨 CA · Català</option>
+                <option value="eu">🟢 EU · Euskara</option>
+                <option value="gl">🟦 GL · Galego</option>
+                <option value="pt">🇵🇹 PT · Português</option>
+                <option value="fr">🇫🇷 FR · Français</option>
+                <option value="it">🇮🇹 IT · Italiano</option>
+                <option value="de">🇩🇪 DE · Deutsch</option>
+                <option value="en">🇬🇧 EN · English</option>
+                <option value="nl">🇳🇱 NL · Nederlands</option>
+                <option value="da">🇩🇰 DA · Dansk</option>
+                <option value="cs">🇨🇿 CS · Čeština</option>
+                <option value="ro">🇷🇴 RO · Română</option>
+                <option value="pl">🇵🇱 PL · Polski</option>
+                <option value="uk">🇺🇦 UK · Українська</option>
+                <option value="ru">🇷🇺 RU · Русский</option>
+                <option value="ar">🇦🇪 AR · العربية</option>
+                <option value="zh-CN">🇨🇳 ZH · 中文</option>
+                <option value="ja">🇯🇵 JA · 日本語</option>
+                <option value="gn">🇵🇾 GN · Guaraní</option>
+                <option value="la">🏛️ LA · Latina</option>
             </select>
             <div id="fecha-hora-top" class="font-mono text-emerald-400 bg-black/40 border border-gray-700 px-3 py-1.5 rounded-lg">
                 --/--/---- · --:--:--
@@ -1710,20 +1724,53 @@
             a.addEventListener("ended", rest);
         });
 
-        /* === MEMORIA DE IDIOMA === */
+        /* === MEMORIA DE IDIOMA (21 IDIOMAS) === */
+        const IDIOMAS_VALORACIONES = [
+            "es","ca","eu","gl","pt","fr","it","de","en","nl",
+            "da","cs","ro","pl","uk","ru","ar","zh-CN","ja","gn","la"
+        ];
+
+        function normalizarIdiomaLevel(raw) {
+            const s = String(raw || "es").trim();
+            const low = s.toLowerCase();
+            if (low === "zh" || low === "zh-cn" || low === "cn") return "zh-CN";
+            if (IDIOMAS_VALORACIONES.includes(s)) return s;
+            if (IDIOMAS_VALORACIONES.includes(low)) return low;
+            return "es";
+        }
+
+        function setCookieIdiomaLevel(lang) {
+            const val = lang === "es" ? "/es/es" : `/es/${lang}`;
+            document.cookie = `googtrans=${val}; path=/`;
+            const host = location.hostname;
+            if (host && host.includes(".")) {
+                document.cookie = `googtrans=${val}; path=/; domain=.${host}`;
+            }
+        }
+
         function googleTranslateElementInit() {
-            new google.translate.TranslateElement({ pageLanguage: "es", includedLanguages: "es,ca,en,fr,de,it,pt", autoDisplay: false }, "google_translate_element");
+            new google.translate.TranslateElement({
+                pageLanguage: "es",
+                includedLanguages: IDIOMAS_VALORACIONES.join(","),
+                autoDisplay: false
+            }, "google_translate_element");
         }
         (function() {
             const s = document.createElement("script");
             s.src = "//translate.google.com/translate_a/element.js?cb=googleTranslateElementInit";
             document.body.appendChild(s);
         })();
+
         function cambiarIdiomaLevel(lang) {
-            sessionStorage.setItem("level_lang", lang);
-            const val = lang === "es" ? "/es/es" : `/es/${lang}`;
-            document.cookie = `googtrans=${val}; path=/`;
-            location.reload();
+            const norm = normalizarIdiomaLevel(lang);
+            try {
+                sessionStorage.setItem("level_lang", norm);
+                localStorage.setItem("level_lang", norm);
+            } catch (_) {}
+            setCookieIdiomaLevel(norm);
+            const url = new URL(location.href);
+            url.searchParams.set("lang", norm);
+            location.href = url.toString();
         }
 
         /* === RELOJ === */
@@ -3199,12 +3246,24 @@
         /* === ARRANQUE INICIAL, REF COLABORADOR Y VISOR PRIVADO A4 (?ver_informe=1) === */
         window.addEventListener("DOMContentLoaded", () => {
             const params = new URLSearchParams(location.search);
-            const lang = params.get("lang") || sessionStorage.getItem("level_lang") || "es";
-            sessionStorage.setItem("level_lang", lang);
-            document.getElementById("level-lang-picker").value = lang;
-            if (lang !== "es" && !document.cookie.includes(`googtrans=/es/${lang}`)) {
-                document.cookie = `googtrans=/es/${lang}; path=/`;
+            const langRaw = params.get("lang") || sessionStorage.getItem("level_lang") || localStorage.getItem("level_lang") || "es";
+            const lang = normalizarIdiomaLevel(langRaw);
+            try {
+                sessionStorage.setItem("level_lang", lang);
+                localStorage.setItem("level_lang", lang);
+            } catch (_) {}
+
+            document.documentElement.lang = lang;
+            document.documentElement.dir = lang === "ar" ? "rtl" : "ltr";
+            const picker = document.getElementById("level-lang-picker");
+            if (picker) picker.value = lang;
+
+            const expectedCookie = lang === "es" ? "googtrans=/es/es" : `googtrans=/es/${lang}`;
+            const hasOtherLangCookie = document.cookie.includes("googtrans=/es/") && !document.cookie.includes(expectedCookie);
+            if ((lang !== "es" && !document.cookie.includes(expectedCookie)) || (lang === "es" && hasOtherLangCookie)) {
+                setCookieIdiomaLevel(lang);
                 location.reload();
+                return;
             }
 
             // Capturar código de colaborador (?ref=UserCode_XXXX) para trazabilidad
