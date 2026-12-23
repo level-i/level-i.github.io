@@ -358,9 +358,16 @@
 
     function setCookieIdioma(lang) {
       const val = lang === "es" ? "/es/es" : `/es/${lang}`;
-      document.cookie = `googtrans=${val}; path=/`;
-      if (location.hostname && location.hostname.includes(".")) {
-        document.cookie = `googtrans=${val}; path=/; domain=.${location.hostname}`;
+      const exp = "expires=Fri, 31 Dec 2027 23:59:59 GMT";
+      document.cookie = `googtrans=${val}; path=/; ${exp}`;
+      const host = location.hostname;
+      if (host && host.includes(".")) {
+        document.cookie = `googtrans=${val}; path=/; domain=.${host}; ${exp}`;
+        const parts = host.split(".");
+        if (parts.length >= 2) {
+          const rootDomain = parts.slice(-2).join(".");
+          document.cookie = `googtrans=${val}; path=/; domain=.${rootDomain}; ${exp}`;
+        }
       }
     }
 
@@ -723,19 +730,48 @@
       return card;
     }
 
-    async function cargarInmueblesReales() {
+    const STORAGE_CACHE_RADAR = "level_cache_radar_v1";
+
+    function pintarFeedInmuebles(listaServidor) {
       const cont = document.getElementById("feed-container");
-      cont.innerHTML = `<div class="text-center py-10 text-emerald-400 text-sm font-bold">📡 Conectando con el radar de Level.immo...</div>`;
-      let servidor = [];
+      window.inmueblesGlobal = [...obtenerProvisionalesLocales(), ...listaServidor];
+      cont.innerHTML = "";
+      window.inmueblesGlobal.forEach(p => cont.appendChild(crearElementoTarjeta(p)));
+      if (idInmuebleUrl) setTimeout(() => abrirFichaInmueble(idInmuebleUrl), 250);
+    }
+
+    async function cargarInmueblesReales() {
+      // 1. Pintado INSTANTÁNEO (0 ms): usa última caché válida o la cartera base
+      let inicial = INMUEBLES_REALES_BASE;
       try {
-        const res = await fetch(WEBHOOK_SURTIDOR, { cache: "no-store" });
-        if (res.ok) {
-          let txt = (await res.text()).trim().replace(/^\uFEFF/, "").replace(/[\n\r\t\b\f\v]/g, " ");
-          const data = JSON.parse(txt);
-          const items = data.data ? data.data.items : (data.items || (Array.isArray(data) ? data : []));
-          servidor = items.filter(p => Boolean((p.fields || p).ID_Inmueble || (p.fields || p).referencia));
-        }
+        const cached = JSON.parse(localStorage.getItem(STORAGE_CACHE_RADAR) || "[]");
+        if (Array.isArray(cached) && cached.length > 0) inicial = cached;
       } catch (_) {}
+      pintarFeedInmuebles(inicial);
+
+      // 2. Actualización en segundo plano con timeout estricto de 6 segundos
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 6000);
+
+      try {
+        const res = await fetch(WEBHOOK_SURTIDOR, { cache: "no-store", signal: controller.signal });
+        clearTimeout(timer);
+        if (!res.ok) return;
+
+        let txt = (await res.text()).trim().replace(/^\uFEFF/, "").replace(/[\n\r\t\b\f\v]/g, " ");
+        const data = JSON.parse(txt);
+        const items = data.data ? data.data.items : (data.items || (Array.isArray(data) ? data : []));
+        const servidor = items.filter(p => Boolean((p.fields || p).ID_Inmueble || (p.fields || p).referencia));
+
+        if (servidor.length > 0) {
+          try { localStorage.setItem(STORAGE_CACHE_RADAR, JSON.stringify(servidor)); } catch (_) {}
+          pintarFeedInmuebles(servidor);
+        }
+      } catch (_) {
+        clearTimeout(timer);
+        // Si Make tarda > 6s o está pausado, el usuario ya ve la cartera sin esperas
+      }
+    }
       if (!servidor.length) servidor = INMUEBLES_REALES_BASE;
 
       window.inmueblesGlobal = [...obtenerProvisionalesLocales(), ...servidor];
