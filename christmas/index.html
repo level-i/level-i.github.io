@@ -62,12 +62,8 @@
       object-fit: cover;
       object-position: center;
       pointer-events: none;
-      transition: opacity 0.45s ease, transform 0.45s ease;
     }
     #video-arbol { z-index: 1; opacity: 1; }
-    #video-trineo { z-index: 2; opacity: 0; }
-    .stage-video.is-hidden { opacity: 0; }
-    .stage-video.is-visible { opacity: 1; }
 
     .stage-scrim {
       position: absolute;
@@ -76,39 +72,11 @@
       pointer-events: none;
       background: linear-gradient(
         180deg,
-        rgba(4, 7, 17, 0.82) 0%,
-        rgba(4, 7, 17, 0.14) 34%,
-        rgba(4, 7, 17, 0.30) 64%,
-        rgba(4, 7, 17, 0.94) 100%
+        rgba(4, 7, 17, 0.62) 0%,
+        rgba(4, 7, 17, 0.04) 36%,
+        rgba(4, 7, 17, 0.12) 66%,
+        rgba(4, 7, 17, 0.56) 100%
       );
-    }
-
-    /* ANIMACIÓN DE ROTURA DE PANTALLA */
-    .shatter-layer {
-      position: absolute;
-      inset: 0;
-      z-index: 6;
-      pointer-events: none;
-      opacity: 0;
-    }
-    .shatter-layer.active {
-      opacity: 1;
-      animation: shatterFlash 0.85s ease-out forwards;
-    }
-    .phone-stage.shake {
-      animation: screenShake 0.42s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
-    }
-    @keyframes screenShake {
-      0%, 100% { transform: translate3d(0, 0, 0); }
-      20% { transform: translate3d(-7px, 4px, 0); }
-      40% { transform: translate3d(7px, -5px, 0); }
-      60% { transform: translate3d(-5px, -3px, 0); }
-      80% { transform: translate3d(4px, 3px, 0); }
-    }
-    @keyframes shatterFlash {
-      0% { opacity: 1; background: rgba(255, 255, 255, 0.72); }
-      35% { opacity: 0.95; background: rgba(255, 255, 255, 0.08); }
-      100% { opacity: 0; background: transparent; }
     }
 
     /* LOGO LEVEL.IMMO CON LÁSER EN LA "i" */
@@ -136,16 +104,48 @@
     .greetings-track > * { flex-shrink: 0; }
     .greet-chip {
       display: inline-flex; align-items: center; gap: 5px; padding: 5px 11px;
-      border-radius: 999px; background: rgba(7, 11, 20, 0.8); backdrop-filter: blur(8px);
+      border-radius: 999px; background: rgba(7, 11, 20, 0.36); backdrop-filter: blur(8px);
       border: 1px solid rgba(251, 191, 36, 0.42); color: #fef3c7; font-size: 11px;
       font-weight: 700; cursor: pointer; transition: all 0.15s;
     }
-    .greet-chip.active { background: #10b981; border-color: #6ee7b7; color: #052e16; font-weight: 900; }
+    .greet-chip.active { background: rgba(16, 185, 129, 0.88); border-color: #6ee7b7; color: #052e16; font-weight: 900; }
 
+    /* BOTONERA MUY ACRISTALADA PARA VER EL ÁRBOL */
     .glass-panel {
-      background: rgba(7, 11, 20, 0.82);
-      backdrop-filter: blur(14px);
-      border: 1px solid rgba(251, 191, 36, 0.35);
+      background: rgba(7, 11, 20, 0.24);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1px solid rgba(251, 191, 36, 0.36);
+    }
+
+    /* DESTELLO LÁSER OCASIONAL EN EL CTA PRINCIPAL */
+    .cta-laser {
+      position: relative;
+      overflow: hidden;
+    }
+    .cta-laser::after {
+      content: "";
+      position: absolute;
+      top: -20%;
+      left: -35%;
+      width: 28%;
+      height: 140%;
+      background: linear-gradient(
+        90deg,
+        transparent 0%,
+        rgba(255, 255, 255, 0.18) 35%,
+        #ffffff 50%,
+        rgba(254, 240, 138, 0.35) 68%,
+        transparent 100%
+      );
+      transform: skewX(-24deg) translateX(-180%);
+      pointer-events: none;
+      animation: ctaLaserSweep 7.5s ease-in-out infinite;
+    }
+    @keyframes ctaLaserSweep {
+      0%, 82%, 100% { transform: skewX(-24deg) translateX(-180%); opacity: 0; }
+      85% { opacity: 1; }
+      94% { transform: skewX(-24deg) translateX(520%); opacity: 0; }
     }
 
     @keyframes saluteIn {
@@ -162,29 +162,9 @@
 
   <div id="phone-stage" class="phone-stage">
     <!-- 1. VÍDEO VERTICAL DEL ÁRBOL -->
-    <video id="video-arbol" class="stage-video is-visible" autoplay muted playsinline webkit-playsinline preload="auto">
+    <video id="video-arbol" class="stage-video" autoplay loop muted playsinline webkit-playsinline preload="auto">
       <source src="./video_1.mp4" type="video/mp4">
     </video>
-
-    <!-- 2. VÍDEO FINAL (4s RENOS + TRINEO) · video_2.mp4 en /christmas/ -->
-    <video id="video-trineo" class="stage-video is-hidden" muted playsinline webkit-playsinline preload="metadata">
-      <source src="./video_2.mp4" type="video/mp4">
-    </video>
-
-    <!-- CAPA DE ROTURA DE PANTALLA -->
-    <svg id="shatter-layer" class="shatter-layer" viewBox="0 0 430 860" preserveAspectRatio="none">
-      <g stroke="#ffffff" stroke-width="2.2" fill="rgba(255,255,255,0.14)">
-        <polygon points="215,410 0,0 120,0"/>
-        <polygon points="215,410 120,0 290,140"/>
-        <polygon points="215,410 430,0 430,220"/>
-        <polygon points="215,410 430,220 430,620"/>
-        <polygon points="215,410 430,860 250,860"/>
-        <polygon points="215,410 250,860 0,860"/>
-        <polygon points="215,410 0,860 0,430"/>
-        <polygon points="215,410 0,430 0,0"/>
-      </g>
-      <circle cx="215" cy="410" r="18" fill="none" stroke="#fef08a" stroke-width="2.5"/>
-    </svg>
 
     <div class="stage-scrim"></div>
 
@@ -195,9 +175,6 @@
           Level<span class="brand-dot">.</span><span class="laser-i">i</span>mmo
         </a>
         <div class="flex items-center gap-1.5">
-          <button type="button" id="btn-auto-saludo" onclick="toggleAutoSaludo()" class="text-[10.5px] px-2.5 py-1 rounded-full bg-amber-500/25 border border-amber-400/60 text-amber-200 font-black cursor-pointer">
-            🌐 AUTO
-          </button>
           <button type="button" id="btn-song-toggle" onclick="toggleSong()" class="text-[10.5px] px-2.5 py-1 rounded-full bg-emerald-500/20 border border-emerald-400/50 text-emerald-200 font-black cursor-pointer">
             🎵 OFF
           </button>
@@ -224,16 +201,16 @@
           <span class="font-mono text-amber-300">API 4173 · AICAT 14200</span>
         </div>
         <a id="cta-valoracion-christmas" data-outbound="https://app.level-i.com/valoraciones" href="https://app.level-i.com/valoraciones?origen=christmas"
-          class="block w-full text-center bg-emerald-500 hover:bg-emerald-400 text-gray-950 font-black py-2.5 rounded-xl text-xs sm:text-sm transition">
+          class="cta-laser block w-full text-center bg-emerald-500/90 hover:bg-emerald-400 text-gray-950 font-black py-2.5 rounded-xl text-xs sm:text-sm transition">
           📐 Canjear mi Valoración Gratis →
         </a>
         <div class="grid grid-cols-2 gap-2">
-          <a data-outbound="https://app.level-i.com/mercado-real" href="https://app.level-i.com/mercado-real"
-            class="text-center bg-white/10 hover:bg-white/15 border border-white/20 text-white font-bold py-2 rounded-xl text-[11px]">
-            📡 Mercado Real
+          <a data-outbound="https://level.immo" href="https://level.immo"
+            class="text-center bg-white/10 hover:bg-white/20 border border-white/25 text-white font-bold py-2 rounded-xl text-[11px] backdrop-blur-sm">
+            🌐 level.immo
           </a>
           <a data-outbound="https://app.level-i.com/chivatazo-nacional" href="https://app.level-i.com/chivatazo-nacional"
-            class="text-center bg-amber-400/15 hover:bg-amber-400/25 border border-amber-400/50 text-amber-200 font-bold py-2 rounded-xl text-[11px]">
+            class="text-center bg-amber-400/15 hover:bg-amber-400/25 border border-amber-400/50 text-amber-200 font-bold py-2 rounded-xl text-[11px] backdrop-blur-sm">
             🎁 500 €* Chivatazo
           </a>
         </div>
@@ -292,7 +269,6 @@
     }
 
     let indiceSaludo = 0;
-    let modoAutoSaludo = true;
     let timerSaludo = null;
     let idiomaActual = "es";
 
@@ -330,7 +306,7 @@
       chips.forEach((el, i) => {
         const active = i === indiceSaludo;
         el.classList.toggle("active", active);
-        if (active && modoAutoSaludo) {
+        if (active) {
           el.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
         }
       });
@@ -340,30 +316,15 @@
 
     function iniciarCarruselSaludos() {
       clearInterval(timerSaludo);
-      const btnAuto = document.getElementById("btn-auto-saludo");
-      if (btnAuto) {
-        btnAuto.textContent = modoAutoSaludo ? "🌐 AUTO" : "📌 FIJO";
-        btnAuto.className = modoAutoSaludo
-          ? "text-[10.5px] px-2.5 py-1 rounded-full bg-amber-500/25 border border-amber-400/60 text-amber-200 font-black cursor-pointer"
-          : "text-[10.5px] px-2.5 py-1 rounded-full bg-emerald-500/25 border border-emerald-400/60 text-emerald-200 font-black cursor-pointer";
-      }
-      if (!modoAutoSaludo) return;
       timerSaludo = setInterval(() => {
         pintarSaludo(indiceSaludo + 1, true);
       }, 2400);
-    }
-
-    function toggleAutoSaludo() {
-      modoAutoSaludo = !modoAutoSaludo;
-      pintarSaludo(indiceSaludo, false);
-      iniciarCarruselSaludos();
     }
 
     function seleccionarIdiomaFelicitacion(lang) {
       const norm = normalizarIdioma(lang);
       idiomaActual = norm;
       const idx = Math.max(0, FELICITACIONES_21.findIndex(i => i[0] === norm));
-      modoAutoSaludo = false;
       try {
         localStorage.setItem("level_lang", norm);
         sessionStorage.setItem("level_lang", norm);
@@ -385,39 +346,6 @@
     }
 
     const vidArbol = document.getElementById("video-arbol");
-    const vidTrineo = document.getElementById("video-trineo");
-    const shatterEl = document.getElementById("shatter-layer");
-    const stageEl = document.getElementById("phone-stage");
-    let enTransicionTrineo = false;
-
-    function dispararRoturaYTrineo() {
-      if (enTransicionTrineo) return;
-      enTransicionTrineo = true;
-
-      shatterEl.classList.remove("active");
-      stageEl.classList.remove("shake");
-      void shatterEl.offsetWidth;
-      shatterEl.classList.add("active");
-      stageEl.classList.add("shake");
-
-      setTimeout(() => {
-        vidArbol.classList.replace("is-visible", "is-hidden");
-        vidTrineo.classList.replace("is-hidden", "is-visible");
-        vidTrineo.currentTime = 0;
-        vidTrineo.play().catch(() => {});
-      }, 220);
-    }
-
-    vidArbol?.addEventListener("ended", dispararRoturaYTrineo);
-    vidTrineo?.addEventListener("ended", () => {
-      setTimeout(() => {
-        vidTrineo.classList.replace("is-visible", "is-hidden");
-        vidArbol.classList.replace("is-hidden", "is-visible");
-        vidArbol.currentTime = 0;
-        vidArbol.play().catch(() => {});
-        enTransicionTrineo = false;
-      }, 600);
-    });
 
     function iniciarSliderTactil(slider) {
       let pausado = false, resumeTimer = null, isDown = false, startX = 0, scrollStart = 0;
@@ -452,7 +380,6 @@
 
       const langParam = urlParams.get("lang");
       idiomaActual = normalizarIdioma(langParam || localStorage.getItem("level_lang") || sessionStorage.getItem("level_lang") || "es");
-      modoAutoSaludo = !langParam;
       indiceSaludo = Math.max(0, FELICITACIONES_21.findIndex(i => i[0] === idiomaActual));
 
       document.getElementById("html-root").lang = idiomaActual;
