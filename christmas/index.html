@@ -19,46 +19,35 @@
     }
     .goog-te-banner-frame, .skiptranslate { display: none !important; }
 
-    /* MARCO VERTICAL TIPO STORY / MÓVIL EN ESCRITORIO Y NATIVO EN MÓVIL */
-    .stage-shell {
+    /* FONDO VERTICAL A TAMAÑO COMPLETO (MÓVIL Y ESCRITORIO) */
+    .full-stage {
       position: relative;
-      width: 100%;
-      max-width: 480px;
+      width: 100vw;
       min-height: 100dvh;
-      margin: 0 auto;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
       overflow: hidden;
-      background: #050914;
-      box-shadow: 0 0 80px rgba(0, 0, 0, 0.85);
     }
-    @media (min-width: 640px) {
-      .stage-shell {
-        min-height: min(920px, 96dvh);
-        margin: 2dvh auto;
-        border-radius: 32px;
-        border: 1px solid rgba(251, 191, 36, 0.35);
-      }
-    }
-
     .tree-video {
-      position: absolute;
+      position: fixed;
       inset: 0;
-      width: 100%;
-      height: 100%;
+      width: 100vw;
+      height: 100dvh;
       object-fit: cover;
       object-position: center;
       z-index: 0;
       pointer-events: none;
     }
     .tree-scrim {
-      position: absolute;
+      position: fixed;
       inset: 0;
+      width: 100vw;
+      height: 100dvh;
       z-index: 1;
       pointer-events: none;
       background:
-        linear-gradient(180deg, rgba(4, 7, 17, 0.82) 0%, rgba(4, 7, 17, 0.18) 38%, rgba(4, 7, 17, 0.32) 62%, rgba(4, 7, 17, 0.92) 100%);
+        linear-gradient(180deg, rgba(4, 7, 17, 0.84) 0%, rgba(4, 7, 17, 0.16) 36%, rgba(4, 7, 17, 0.34) 64%, rgba(4, 7, 17, 0.94) 100%);
     }
 
     .brand-logo { direction: ltr; unicode-bidi: isolate; display: inline-flex; align-items: baseline; font-weight: 900; letter-spacing: -0.03em; color: #ffffff; text-decoration: none; }
@@ -83,7 +72,7 @@
       -webkit-overflow-scrolling: touch;
       scrollbar-width: none;
       cursor: grab;
-      padding: 8px 12px;
+      padding: 8px 14px;
       user-select: none;
     }
     .greetings-track::-webkit-scrollbar { display: none; }
@@ -114,7 +103,7 @@
     }
 
     .glass-panel {
-      background: rgba(7, 11, 20, 0.76);
+      background: rgba(7, 11, 20, 0.78);
       backdrop-filter: blur(14px);
       border: 1px solid rgba(251, 191, 36, 0.35);
     }
@@ -123,50 +112,62 @@
 <body>
   <div id="google_translate_element" style="display:none;"></div>
 
-  <div class="stage-shell">
-    <!-- VÍDEO VERTICAL DEL ÁRBOL (pon aquí la URL real de tu archivo .mp4) -->
-    <video id="bg-video-christmas" class="tree-video" autoplay muted loop playsinline webkit-playsinline preload="auto">
-      <source src="/* TU_VIDEO_DEL_ARBOL_MP4 */" type="video/mp4">
-    </video>
-    <div class="tree-scrim"></div>
+  <!-- CANCIÓN DE NAVIDAD (pon aquí la URL real de tu .mp3 / .m4a / .ogg) -->
+  <audio id="christmas-song" loop preload="auto">
+    <source src="/* TU_CANCION_DE_NAVIDAD_MP3 */" type="audio/mpeg">
+  </audio>
 
+  <!-- VÍDEO VERTICAL DE NAVIDAD A TAMAÑO COMPLETO (pon aquí la URL real de tu .mp4) -->
+  <video id="bg-video-christmas" class="tree-video" autoplay muted loop playsinline webkit-playsinline preload="auto">
+    <source src="/* TU_VIDEO_DE_NAVIDAD_VERTICAL_MP4 */" type="video/mp4">
+  </video>
+  <div class="tree-scrim"></div>
+
+  <div class="full-stage">
     <!-- CABECERA + CINTA DESLIZABLE DE FELICITACIONES EN 21 IDIOMAS -->
     <header class="relative z-10 pt-3">
-      <div class="px-4 pb-2 flex items-center justify-between gap-2">
-        <a href="https://level.immo" class="brand-logo text-lg" translate="no">
+      <div class="max-w-5xl mx-auto px-4 pb-2 flex items-center justify-between gap-2">
+        <a href="https://level.immo" class="brand-logo text-lg sm:text-xl" translate="no">
           Level<span class="brand-dot">.</span><span class="laser-i">i</span>mmo
         </a>
-        <span class="text-[10.5px] px-2.5 py-1 rounded-full bg-amber-500/20 border border-amber-400/50 text-amber-200 font-black uppercase tracking-wider">
-          🎄 Navidad · API 4173
-        </span>
+        <div class="flex items-center gap-2">
+          <button type="button" id="btn-song-toggle" onclick="toggleChristmasSong()" class="text-[11px] px-3 py-1 rounded-full bg-emerald-500/20 border border-emerald-400/50 text-emerald-200 font-black cursor-pointer transition">
+            🎵 Música: OFF
+          </button>
+          <span class="hidden sm:inline-block text-[11px] px-3 py-1 rounded-full bg-amber-500/20 border border-amber-400/50 text-amber-200 font-black uppercase tracking-wider">
+            🎄 Navidad · API 4173
+          </span>
+        </div>
       </div>
 
-      <div id="greetings-slider" class="greetings-track" translate="no" aria-label="Felicitaciones en 21 idiomas"></div>
+      <div class="max-w-5xl mx-auto">
+        <div id="greetings-slider" class="greetings-track" translate="no" aria-label="Felicitaciones en 21 idiomas"></div>
+      </div>
     </header>
 
     <!-- CENTRO: FELICITACIÓN ACTIVA SOBRE EL ÁRBOL -->
-    <section class="relative z-10 px-5 text-center space-y-2 my-auto py-8">
+    <section class="relative z-10 px-5 text-center space-y-2 my-auto py-8 max-w-2xl mx-auto">
       <div id="hero-saludo-idioma" class="text-[11px] font-black uppercase tracking-[0.2em] text-amber-300 drop-shadow">
         ES · Castellano
       </div>
-      <h1 id="hero-felicitacion" class="text-3xl sm:text-4xl font-black text-white leading-tight drop-shadow-[0_4px_20px_rgba(0,0,0,0.9)]">
+      <h1 id="hero-felicitacion" class="text-3xl sm:text-5xl font-black text-white leading-tight drop-shadow-[0_4px_20px_rgba(0,0,0,0.9)]">
         ¡Felices Fiestas y Próspero Año Nuevo!
       </h1>
-      <p class="text-xs text-emerald-200/95 font-semibold drop-shadow">
+      <p class="text-xs sm:text-sm text-emerald-200/95 font-semibold drop-shadow">
         Desliza las felicitaciones con el dedo para cambiar de idioma
       </p>
     </section>
 
     <!-- INFERIOR: TARJETA REGALO + CTAs -->
-    <footer class="relative z-10 p-4 pb-5 space-y-3">
-      <div class="glass-panel rounded-2xl p-4 space-y-3 shadow-2xl">
+    <footer class="relative z-10 p-4 pb-6 max-w-xl w-full mx-auto space-y-3">
+      <div class="glass-panel rounded-2xl p-4 sm:p-5 space-y-3 shadow-2xl">
         <div class="flex items-center justify-between gap-2">
           <span class="text-[10.5px] font-black uppercase tracking-wider text-emerald-300">
             🎁 Tarjeta Regalo Digital
           </span>
           <span class="text-[10.5px] font-mono text-amber-300">AICAT 14200</span>
         </div>
-        <p class="text-xs text-gray-200 leading-relaxed">
+        <p class="text-xs sm:text-sm text-gray-200 leading-relaxed">
           Te regalamos tu <strong>1.ª Valoración Inmobiliaria Oficial</strong> con Catastro (sin datos fiscales). Al recibir tu informe podrás fijar precio y subir hasta <strong>4 fotos</strong>.
         </p>
         <div class="grid grid-cols-1 gap-2">
@@ -279,6 +280,26 @@
       location.href = u.toString();
     }
 
+    /* === CANCIÓN DE NAVIDAD === */
+    const songEl = document.getElementById("christmas-song");
+    const btnSong = document.getElementById("btn-song-toggle");
+    if (songEl) songEl.volume = 0.35;
+
+    function actualizarBotonCancion() {
+      if (!btnSong || !songEl) return;
+      btnSong.textContent = songEl.paused ? "🎵 Música: OFF" : "🔊 Música: ON";
+    }
+
+    function toggleChristmasSong() {
+      if (!songEl) return;
+      if (songEl.paused) {
+        songEl.play().then(actualizarBotonCancion).catch(() => {});
+      } else {
+        songEl.pause();
+        actualizarBotonCancion();
+      }
+    }
+
     function iniciarSliderTactil(slider) {
       let pausado = false, resumeTimer = null, isDown = false, startX = 0, scrollStart = 0;
       const pausar = () => { pausado = true; clearTimeout(resumeTimer); };
@@ -359,6 +380,17 @@
           const playOnce = () => { bgVid.play().catch(() => {}); };
           document.addEventListener("touchstart", playOnce, { once: true });
           document.addEventListener("click", playOnce, { once: true });
+        });
+      }
+
+      if (songEl) {
+        songEl.play().then(actualizarBotonCancion).catch(() => {
+          actualizarBotonCancion();
+          const unlockSong = () => {
+            songEl.play().then(actualizarBotonCancion).catch(() => {});
+          };
+          document.addEventListener("touchstart", unlockSong, { once: true });
+          document.addEventListener("click", unlockSong, { once: true });
         });
       }
     });
