@@ -1,8 +1,9 @@
 <!DOCTYPE html>
-<html lang="es" id="html-root">
+<html lang="es" id="html-root" translate="no">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="google" content="notranslate">
   <title>Level.immo | Felices Fiestas y Próspero 2027</title>
   <meta name="description" content="Felices Fiestas y Próspero 2027 de Level.immo. Activa tu 1.ª Valoración Inmobiliaria Oficial con Catastro. API 4173 · AICAT 14200.">
   <script src="https://cdn.tailwindcss.com"></script>
@@ -17,7 +18,17 @@
       -webkit-font-smoothing: antialiased;
       overflow-x: hidden;
     }
-    .goog-te-banner-frame, .skiptranslate { display: none !important; }
+    .goog-te-banner-frame,
+    .goog-te-gadget,
+    .goog-te-balloon-frame,
+    #goog-gt-tt,
+    .skiptranslate,
+    [id^="goog-gt-"],
+    .VIpgJd-ZVi9od-ORHb-OEVmcd,
+    .VIpgJd-ZVi9od-aZ2wEe-wOHMyf {
+      display: none !important;
+      visibility: hidden !important;
+    }
 
     /* FORMATO VERTICAL: 100% EN MÓVIL, ESTILO MÓVIL EN PC */
     .phone-stage {
@@ -144,9 +155,7 @@
     .salute-anim { animation: saluteIn 0.45s ease-out; }
   </style>
 </head>
-<body>
-  <div id="google_translate_element" style="display:none;"></div>
-
+<body translate="no">
   <audio id="christmas-song" loop preload="auto">
     <source src="./christmas-song.mp3" type="audio/mpeg">
   </audio>
@@ -192,15 +201,12 @@
           <button type="button" id="btn-song-toggle" onclick="toggleSong()" class="text-[10.5px] px-2.5 py-1 rounded-full bg-emerald-500/20 border border-emerald-400/50 text-emerald-200 font-black cursor-pointer">
             🎵 OFF
           </button>
-          <button type="button" onclick="dispararRoturaYTrineo()" class="text-[10.5px] px-2.5 py-1 rounded-full bg-white/10 border border-white/25 text-white font-black cursor-pointer">
-            🦌 Trineo
-          </button>
         </div>
       </div>
       <div id="greetings-slider" class="greetings-track" translate="no"></div>
     </header>
 
-    <!-- FELICITACIÓN CENTRAL (PROTEGIDA PARA ROTAR LOS 21 IDIOMAS SIN CONGELARSE) -->
+    <!-- FELICITACIÓN CENTRAL -->
     <section id="hero-saludo-box" class="relative z-10 px-5 text-center space-y-1.5 my-auto py-4" translate="no">
       <div id="hero-saludo-idioma" class="text-[10.5px] font-black uppercase tracking-[0.2em] text-amber-300 drop-shadow">
         ES · Castellano
@@ -256,7 +262,7 @@
       ["ar","🇦🇪","العربية","أعياد سعيدة وعام 2027 مبارك!"],
       ["zh-CN","🇨🇳","中文","节日快乐，2027大吉！"],
       ["ja","🇯🇵","日本語","楽しいホリデーと素敵な2027年を！"],
-      ["gn","🇵🇾","Guaraní","Vy'apavê Arete ha 2027 Porã!"],
+      ["gn","🇵🇾","Guaraní","Vy'apavẽ Arete ha 2027 Porã!"],
       ["la","🏛️","Latina","Felix Natalis et Annus 2027 Faustus!"]
     ];
     const CODIGOS_21 = FELICITACIONES_21.map(i => i[0]);
@@ -268,10 +274,6 @@
       if (CODIGOS_21.includes(s)) return s;
       if (CODIGOS_21.includes(low)) return low;
       return "es";
-    }
-
-    function obtenerCookiesGoogtrans() {
-      return document.cookie.split(";").map(c => c.trim()).filter(c => c.startsWith("googtrans=")).map(c => c.slice(10));
     }
 
     function limpiarCookiesIdioma() {
@@ -288,15 +290,6 @@
         paths.forEach(p => { document.cookie = `googtrans=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=${p}${domPart}`; });
       });
     }
-
-    function googleTranslateElementInit() {
-      new google.translate.TranslateElement({ pageLanguage: "es", includedLanguages: CODIGOS_21.join(","), autoDisplay: false }, "google_translate_element");
-    }
-    (() => {
-      const s = document.createElement("script");
-      s.src = "//translate.google.com/translate_a/element.js?cb=googleTranslateElementInit";
-      document.body.appendChild(s);
-    })();
 
     let indiceSaludo = 0;
     let modoAutoSaludo = true;
@@ -451,6 +444,8 @@
     }
 
     window.addEventListener("DOMContentLoaded", () => {
+      limpiarCookiesIdioma();
+
       const urlParams = new URLSearchParams(location.search);
       const refColaborador = (urlParams.get("ref") || sessionStorage.getItem("level_ref") || "").trim();
       if (refColaborador) { try { sessionStorage.setItem("level_ref", refColaborador); } catch (_) {} }
@@ -462,9 +457,6 @@
 
       document.getElementById("html-root").lang = idiomaActual;
       document.getElementById("html-root").dir = idiomaActual === "ar" ? "rtl" : "ltr";
-
-      const cookiesGT = obtenerCookiesGoogtrans();
-      if (cookiesGT.some(v => v && v !== "/es/es")) limpiarCookiesIdioma();
 
       const slider = document.getElementById("greetings-slider");
       if (slider) {
