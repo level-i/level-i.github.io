@@ -109,7 +109,7 @@
       </div>
     </section>
 
-    <!-- 2. TERMÓMETRO DE TU VENTA EN VIVO (4 KPIs + PRÓXIMA VISITA) -->
+    <!-- 2. TERMÓMETRO DE TU VENTA EN VIVO (4 KPIs + GPS SI HAY VISITA) -->
     <section class="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
       <div class="card-dark rounded-2xl p-4 space-y-1">
         <div class="text-[11px] font-bold text-gray-400 uppercase">🔥 Leads / Interesados</div>
@@ -130,6 +130,11 @@
         <div class="text-[11px] font-bold text-amber-300 uppercase">📅 Visitas Agendadas</div>
         <div id="kpi-visitas" class="text-3xl font-black text-amber-300">2</div>
         <div id="kpi-proxima-visita" class="text-[11px] text-gray-300 font-semibold">Próxima: Pendiente de confirmar</div>
+        <div id="box-gps-visita" class="pt-1.5 hidden">
+          <a id="btn-gps-visita" href="#" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-gray-950 font-black text-[11px] transition">
+            🧭 Activar GPS · Cómo llegar ↗
+          </a>
+        </div>
       </div>
     </section>
 
@@ -210,7 +215,7 @@
         <div class="card-dark rounded-2xl p-5 border-emerald-500/35 space-y-2.5">
           <div class="text-xs font-black text-emerald-300 uppercase">📅 Próximas visitas con tu Advisor</div>
           <p class="text-xs text-gray-400 leading-relaxed">
-            Cuando un comprador solicite visita, tu Advisor de zona confirmará día y hora contigo y quedará agendada automáticamente en el calendario.
+            Cuando un comprador solicite visita, tu Advisor de zona confirmará día y hora contigo y quedará agendada automáticamente en el calendario, activando el acceso GPS.
           </p>
           <a id="btn-wa-advisor" href="https://wa.me/34641451736" target="_blank" rel="noopener noreferrer" class="inline-flex items-center justify-center w-full bg-gray-800 hover:bg-gray-700 border border-emerald-500/40 text-emerald-300 font-bold py-2.5 rounded-xl text-xs transition">
             💬 Hablar con mi Advisor por WhatsApp
@@ -622,6 +627,21 @@
       recalcularHonorarios();
       renderChecklist();
       actualizarFases();
+
+      // Activar botón GPS si hay visita agendada o parámetro ?visita=ok
+      const visitasNum = Number(document.getElementById("kpi-visitas")?.textContent) || 0;
+      const tieneVisita = visitasNum > 0 || urlParams.get("visita") === "ok";
+      const latVisita = (urlParams.get("lat") || "40.622322").trim();
+      const lngVisita = (urlParams.get("lng") || "0.590372").trim();
+
+      if (tieneVisita && latVisita && lngVisita) {
+        const btnGps = document.getElementById("btn-gps-visita");
+        const boxGps = document.getElementById("box-gps-visita");
+        if (btnGps && boxGps) {
+          btnGps.href = `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(latVisita)},${encodeURIComponent(lngVisita)}`;
+          boxGps.classList.remove("hidden");
+        }
+      }
     });
   </script>
 </body>
