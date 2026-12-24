@@ -1,0 +1,563 @@
+<!DOCTYPE html>
+<html lang="es" id="html-root">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Level.immo | Chivatazo Nacional · Fan Zone Colaboradores</title>
+  <meta name="description" content="Únete a la Fan Zone de Level.immo. Gana 500 € brutos en tarjetas regalo por cada propiedad o comprador verificado que cierre venta ante notario. Control total en tiempo real.">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    * { box-sizing: border-box; scrollbar-width: thin; scrollbar-color: #334155 #0b1120; }
+    html, body {
+      margin: 0; padding: 0;
+      background: radial-gradient(circle at top, #0f172a 0%, #050811 75%);
+      color: #f8fafc;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
+      top: 0 !important;
+      -webkit-font-smoothing: antialiased;
+    }
+    .goog-te-banner-frame, .skiptranslate { display: none !important; }
+    .card-dark { background: #111827; border: 1px solid #263248; }
+    .input-dark { background: #070b14; border: 1px solid #334155; color: #f8fafc; }
+    .input-dark:focus { outline: none; border-color: #10b981; }
+
+    /* LOGO LEVEL.IMMO CON LÁSER OCASIONAL EN LA "i" */
+    .brand-logo { direction: ltr; unicode-bidi: isolate; display: inline-flex; align-items: baseline; font-weight: 900; letter-spacing: -0.03em; color: #ffffff; text-decoration: none; }
+    .brand-dot { color: #10b981; margin: 0 1px; }
+    .laser-i { position: relative; display: inline-block; animation: laserText 5.5s ease-in-out infinite; }
+    .laser-i::before {
+      content: ""; position: absolute; left: 50%; top: -40%; width: 2px; height: 180%;
+      transform: translateX(-50%) scaleY(0);
+      background: linear-gradient(180deg, transparent 0%, #34d399 25%, #ffffff 50%, #fbbf24 75%, transparent 100%);
+      box-shadow: 0 0 10px #34d399, 0 0 18px #fbbf24; opacity: 0; pointer-events: none;
+      animation: laserBeam 5.5s ease-in-out infinite;
+    }
+    @keyframes laserText { 0%, 78%, 100% { color: #fff; text-shadow: none; } 85% { color: #fef08a; text-shadow: 0 0 10px #fbbf24, 0 0 18px #34d399; } }
+    @keyframes laserBeam { 0%, 78%, 100% { opacity: 0; transform: translateX(-50%) scaleY(0.15); } 84% { opacity: 1; transform: translateX(-50%) scaleY(1.1); } 92% { opacity: 0; transform: translateX(-50%) scaleY(0.1); } }
+
+    .live-dot { width: 7px; height: 7px; background: #10b981; border-radius: 50%; animation: blink 1.2s infinite; }
+    @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.25; } }
+    @keyframes rowFlash { 0% { background: rgba(16, 185, 129, 0.28); } 100% { background: transparent; } }
+    .row-flash { animation: rowFlash 1.2s ease-out; }
+
+    .toast-notification { position: fixed; top: 72px; right: 20px; background: #059669; color: #fff; padding: 11px 18px; border-radius: 10px; font-weight: 700; font-size: 12.5px; box-shadow: 0 10px 25px rgba(0,0,0,0.45); transform: translateX(150%); transition: transform 0.3s ease; z-index: 120; }
+    .toast-notification.show { transform: translateX(0); }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <div id="google_translate_element" style="display:none;"></div>
+
+  <!-- CABECERA -->
+  <header class="sticky top-0 z-40 bg-[#070b14]/95 backdrop-blur border-b border-gray-800 px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+    <div class="flex items-center gap-3">
+      <a href="https://level.immo" class="brand-logo text-lg" translate="no">
+        Level<span class="brand-dot">.</span><span class="laser-i">i</span>mmo
+      </a>
+      <span class="text-[11px] px-2.5 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-400/40 font-black uppercase tracking-wider">
+        📣 Fan Zone · Chivatazo Nacional
+      </span>
+    </div>
+
+    <div class="flex items-center gap-2">
+      <a data-outbound="https://app.level-i.com/mercado-real" href="https://app.level-i.com/mercado-real" class="hidden sm:inline-block px-3 py-1.5 rounded-lg bg-gray-800 hover:bg-gray-700 border border-gray-700 text-xs font-bold text-gray-200 transition">
+        📡 Mercado Real
+      </a>
+      <a data-outbound="https://app.level-i.com/valoraciones" href="https://app.level-i.com/valoraciones" class="hidden sm:inline-block px-3 py-1.5 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/40 text-xs font-bold text-emerald-300 transition">
+        📐 Valoración Gratis
+      </a>
+      <select id="level-lang-picker" onchange="cambiarIdiomaLevel(this.value)" class="bg-gray-900 border border-gray-700 text-gray-200 px-2 py-1.5 rounded-lg text-xs font-bold cursor-pointer" translate="no"></select>
+    </div>
+  </header>
+
+  <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-8 space-y-10">
+
+    <!-- 1. HERO: EL PROGRAMA DE 500 € EN TARJETAS REGALO -->
+    <section class="card-dark rounded-3xl p-6 sm:p-10 border-amber-500/40 relative overflow-hidden">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+        <div class="lg:col-span-7 space-y-4">
+          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 text-xs font-black uppercase tracking-wider">
+            <span class="live-dot"></span> Promoción Colaboradores 2027
+          </div>
+          <h1 class="text-3xl sm:text-5xl font-black text-white leading-tight">
+            Gana <span class="text-amber-300">500 €*</span> en Tarjetas Regalo por cada operación cerrada.
+          </h1>
+          <p class="text-sm sm:text-base text-gray-300 leading-relaxed">
+            No necesitas ser agente inmobiliario ni vender tu propia casa. Comparte tus enlaces de <strong>Colaborador Advisor</strong>: cada <strong>propiedad</strong> o <strong>comprador verificado</strong> que llegue por tu canal y firme ante <strong>Notario</strong> tiene premio.
+          </p>
+          <div class="flex flex-wrap gap-3 pt-2">
+            <a href="#alta-colaborador" class="bg-amber-400 hover:bg-amber-300 text-gray-950 font-black px-6 py-3 rounded-xl text-sm transition shadow-lg shadow-amber-500/20">
+              🚀 Activar mi Consola Fan Zone →
+            </a>
+            <a href="#simulacion-consola" class="bg-white/5 hover:bg-white/10 border border-gray-700 text-white font-bold px-5 py-3 rounded-xl text-sm transition">
+              👁️ Probar Simulación en Vivo
+            </a>
+          </div>
+          <p class="text-[11px] text-gray-400 pt-1">
+            *500 € brutos a descontar impuestos/retenciones aplicables, entregados en tarjetas regalo tras la firma en notaría.
+          </p>
+        </div>
+
+        <!-- DOBLE VÍA DE PREMIO -->
+        <div class="lg:col-span-5 grid grid-cols-1 gap-3.5">
+          <div class="bg-[#070b14] border border-emerald-500/40 rounded-2xl p-5 space-y-1.5">
+            <div class="flex items-center justify-between">
+              <span class="text-sm font-black text-emerald-300">🏠 Vía 1 · Propiedades en Venta</span>
+              <span class="px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 text-xs font-black">500 €*</span>
+            </div>
+            <p class="text-xs text-gray-400 leading-relaxed">
+              ¿Conoces a alguien que vende piso, casa, local o terreno? Pásale tu enlace de valoración gratuita. Cuando se venda ante notario, cobras tu premio.
+            </p>
+          </div>
+
+          <div class="bg-[#070b14] border border-sky-500/40 rounded-2xl p-5 space-y-1.5">
+            <div class="flex items-center justify-between">
+              <span class="text-sm font-black text-sky-300">🤝 Vía 2 · Compradores Verificados</span>
+              <span class="px-2.5 py-0.5 rounded-full bg-sky-500/20 text-sky-300 text-xs font-black">500 €*</span>
+            </div>
+            <p class="text-xs text-gray-400 leading-relaxed">
+              ¿Un amigo o contacto busca vivienda o inversión? Si entra por tu enlace, se verifica y compra cualquiera de nuestras propiedades en notaría, también ganas.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. TARJETAS REGALO: ELIGE DÓNDE DISFRUTARLO -->
+    <section class="space-y-4">
+      <div class="flex flex-wrap items-end justify-between gap-2">
+        <div>
+          <h2 class="text-xl sm:text-2xl font-black text-white">🎁 Disfrútalo en Tarjetas Regalo a tu elección</h2>
+          <p class="text-xs sm:text-sm text-gray-400">Canjeable en grandes almacenes, alimentación, restaurantes, ocio, hoteles y mucho más.</p>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 text-center text-xs">
+        <div class="card-dark rounded-2xl p-4 space-y-1.5 hover:border-amber-400/60 transition">
+          <div class="text-2xl">🛍️</div>
+          <div class="font-black text-white">Grandes Almacenes</div>
+          <div class="text-[11px] text-gray-400">Moda, hogar y compras</div>
+        </div>
+        <div class="card-dark rounded-2xl p-4 space-y-1.5 hover:border-emerald-400/60 transition">
+          <div class="text-2xl">🛒</div>
+          <div class="font-black text-white">Supermercados</div>
+          <div class="text-[11px] text-gray-400">Compra diaria y alimentación</div>
+        </div>
+        <div class="card-dark rounded-2xl p-4 space-y-1.5 hover:border-sky-400/60 transition">
+          <div class="text-2xl">🍽️</div>
+          <div class="font-black text-white">Restauración</div>
+          <div class="text-[11px] text-gray-400">Cenas, tapas y gastronomía</div>
+        </div>
+        <div class="card-dark rounded-2xl p-4 space-y-1.5 hover:border-purple-400/60 transition">
+          <div class="text-2xl">🎟️</div>
+          <div class="font-black text-white">Ocio y Cultura</div>
+          <div class="text-[11px] text-gray-400">Cine, teatro y experiencias</div>
+        </div>
+        <div class="card-dark rounded-2xl p-4 space-y-1.5 hover:border-amber-400/60 transition">
+          <div class="text-2xl">✈️</div>
+          <div class="font-black text-white">Viajes y Hoteles</div>
+          <div class="text-[11px] text-gray-400">Escapadas y hostelería</div>
+        </div>
+        <div class="card-dark rounded-2xl p-4 space-y-1.5 hover:border-emerald-400/60 transition">
+          <div class="text-2xl">⛽</div>
+          <div class="font-black text-white">Movilidad y Tech</div>
+          <div class="text-[11px] text-gray-400">Combustible y electrónica</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. SIMULACIÓN INTERACTIVA EN VIVO: CONSOLA COLABORADOR ADVISOR (FAN ZONE) -->
+    <section id="simulacion-consola" class="card-dark rounded-3xl overflow-hidden border-emerald-500/45 shadow-2xl">
+      <!-- Barra superior de la Consola Simulada -->
+      <div class="bg-[#070b14] border-b border-gray-800 px-5 py-4 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <span class="px-2.5 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 text-[11px] font-black uppercase">
+            🧪 Simulación Interactiva
+          </span>
+          <div>
+            <h2 class="text-base sm:text-lg font-black text-white">Así será tu Consola de Colaborador Advisor</h2>
+            <p class="text-[11px] text-gray-400">Trazabilidad a tiempo real de cada enlace abierto, estado de gestión y premios.</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-2 text-xs">
+          <span class="px-3 py-1 rounded-lg bg-gray-900 border border-gray-700 font-mono text-amber-300">ID: FAN-2027-DEMO</span>
+        </div>
+      </div>
+
+      <div class="p-5 sm:p-6 space-y-6">
+
+        <!-- BARRA DE ACCIONES DE SIMULACIÓN ("DARLES VIDA") -->
+        <div class="bg-amber-500/10 border border-amber-400/40 rounded-2xl p-3.5 flex flex-wrap items-center justify-between gap-3 text-xs">
+          <span class="font-bold text-amber-200">⚡ Prueba cómo responde tu panel en tiempo real:</span>
+          <div class="flex flex-wrap gap-2">
+            <button type="button" onclick="simularAperturaEnlace()" class="bg-sky-500/20 hover:bg-sky-500/35 border border-sky-400/50 text-sky-200 font-bold px-3 py-1.5 rounded-lg cursor-pointer transition">
+              +1 Apertura de Enlace
+            </button>
+            <button type="button" onclick="simularNuevoReferido()" class="bg-emerald-500/20 hover:bg-emerald-500/35 border border-emerald-400/50 text-emerald-200 font-bold px-3 py-1.5 rounded-lg cursor-pointer transition">
+              + Nuevo Referido (Propiedad / Comprador)
+            </button>
+            <button type="button" onclick="simularFirmaNotaria()" class="bg-amber-400 hover:bg-amber-300 text-gray-950 font-black px-3 py-1.5 rounded-lg cursor-pointer transition">
+              ✍️ Simular Firma en Notaría (+500 €*)
+            </button>
+          </div>
+        </div>
+
+        <!-- 4 KPIs EN TIEMPO REAL -->
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
+          <div class="bg-[#070b14] border border-gray-800 rounded-2xl p-4">
+            <div class="text-[11px] font-bold text-gray-400 uppercase">Enlaces Abiertos</div>
+            <div id="kpi-clics" class="text-3xl font-black text-sky-400 mt-1">47</div>
+            <div class="text-[10.5px] text-gray-500 mt-0.5">Lecturas totales de tus links</div>
+          </div>
+          <div class="bg-[#070b14] border border-gray-800 rounded-2xl p-4">
+            <div class="text-[11px] font-bold text-gray-400 uppercase">En Marcha</div>
+            <div id="kpi-marcha" class="text-3xl font-black text-emerald-400 mt-1">3</div>
+            <div class="text-[10.5px] text-gray-500 mt-0.5">En valoración, visitas o arras</div>
+          </div>
+          <div class="bg-[#070b14] border border-gray-800 rounded-2xl p-4">
+            <div class="text-[11px] font-bold text-gray-400 uppercase">Con Firma (Notaría)</div>
+            <div id="kpi-firmados" class="text-3xl font-black text-amber-300 mt-1">1</div>
+            <div class="text-[10.5px] text-gray-500 mt-0.5">Operaciones cerradas</div>
+          </div>
+          <div class="bg-emerald-950/35 border border-emerald-500/45 rounded-2xl p-4">
+            <div class="text-[11px] font-bold text-emerald-300 uppercase">Premios Acumulados</div>
+            <div id="kpi-premios" class="text-3xl font-black text-white mt-1">500 €*</div>
+            <div class="text-[10.5px] text-emerald-200/80 mt-0.5">Brutos en tarjetas regalo</div>
+          </div>
+        </div>
+
+        <!-- ENLACE PERSONAL + TARJETA MÓVIL -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-center bg-[#070b14] border border-gray-800 rounded-2xl p-4 text-xs">
+          <div class="lg:col-span-8 space-y-1.5">
+            <div class="font-bold text-gray-300">🔗 Tu Enlace Personal de Seguimiento (ejemplo):</div>
+            <div class="flex flex-wrap items-center gap-2">
+              <code id="demo-ref-url" class="flex-1 bg-black/60 border border-gray-700 rounded-lg px-3 py-2 text-emerald-300 font-mono text-[11px] truncate">
+                https://app.level-i.com/valoraciones/?ref=FAN-2027-DEMO
+              </code>
+              <button type="button" onclick="copiarEnlaceDemo()" class="bg-gray-800 hover:bg-gray-700 border border-gray-600 text-white font-bold px-3.5 py-2 rounded-lg cursor-pointer">
+                📋 Copiar
+              </button>
+            </div>
+          </div>
+          <div class="lg:col-span-4 bg-emerald-500/10 border border-emerald-500/35 rounded-xl p-3 space-y-1">
+            <div class="font-black text-emerald-300">📱 Incluye tu Tarjeta Móvil</div>
+            <p class="text-[11px] text-gray-300 leading-snug">
+              Al darte de alta activamos tu tarjeta digital móvil con catálogo y enlaces trazados listos para WhatsApp.
+            </p>
+          </div>
+        </div>
+
+        <!-- TABLA VIVA DE REFERIDOS Y ESTADOS -->
+        <div class="overflow-x-auto border border-gray-800 rounded-2xl">
+          <table class="w-full text-left text-xs border-collapse">
+            <thead class="bg-[#070b14] text-gray-400 uppercase text-[10.5px]">
+              <tr>
+                <th class="p-3.5 border-b border-gray-800">Canal / Tipo</th>
+                <th class="p-3.5 border-b border-gray-800">Referido / Zona</th>
+                <th class="p-3.5 border-b border-gray-800">Aperturas</th>
+                <th class="p-3.5 border-b border-gray-800">Estado Actual</th>
+                <th class="p-3.5 border-b border-gray-800">Premio</th>
+              </tr>
+            </thead>
+            <tbody id="tabla-simulacion-body" class="divide-y divide-gray-800 bg-[#0b1120]"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. FORMULARIO DE ALTA COLABORADOR ADVISOR -->
+    <section id="alta-colaborador" class="card-dark rounded-3xl p-6 sm:p-8 border-amber-500/40 max-w-3xl mx-auto w-full space-y-5">
+      <div class="text-center space-y-1.5">
+        <span class="text-xs font-black uppercase tracking-wider text-amber-300">Alta Gratuita · Sin Permanencia</span>
+        <h2 class="text-2xl font-black text-white">Activa tu Consola de Colaborador y Tarjeta Móvil</h2>
+        <p class="text-xs sm:text-sm text-gray-400">
+          Déjanos tus datos para asignarte tu código único <code class="text-emerald-300">?ref=</code> y activar tu acceso a la Fan Zone.
+        </p>
+      </div>
+
+      <form id="form-alta-colaborador" class="space-y-4 text-xs">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label for="col-nombre" class="block font-bold text-gray-300 mb-1">Nombre y Apellidos *</label>
+            <input type="text" id="col-nombre" required placeholder="Tu nombre" class="input-dark w-full rounded-xl px-3.5 py-2.5 text-sm">
+          </div>
+          <div>
+            <label for="col-poblacion" class="block font-bold text-gray-300 mb-1">Población / Zona *</label>
+            <input type="text" id="col-poblacion" required placeholder="Ej. Sabadell, La Ràpita..." class="input-dark w-full rounded-xl px-3.5 py-2.5 text-sm">
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label for="col-email" class="block font-bold text-gray-300 mb-1">Correo Electrónico *</label>
+            <input type="email" id="col-email" required placeholder="tu@correo.com" class="input-dark w-full rounded-xl px-3.5 py-2.5 text-sm">
+          </div>
+          <div>
+            <label for="col-tel" class="block font-bold text-gray-300 mb-1">Teléfono / WhatsApp *</label>
+            <input type="tel" id="col-tel" required placeholder="+34 600 000 000" class="input-dark w-full rounded-xl px-3.5 py-2.5 text-sm">
+          </div>
+        </div>
+
+        <label class="flex items-start gap-2.5 bg-black/30 border border-gray-800 rounded-xl p-3 cursor-pointer text-[11px] text-gray-400 leading-relaxed">
+          <input type="checkbox" id="col-legal" required class="mt-0.5 accent-emerald-500">
+          <span>Acepto la política de privacidad de <strong>LEVEL PUNTO IMMO 24365 SLU</strong> y las condiciones de la promoción Chivatazo Nacional (500 € brutos a descontar impuestos en tarjetas regalo por operación cerrada ante notario).</span>
+        </label>
+
+        <div id="col-feedback" class="hidden text-xs font-bold p-3 rounded-xl"></div>
+
+        <button type="submit" id="btn-alta-col" class="w-full bg-amber-400 hover:bg-amber-300 text-gray-950 font-black py-3.5 rounded-xl text-sm cursor-pointer transition shadow-lg shadow-amber-500/20">
+          Solicitar Acceso a la Fan Zone →
+        </button>
+      </form>
+    </section>
+
+    <!-- NOTA LEGAL DE MARCAS Y PROMOCIÓN -->
+    <footer class="text-center text-[11px] text-gray-500 space-y-2 pt-4 border-t border-gray-800/80">
+      <p>
+        <strong>Nota legal de la promoción:</strong> Importe de 500 € brutos por operación cerrada y escriturada ante notario, sujeto a las retenciones e impuestos vigentes aplicables. Las tarjetas regalo son adquiridas de forma independiente por LEVEL PUNTO IMMO 24365 SLU para el beneficiario; los establecimientos o marcas comerciales elegibles no patrocinan ni están afiliados a esta promoción.
+      </p>
+      <p translate="no">
+        LEVEL PUNTO IMMO 24365 SLU · NIF B-26745430 · API n.º 4.173 · AICAT 14200
+      </p>
+    </footer>
+  </main>
+
+  <div id="toast-msg" class="toast-notification"></div>
+
+  <script>
+    const WEBHOOK_ALTA_COLABORADOR = "https://hook.eu1.make.com/3w2wmbbcc3evnvg8ajo3kjkucrd6dfkw";
+
+    /* === 1. 21 IDIOMAS + LIMPIEZA TOTAL DE COOKIES GOOGTRANS === */
+    const IDIOMAS_21 = [
+      ["es","🇪🇸 ES · Castellano"],["ca","🟨 CA · Català"],["eu","🟢 EU · Euskara"],
+      ["gl","🟦 GL · Galego"],["pt","🇵🇹 PT · Português"],["fr","🇫🇷 FR · Français"],
+      ["it","🇮🇹 IT · Italiano"],["de","🇩🇪 DE · Deutsch"],["en","🇬🇧 EN · English"],
+      ["nl","🇳🇱 NL · Nederlands"],["da","🇩🇰 DA · Dansk"],["cs","🇨🇿 CS · Čeština"],
+      ["ro","🇷🇴 RO · Română"],["pl","🇵🇱 PL · Polski"],["uk","🇺🇦 UK · Українська"],
+      ["ru","🇷🇺 RU · Русский"],["ar","🇦🇪 AR · العربية"],["zh-CN","🇨🇳 ZH · 中文"],
+      ["ja","🇯🇵 JA · 日本語"],["gn","🇵🇾 GN · Guaraní"],["la","🏛️ LA · Latina"]
+    ];
+    const CODIGOS_21 = IDIOMAS_21.map(i => i[0]);
+
+    function normalizarIdioma(raw) {
+      const s = String(raw || "es").trim();
+      const low = s.toLowerCase();
+      if (low === "zh" || low === "zh-cn" || low === "cn") return "zh-CN";
+      if (CODIGOS_21.includes(s)) return s;
+      if (CODIGOS_21.includes(low)) return low;
+      return "es";
+    }
+
+    function obtenerCookiesGoogtrans() {
+      return document.cookie.split(";").map(c => c.trim()).filter(c => c.startsWith("googtrans=")).map(c => c.slice(10));
+    }
+
+    function limpiarCookiesIdioma() {
+      const paths = [...new Set(["/", location.pathname, location.pathname.replace(/\/$/, "") || "/"])];
+      const host = location.hostname;
+      const domains = [""];
+      if (host) {
+        domains.push(host, `.${host}`);
+        const parts = host.split(".");
+        if (parts.length >= 2) {
+          const root = parts.slice(-2).join(".");
+          domains.push(root, `.${root}`);
+        }
+      }
+      [...new Set(domains)].forEach(d => {
+        const domPart = d ? `; domain=${d}` : "";
+        paths.forEach(p => {
+          document.cookie = `googtrans=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=${p}${domPart}`;
+        });
+      });
+    }
+
+    function setCookieIdioma(lang) {
+      limpiarCookiesIdioma();
+      if (lang === "es") return;
+      document.cookie = `googtrans=/es/${lang}; path=/; expires=Fri, 31 Dec 2027 23:59:59 GMT`;
+    }
+
+    function googleTranslateElementInit() {
+      new google.translate.TranslateElement({ pageLanguage: "es", includedLanguages: CODIGOS_21.join(","), autoDisplay: false }, "google_translate_element");
+    }
+    (() => {
+      const s = document.createElement("script");
+      s.src = "//translate.google.com/translate_a/element.js?cb=googleTranslateElementInit";
+      document.body.appendChild(s);
+    })();
+
+    function cambiarIdiomaLevel(lang) {
+      const norm = normalizarIdioma(lang);
+      try {
+        localStorage.setItem("level_lang", norm);
+        sessionStorage.setItem("level_lang", norm);
+        sessionStorage.removeItem("level_lang_reload_guard");
+      } catch (_) {}
+      setCookieIdioma(norm);
+      const u = new URL(location.href);
+      u.searchParams.set("lang", norm);
+      location.href = u.toString();
+    }
+
+    /* === 2. ESTADO DE LA SIMULACIÓN INTERACTIVA === */
+    const urlParams = new URLSearchParams(location.search);
+    let refPadre = (urlParams.get("ref") || sessionStorage.getItem("level_ref") || "").trim();
+    if (refPadre) { try { sessionStorage.setItem("level_ref", refPadre); } catch (_) {} }
+    let idiomaActual = "es";
+
+    let simClics = 47;
+    let simItems = [
+      { tipo: "🏠 Propiedad", detalle: "Piso 3 hab · Sabadell Centre", aperturas: 18, estado: "Con Firma (Notaría)", color: "amber", premio: "500 €* (Listo)" },
+      { tipo: "🤝 Comprador", detalle: "Comprador verificado · La Ràpita", aperturas: 12, estado: "En Marcha · Visitas", color: "emerald", premio: "500 €* al cierre" },
+      { tipo: "🏠 Propiedad", detalle: "Casa adosada · Vinaròs", aperturas: 9, estado: "En Marcha · Valoración", color: "emerald", premio: "500 €* al cierre" },
+      { tipo: "🤝 Comprador", detalle: "Inversor · Barcelona Eixample", aperturas: 5, estado: "En Marcha · Estudio", color: "sky", premio: "500 €* al cierre" },
+      { tipo: "🏠 Propiedad", detalle: "Local comercial · Tortosa", aperturas: 3, estado: "Descartado (Sin nota simple)", color: "gray", premio: "—" }
+    ];
+
+    function mostrarToast(msg) {
+      const t = document.getElementById("toast-msg");
+      t.textContent = msg; t.classList.add("show");
+      setTimeout(() => t.classList.remove("show"), 3200);
+    }
+
+    function badgeEstado(item) {
+      const map = {
+        amber: "bg-amber-500/20 text-amber-300 border-amber-400/50",
+        emerald: "bg-emerald-500/20 text-emerald-300 border-emerald-400/50",
+        sky: "bg-sky-500/20 text-sky-300 border-sky-400/50",
+        gray: "bg-gray-800 text-gray-400 border-gray-700"
+      };
+      return `<span class="px-2.5 py-1 rounded-full border font-bold text-[11px] ${map[item.color] || map.gray}">${item.estado}</span>`;
+    }
+
+    function renderSimulacion(flashFirst = false) {
+      const enMarcha = simItems.filter(i => i.estado.includes("En Marcha")).length;
+      const firmados = simItems.filter(i => i.estado.includes("Firma")).length;
+      document.getElementById("kpi-clics").textContent = simClics;
+      document.getElementById("kpi-marcha").textContent = enMarcha;
+      document.getElementById("kpi-firmados").textContent = firmados;
+      document.getElementById("kpi-premios").textContent = `${(firmados * 500).toLocaleString("es-ES")} €*`;
+
+      document.getElementById("tabla-simulacion-body").innerHTML = simItems.map((item, idx) => `
+        <tr class="${flashFirst && idx === 0 ? "row-flash" : ""}">
+          <td class="p-3.5 font-bold text-white whitespace-nowrap">${item.tipo}</td>
+          <td class="p-3.5 text-gray-200">${item.detalle}</td>
+          <td class="p-3.5 font-mono text-sky-300 font-bold">${item.aperturas} clics</td>
+          <td class="p-3.5">${badgeEstado(item)}</td>
+          <td class="p-3.5 font-black ${item.color === "amber" ? "text-amber-300" : "text-gray-300"}">${item.premio}</td>
+        </tr>
+      `).join("");
+    }
+
+    function simularAperturaEnlace() {
+      simClics += 1;
+      const idx = Math.floor(Math.random() * simItems.length);
+      simItems[idx].aperturas += 1;
+      renderSimulacion(false);
+      mostrarToast("👀 Nueva apertura registrada en tiempo real desde tu enlace");
+    }
+
+    function simularNuevoReferido() {
+      const ejemplos = [
+        { tipo: "🏠 Propiedad", detalle: "Ático con terraza · Tarragona" },
+        { tipo: "🤝 Comprador", detalle: "Familia verificada · Sant Cugat" },
+        { tipo: "🏠 Propiedad", detalle: "Chalet con jardín · Alcanar Platja" }
+      ];
+      const pick = ejemplos[Math.floor(Math.random() * ejemplos.length)];
+      simClics += 2;
+      simItems.unshift({ tipo: pick.tipo, detalle: pick.detalle, aperturas: 2, estado: "En Marcha · Recién entrado", color: "emerald", premio: "500 €* al cierre" });
+      renderSimulacion(true);
+      mostrarToast(`✨ Nuevo referido detectado: ${pick.detalle}`);
+    }
+
+    function simularFirmaNotaria() {
+      const pendiente = simItems.find(i => i.estado.includes("En Marcha"));
+      if (!pendiente) {
+        simularNuevoReferido();
+        return;
+      }
+      pendiente.estado = "Con Firma (Notaría)";
+      pendiente.color = "amber";
+      pendiente.premio = "500 €* (Listo)";
+      renderSimulacion(false);
+      mostrarToast("🎉 ¡Firma en Notaría confirmada! +500 €* sumados a tu saldo");
+    }
+
+    function copiarEnlaceDemo() {
+      const url = document.getElementById("demo-ref-url").textContent.trim();
+      navigator.clipboard?.writeText(url).catch(() => {});
+      mostrarToast("🔗 Enlace de ejemplo copiado");
+    }
+
+    /* === 3. FORMULARIO DE ALTA COLABORADOR === */
+    document.getElementById("form-alta-colaborador").addEventListener("submit", function(e) {
+      e.preventDefault();
+      const btn = document.getElementById("btn-alta-col");
+      const fb = document.getElementById("col-feedback");
+      btn.disabled = true; btn.textContent = "Enviando solicitud...";
+
+      const payload = {
+        metadatos_sistema: { origen_landing: "CHIVATAZO NACIONAL", tipo_cta: "ALTA_COLABORADOR_FAN_ZONE", idioma_usuario: idiomaActual, ref_colaborador: refPadre },
+        datos_usuario: {
+          nombre: document.getElementById("col-nombre").value.trim(),
+          email: document.getElementById("col-email").value.trim().toLowerCase(),
+          telefono: document.getElementById("col-tel").value.trim(),
+          poblacion: document.getElementById("col-poblacion").value.trim(),
+          rol: "Colaborador",
+          acepto_legal: true
+        },
+        mensaje: "alta_colaborador_chivatazo_nacional"
+      };
+
+      fetch(WEBHOOK_ALTA_COLABORADOR, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      }).finally(() => {
+        fb.className = "text-xs font-bold p-3.5 rounded-xl bg-emerald-950/50 border border-emerald-500/50 text-emerald-200";
+        fb.textContent = "✅ ¡Solicitud recibida! Te enviaremos por correo y WhatsApp tu código personal de Colaborador Advisor y el acceso a tu Tarjeta Móvil.";
+        fb.classList.remove("hidden");
+        this.reset();
+        btn.disabled = false; btn.textContent = "Solicitar Acceso a la Fan Zone →";
+      });
+    });
+
+    /* === 4. ARRANQUE === */
+    window.addEventListener("DOMContentLoaded", () => {
+      const picker = document.getElementById("level-lang-picker");
+      if (picker) picker.innerHTML = IDIOMAS_21.map(([c, l]) => `<option value="${c}">${l}</option>`).join("");
+
+      const langRaw = urlParams.get("lang") || localStorage.getItem("level_lang") || sessionStorage.getItem("level_lang") || "es";
+      idiomaActual = normalizarIdioma(langRaw);
+      try { localStorage.setItem("level_lang", idiomaActual); sessionStorage.setItem("level_lang", idiomaActual); } catch (_) {}
+
+      document.getElementById("html-root").lang = idiomaActual;
+      document.getElementById("html-root").dir = idiomaActual === "ar" ? "rtl" : "ltr";
+      if (picker) picker.value = idiomaActual;
+
+      const cookiesGT = obtenerCookiesGoogtrans();
+      const necesitaRecarga = idiomaActual === "es"
+        ? cookiesGT.some(v => v && v !== "/es/es")
+        : (cookiesGT.length === 0 || cookiesGT.some(v => v !== `/es/${idiomaActual}`));
+
+      if (necesitaRecarga && sessionStorage.getItem("level_lang_reload_guard") !== idiomaActual) {
+        sessionStorage.setItem("level_lang_reload_guard", idiomaActual);
+        setCookieIdioma(idiomaActual);
+        location.reload();
+        return;
+      }
+      sessionStorage.removeItem("level_lang_reload_guard");
+
+      document.querySelectorAll("[data-outbound]").forEach(a => {
+        const u = new URL(a.dataset.outbound);
+        u.searchParams.set("lang", idiomaActual);
+        if (refPadre) u.searchParams.set("ref", refPadre);
+        a.href = u.toString();
+      });
+
+      renderSimulacion(false);
+    });
+  </script>
+</body>
+</html>
