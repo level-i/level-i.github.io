@@ -334,8 +334,9 @@
     const WEBHOOK_SURTIDOR = "https://hook.eu1.make.com/bpb012er1137ocx0tcdk19muh6le4qpu";
     const WEBHOOK_ELENA    = "https://hook.eu1.make.com/3w2wmbbcc3evnvg8ajo3kjkucrd6dfkw";
     const STORAGE_PROVISIONAL_KEY = "level_inmuebles_provisionales_v2";
+    const STORAGE_CACHE_RADAR = "level_cache_radar_v1";
 
-    /* === 2. 21 IDIOMAS (ORDEN EXACTO + PERSISTENCIA) === */
+    /* === 2. 21 IDIOMAS (ORDEN EXACTO + LIMPIEZA TOTAL DE COOKIES) === */
     const IDIOMAS_21 = [
       ["es","🇪🇸 ES · Castellano"],["ca","🟨 CA · Català"],["eu","🟢 EU · Euskara"],
       ["gl","🟦 GL · Galego"],["pt","🇵🇹 PT · Português"],["fr","🇫🇷 FR · Français"],
@@ -356,19 +357,40 @@
       return "es";
     }
 
-    function setCookieIdioma(lang) {
-      const val = lang === "es" ? "/es/es" : `/es/${lang}`;
-      const exp = "expires=Fri, 31 Dec 2027 23:59:59 GMT";
-      document.cookie = `googtrans=${val}; path=/; ${exp}`;
+    function obtenerCookiesGoogtrans() {
+      return document.cookie
+        .split(";")
+        .map(c => c.trim())
+        .filter(c => c.startsWith("googtrans="))
+        .map(c => c.slice("googtrans=".length));
+    }
+
+    function limpiarCookiesIdioma() {
+      const paths = [...new Set(["/", location.pathname, location.pathname.replace(/\/$/, "") || "/"])];
       const host = location.hostname;
-      if (host && host.includes(".")) {
-        document.cookie = `googtrans=${val}; path=/; domain=.${host}; ${exp}`;
+      const domains = [""];
+      if (host) {
+        domains.push(host, `.${host}`);
         const parts = host.split(".");
         if (parts.length >= 2) {
-          const rootDomain = parts.slice(-2).join(".");
-          document.cookie = `googtrans=${val}; path=/; domain=.${rootDomain}; ${exp}`;
+          const root = parts.slice(-2).join(".");
+          domains.push(root, `.${root}`);
         }
       }
+      [...new Set(domains)].forEach(d => {
+        const domPart = d ? `; domain=${d}` : "";
+        paths.forEach(p => {
+          document.cookie = `googtrans=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=${p}${domPart}`;
+        });
+      });
+    }
+
+    function setCookieIdioma(lang) {
+      limpiarCookiesIdioma();
+      if (lang === "es") return;
+      const val = `/es/${lang}`;
+      const exp = "expires=Fri, 31 Dec 2027 23:59:59 GMT";
+      document.cookie = `googtrans=${val}; path=/; ${exp}`;
     }
 
     function googleTranslateElementInit() {
@@ -386,7 +408,11 @@
 
     function cambiarIdiomaLevel(lang) {
       const norm = normalizarIdioma(lang);
-      try { localStorage.setItem("level_lang", norm); sessionStorage.setItem("level_lang", norm); } catch (_) {}
+      try {
+        localStorage.setItem("level_lang", norm);
+        sessionStorage.setItem("level_lang", norm);
+        sessionStorage.removeItem("level_lang_reload_guard");
+      } catch (_) {}
       setCookieIdioma(norm);
       const u = new URL(location.href);
       u.searchParams.set("lang", norm);
@@ -605,13 +631,12 @@
       enviarWebhookMakeJSON("click_me_gusta", "ME GUSTA", {}, { referencia_inmueble: refID });
     }
 
-    /* === 8. RENDERIZADO DE TARJETAS Y FICHA === */
+    /* === 8. RENDERIZADO DE TARJETAS Y CARGA INSTANTÁNEA (0 ms + 6s TIMEOUT) === */
     function abrirFichaInmueble(refID) {
       const prop = window.inmueblesGlobal.find(p => ((p.fields || p).ID_Inmueble || (p.fields || p).referencia) === refID);
       if (!prop) { mostrarToast("⏳ Esta propiedad está en validación interna."); return; }
       const d = prop.fields || prop;
 
-      // Si tiene ficha SEO /suite asignada y está activa, redirige propagando lang y ref
       if (d.url_suite && (d.Cuarentena === "Apto / Activo")) {
         const u = new URL(d.url_suite);
         u.searchParams.set("lang", idiomaActual);
@@ -730,8 +755,6 @@
       return card;
     }
 
-    const STORAGE_CACHE_RADAR = "level_cache_radar_v1";
-
     function pintarFeedInmuebles(listaServidor) {
       const cont = document.getElementById("feed-container");
       window.inmueblesGlobal = [...obtenerProvisionalesLocales(), ...listaServidor];
@@ -741,7 +764,6 @@
     }
 
     async function cargarInmueblesReales() {
-      // 1. Pintado INSTANTÁNEO (0 ms): usa última caché válida o la cartera base
       let inicial = INMUEBLES_REALES_BASE;
       try {
         const cached = JSON.parse(localStorage.getItem(STORAGE_CACHE_RADAR) || "[]");
@@ -749,35 +771,23 @@
       } catch (_) {}
       pintarFeedInmuebles(inicial);
 
-      // 2. Actualización en segundo plano con timeout estricto de 6 segundos
       const controller = new AbortController();
       const timer = setTimeout(() => controller.abort(), 6000);
-
       try {
         const res = await fetch(WEBHOOK_SURTIDOR, { cache: "no-store", signal: controller.signal });
         clearTimeout(timer);
         if (!res.ok) return;
-
         let txt = (await res.text()).trim().replace(/^\uFEFF/, "").replace(/[\n\r\t\b\f\v]/g, " ");
         const data = JSON.parse(txt);
         const items = data.data ? data.data.items : (data.items || (Array.isArray(data) ? data : []));
         const servidor = items.filter(p => Boolean((p.fields || p).ID_Inmueble || (p.fields || p).referencia));
-
         if (servidor.length > 0) {
           try { localStorage.setItem(STORAGE_CACHE_RADAR, JSON.stringify(servidor)); } catch (_) {}
           pintarFeedInmuebles(servidor);
         }
       } catch (_) {
         clearTimeout(timer);
-        // Si Make tarda > 6s o está pausado, el usuario ya ve la cartera sin esperas
       }
-    }
-      if (!servidor.length) servidor = INMUEBLES_REALES_BASE;
-
-      window.inmueblesGlobal = [...obtenerProvisionalesLocales(), ...servidor];
-      cont.innerHTML = "";
-      window.inmueblesGlobal.forEach(p => cont.appendChild(crearElementoTarjeta(p)));
-      if (idInmuebleUrl) setTimeout(() => abrirFichaInmueble(idInmuebleUrl), 400);
     }
 
     /* === 9. FORMULARIO ALTA RÁPIDA (4 FOTOS + HONORARIOS + CAPTCHA) === */
@@ -907,13 +917,18 @@
         if (el) el.value = idiomaActual;
       });
 
-      const expected = idiomaActual === "es" ? "googtrans=/es/es" : `googtrans=/es/${idiomaActual}`;
-      const hasOther = document.cookie.includes("googtrans=/es/") && !document.cookie.includes(expected);
-      if ((idiomaActual !== "es" && !document.cookie.includes(expected)) || (idiomaActual === "es" && hasOther)) {
+      const cookiesGT = obtenerCookiesGoogtrans();
+      const necesitaRecarga = idiomaActual === "es"
+        ? cookiesGT.some(v => v && v !== "/es/es")
+        : (cookiesGT.length === 0 || cookiesGT.some(v => v !== `/es/${idiomaActual}`));
+
+      if (necesitaRecarga && sessionStorage.getItem("level_lang_reload_guard") !== idiomaActual) {
+        sessionStorage.setItem("level_lang_reload_guard", idiomaActual);
         setCookieIdioma(idiomaActual);
         location.reload();
         return;
       }
+      sessionStorage.removeItem("level_lang_reload_guard");
 
       propagarEnlacesSalida(idiomaActual);
       inicializarDiccionarioCPs();
