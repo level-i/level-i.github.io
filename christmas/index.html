@@ -136,6 +136,12 @@
       backdrop-filter: blur(14px);
       border: 1px solid rgba(251, 191, 36, 0.35);
     }
+
+    @keyframes saluteIn {
+      from { opacity: 0; transform: translateY(8px) scale(0.98); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .salute-anim { animation: saluteIn 0.45s ease-out; }
   </style>
 </head>
 <body>
@@ -151,7 +157,7 @@
       <source src="./video_1.mp4" type="video/mp4">
     </video>
 
-    <!-- 2. VÍDEO FINAL (4s RENOS + TRINEO) · Sube video_2.mp4 a /christmas/ -->
+    <!-- 2. VÍDEO FINAL (4s RENOS + TRINEO) · video_2.mp4 en /christmas/ -->
     <video id="video-trineo" class="stage-video is-hidden" muted playsinline webkit-playsinline preload="metadata">
       <source src="./video_2.mp4" type="video/mp4">
     </video>
@@ -180,10 +186,13 @@
           Level<span class="brand-dot">.</span><span class="laser-i">i</span>mmo
         </a>
         <div class="flex items-center gap-1.5">
+          <button type="button" id="btn-auto-saludo" onclick="toggleAutoSaludo()" class="text-[10.5px] px-2.5 py-1 rounded-full bg-amber-500/25 border border-amber-400/60 text-amber-200 font-black cursor-pointer">
+            🌐 AUTO
+          </button>
           <button type="button" id="btn-song-toggle" onclick="toggleSong()" class="text-[10.5px] px-2.5 py-1 rounded-full bg-emerald-500/20 border border-emerald-400/50 text-emerald-200 font-black cursor-pointer">
             🎵 OFF
           </button>
-          <button type="button" onclick="dispararRoturaYTrineo()" class="text-[10.5px] px-2.5 py-1 rounded-full bg-amber-500/20 border border-amber-400/50 text-amber-200 font-black cursor-pointer">
+          <button type="button" onclick="dispararRoturaYTrineo()" class="text-[10.5px] px-2.5 py-1 rounded-full bg-white/10 border border-white/25 text-white font-black cursor-pointer">
             🦌 Trineo
           </button>
         </div>
@@ -191,14 +200,17 @@
       <div id="greetings-slider" class="greetings-track" translate="no"></div>
     </header>
 
-    <!-- FELICITACIÓN CENTRAL -->
-    <section class="relative z-10 px-5 text-center space-y-1.5 my-auto py-4">
+    <!-- FELICITACIÓN CENTRAL (PROTEGIDA PARA ROTAR LOS 21 IDIOMAS SIN CONGELARSE) -->
+    <section id="hero-saludo-box" class="relative z-10 px-5 text-center space-y-1.5 my-auto py-4" translate="no">
       <div id="hero-saludo-idioma" class="text-[10.5px] font-black uppercase tracking-[0.2em] text-amber-300 drop-shadow">
         ES · Castellano
       </div>
       <h1 id="hero-felicitacion" class="text-2xl sm:text-3xl font-black text-white leading-tight drop-shadow-[0_4px_20px_rgba(0,0,0,0.95)]">
         ¡Felices Fiestas y Próspero 2027!
       </h1>
+      <p id="hero-contador-idiomas" class="text-[10.5px] text-emerald-200/90 font-semibold drop-shadow">
+        1 / 21 · Desliza o fija idioma
+      </p>
     </section>
 
     <!-- TARJETA REGALO + CTAs -->
@@ -295,13 +307,89 @@
       document.body.appendChild(s);
     })();
 
-    function cambiarIdiomaLevel(lang) {
+    let indiceSaludo = 0;
+    let modoAutoSaludo = true;
+    let timerSaludo = null;
+    let idiomaActual = "es";
+
+    function sincronizarEnlacesSalida(lang) {
+      const urlParams = new URLSearchParams(location.search);
+      const refColaborador = (urlParams.get("ref") || sessionStorage.getItem("level_ref") || "").trim();
+      document.querySelectorAll("[data-outbound]").forEach(a => {
+        const u = new URL(a.dataset.outbound);
+        u.searchParams.set("lang", lang);
+        if (a.id === "cta-valoracion-christmas") u.searchParams.set("origen", "christmas");
+        if (refColaborador) u.searchParams.set("ref", refColaborador);
+        a.href = u.toString();
+      });
+    }
+
+    function pintarSaludo(idx, animar = true) {
+      const total = FELICITACIONES_21.length;
+      indiceSaludo = ((idx % total) + total) % total;
+      const item = FELICITACIONES_21[indiceSaludo];
+
+      const lblIdioma = document.getElementById("hero-saludo-idioma");
+      const h1 = document.getElementById("hero-felicitacion");
+      const contador = document.getElementById("hero-contador-idiomas");
+      const box = document.getElementById("hero-saludo-box");
+
+      lblIdioma.textContent = `${item[1]} ${item[0].toUpperCase()} · ${item[2]}`;
+      h1.textContent = item[3];
+      contador.textContent = `${indiceSaludo + 1} / ${total} · ${modoAutoSaludo ? "Rotación automática" : "Idioma fijado"}`;
+
+      if (animar && box) {
+        box.classList.remove("salute-anim");
+        void box.offsetWidth;
+        box.classList.add("salute-anim");
+      }
+
+      const chips = document.querySelectorAll("#greetings-slider .greet-chip");
+      chips.forEach((el, i) => {
+        const active = i === indiceSaludo;
+        el.classList.toggle("active", active);
+        if (active && modoAutoSaludo) {
+          el.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
+        }
+      });
+
+      sincronizarEnlacesSalida(item[0]);
+    }
+
+    function iniciarCarruselSaludos() {
+      clearInterval(timerSaludo);
+      const btnAuto = document.getElementById("btn-auto-saludo");
+      if (btnAuto) {
+        btnAuto.textContent = modoAutoSaludo ? "🌐 AUTO" : "📌 FIJO";
+        btnAuto.className = modoAutoSaludo
+          ? "text-[10.5px] px-2.5 py-1 rounded-full bg-amber-500/25 border border-amber-400/60 text-amber-200 font-black cursor-pointer"
+          : "text-[10.5px] px-2.5 py-1 rounded-full bg-emerald-500/25 border border-emerald-400/60 text-emerald-200 font-black cursor-pointer";
+      }
+      if (!modoAutoSaludo) return;
+      timerSaludo = setInterval(() => {
+        pintarSaludo(indiceSaludo + 1, true);
+      }, 2400);
+    }
+
+    function toggleAutoSaludo() {
+      modoAutoSaludo = !modoAutoSaludo;
+      pintarSaludo(indiceSaludo, false);
+      iniciarCarruselSaludos();
+    }
+
+    function seleccionarIdiomaFelicitacion(lang) {
       const norm = normalizarIdioma(lang);
-      try { localStorage.setItem("level_lang", norm); sessionStorage.setItem("level_lang", norm); sessionStorage.removeItem("level_lang_reload_guard"); } catch (_) {}
-      setCookieIdioma(norm);
-      const u = new URL(location.href);
-      u.searchParams.set("lang", norm);
-      location.href = u.toString();
+      idiomaActual = norm;
+      const idx = Math.max(0, FELICITACIONES_21.findIndex(i => i[0] === norm));
+      modoAutoSaludo = false;
+      try {
+        localStorage.setItem("level_lang", norm);
+        sessionStorage.setItem("level_lang", norm);
+      } catch (_) {}
+      document.getElementById("html-root").lang = norm;
+      document.getElementById("html-root").dir = norm === "ar" ? "rtl" : "ltr";
+      pintarSaludo(idx, true);
+      iniciarCarruselSaludos();
     }
 
     const songEl = document.getElementById("christmas-song");
@@ -352,7 +440,7 @@
     function iniciarSliderTactil(slider) {
       let pausado = false, resumeTimer = null, isDown = false, startX = 0, scrollStart = 0;
       const pausar = () => { pausado = true; clearTimeout(resumeTimer); };
-      const reanudar = () => { clearTimeout(resumeTimer); resumeTimer = setTimeout(() => { pausado = false; }, 1500); };
+      const reanudar = () => { clearTimeout(resumeTimer); resumeTimer = setTimeout(() => { pausado = false; }, 1600); };
       slider.addEventListener("touchstart", pausar, { passive: true });
       slider.addEventListener("touchend", reanudar, { passive: true });
       slider.addEventListener("mouseenter", pausar);
@@ -378,46 +466,29 @@
       const refColaborador = (urlParams.get("ref") || sessionStorage.getItem("level_ref") || "").trim();
       if (refColaborador) { try { sessionStorage.setItem("level_ref", refColaborador); } catch (_) {} }
 
-      const idiomaActual = normalizarIdioma(urlParams.get("lang") || localStorage.getItem("level_lang") || sessionStorage.getItem("level_lang") || "es");
-      try { localStorage.setItem("level_lang", idiomaActual); sessionStorage.setItem("level_lang", idiomaActual); } catch (_) {}
+      const langParam = urlParams.get("lang");
+      idiomaActual = normalizarIdioma(langParam || localStorage.getItem("level_lang") || sessionStorage.getItem("level_lang") || "es");
+      modoAutoSaludo = !langParam;
+      indiceSaludo = Math.max(0, FELICITACIONES_21.findIndex(i => i[0] === idiomaActual));
 
       document.getElementById("html-root").lang = idiomaActual;
       document.getElementById("html-root").dir = idiomaActual === "ar" ? "rtl" : "ltr";
 
       const cookiesGT = obtenerCookiesGoogtrans();
-      const necesitaRecarga = idiomaActual === "es"
-        ? cookiesGT.some(v => v && v !== "/es/es")
-        : (cookiesGT.length === 0 || cookiesGT.some(v => v !== `/es/${idiomaActual}`));
-
-      if (necesitaRecarga && sessionStorage.getItem("level_lang_reload_guard") !== idiomaActual) {
-        sessionStorage.setItem("level_lang_reload_guard", idiomaActual);
-        setCookieIdioma(idiomaActual);
-        location.reload();
-        return;
-      }
-      sessionStorage.removeItem("level_lang_reload_guard");
-
-      const actual = FELICITACIONES_21.find(i => i[0] === idiomaActual) || FELICITACIONES_21[0];
-      document.getElementById("hero-saludo-idioma").textContent = `${actual[0].toUpperCase()} · ${actual[2]}`;
-      document.getElementById("hero-felicitacion").textContent = actual[3];
+      if (cookiesGT.some(v => v && v !== "/es/es")) limpiarCookiesIdioma();
 
       const slider = document.getElementById("greetings-slider");
       if (slider) {
         slider.innerHTML = FELICITACIONES_21.map(([code, flag, name, frase]) => `
-          <button type="button" onclick="cambiarIdiomaLevel('${code}')" class="greet-chip ${code === idiomaActual ? "active" : ""}">
+          <button type="button" onclick="seleccionarIdiomaFelicitacion('${code}')" class="greet-chip ${code === idiomaActual ? "active" : ""}">
             <span>${flag}</span><span>${name}</span><span class="opacity-80">· ${frase}</span>
           </button>
         `).join("");
         iniciarSliderTactil(slider);
       }
 
-      document.querySelectorAll("[data-outbound]").forEach(a => {
-        const u = new URL(a.dataset.outbound);
-        u.searchParams.set("lang", idiomaActual);
-        if (a.id === "cta-valoracion-christmas") u.searchParams.set("origen", "christmas");
-        if (refColaborador) u.searchParams.set("ref", refColaborador);
-        a.href = u.toString();
-      });
+      pintarSaludo(indiceSaludo, false);
+      iniciarCarruselSaludos();
 
       if (vidArbol) {
         vidArbol.muted = true;
