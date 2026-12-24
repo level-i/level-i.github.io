@@ -93,22 +93,52 @@
     @keyframes laserText { 0%, 78%, 100% { color: #fff; text-shadow: none; } 85% { color: #fef08a; text-shadow: 0 0 10px #fbbf24, 0 0 18px #34d399; } }
     @keyframes laserBeam { 0%, 78%, 100% { opacity: 0; transform: translateX(-50%) scaleY(0.15); } 84% { opacity: 1; transform: translateX(-50%) scaleY(1.1); } 92% { opacity: 0; transform: translateX(-50%) scaleY(0.1); } }
 
-    /* SLIDER TÁCTIL DE 21 IDIOMAS */
-    .greetings-track {
-      display: flex; gap: 7px; overflow-x: auto; white-space: nowrap;
-      -webkit-overflow-scrolling: touch; scrollbar-width: none; cursor: grab;
-      padding: 6px 12px; user-select: none;
+    /* BANDERAS LATERALES CON FONDO NEGRO */
+    .side-flags {
+      position: absolute;
+      top: 50%;
+      transform: translateY(-50%);
+      z-index: 15;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      max-height: 54dvh;
+      overflow-y: auto;
+      scrollbar-width: none;
+      padding: 6px 4px;
+      pointer-events: auto;
     }
-    .greetings-track::-webkit-scrollbar { display: none; }
-    .greetings-track:active { cursor: grabbing; }
-    .greetings-track > * { flex-shrink: 0; }
-    .greet-chip {
-      display: inline-flex; align-items: center; gap: 5px; padding: 5px 11px;
-      border-radius: 999px; background: rgba(7, 11, 20, 0.36); backdrop-filter: blur(8px);
-      border: 1px solid rgba(251, 191, 36, 0.42); color: #fef3c7; font-size: 11px;
-      font-weight: 700; cursor: pointer; transition: all 0.15s;
+    .side-flags::-webkit-scrollbar { display: none; }
+    .side-flags--left { left: 8px; }
+    .side-flags--right { right: 8px; }
+
+    .flag-btn {
+      width: 32px;
+      height: 32px;
+      flex-shrink: 0;
+      border-radius: 999px;
+      background: rgba(4, 7, 17, 0.92);
+      border: 1px solid rgba(251, 191, 36, 0.34);
+      color: #fef3c7;
+      font-size: 13px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease, background 0.16s ease;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.65);
     }
-    .greet-chip.active { background: rgba(16, 185, 129, 0.88); border-color: #6ee7b7; color: #052e16; font-weight: 900; }
+    .flag-btn:hover {
+      transform: scale(1.08);
+      border-color: rgba(251, 191, 36, 0.8);
+      background: #050811;
+    }
+    .flag-btn.active {
+      background: #050811;
+      border-color: #34d399;
+      box-shadow: 0 0 0 2px rgba(16, 185, 129, 0.35), 0 6px 18px rgba(0, 0, 0, 0.8);
+      transform: scale(1.12);
+    }
 
     /* BOTONERA MUY ACRISTALADA PARA VER EL ÁRBOL */
     .glass-panel {
@@ -118,12 +148,23 @@
       border: 1px solid rgba(251, 191, 36, 0.36);
     }
 
-    /* DESTELLO LÁSER OCASIONAL EN EL CTA PRINCIPAL */
-    .cta-laser {
+    /* CTA PRINCIPAL SEMITRANSPARENTE + DESTELLO LÁSER */
+    .cta-estudio {
       position: relative;
       overflow: hidden;
+      background: rgba(16, 185, 129, 0.42);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1px solid rgba(110, 231, 183, 0.65);
+      color: #ffffff;
+      text-shadow: 0 1px 10px rgba(0, 0, 0, 0.65);
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.35);
     }
-    .cta-laser::after {
+    .cta-estudio:hover {
+      background: rgba(16, 185, 129, 0.58);
+      border-color: rgba(167, 243, 208, 0.9);
+    }
+    .cta-estudio::after {
       content: "";
       position: absolute;
       top: -20%;
@@ -153,6 +194,23 @@
       to { opacity: 1; transform: translateY(0) scale(1); }
     }
     .salute-anim { animation: saluteIn 0.45s ease-out; }
+
+    @keyframes mutePulse {
+  0%, 100% {
+    opacity: 1;
+    box-shadow: 0 0 0 0 rgba(52, 211, 153, 0.45);
+    border-color: rgba(52, 211, 153, 0.55);
+  }
+  50% {
+    opacity: 0.45;
+    box-shadow: 0 0 0 6px rgba(52, 211, 153, 0);
+    border-color: rgba(251, 191, 36, 0.85);
+  }
+}
+
+#btn-song-toggle.is-muted {
+  animation: mutePulse 1.6s ease-in-out infinite;
+}
   </style>
 </head>
 <body translate="no">
@@ -168,23 +226,26 @@
 
     <div class="stage-scrim"></div>
 
-    <!-- CABECERA + SLIDER 21 IDIOMAS -->
+    <!-- CABECERA -->
     <header class="relative z-10 pt-3">
       <div class="px-3.5 pb-1.5 flex items-center justify-between gap-2">
         <a href="https://level.immo" class="brand-logo text-base" translate="no">
           Level<span class="brand-dot">.</span><span class="laser-i">i</span>mmo
         </a>
         <div class="flex items-center gap-1.5">
-          <button type="button" id="btn-song-toggle" onclick="toggleSong()" class="text-[10.5px] px-2.5 py-1 rounded-full bg-emerald-500/20 border border-emerald-400/50 text-emerald-200 font-black cursor-pointer">
+          <button type="button" id="btn-song-toggle" onclick="toggleSong()" class="text-[10.5px] px-2.5 py-1 rounded-full bg-black/75 border border-emerald-400/50 text-emerald-200 font-black cursor-pointer">
             🎵 OFF
           </button>
         </div>
       </div>
-      <div id="greetings-slider" class="greetings-track" translate="no"></div>
     </header>
 
+    <!-- BANDERAS LATERALES (IZQUIERDA / DERECHA) CON FONDO NEGRO -->
+    <nav id="side-flags-left" class="side-flags side-flags--left" aria-label="Idiomas izquierda" translate="no"></nav>
+    <nav id="side-flags-right" class="side-flags side-flags--right" aria-label="Idiomas derecha" translate="no"></nav>
+
     <!-- FELICITACIÓN CENTRAL -->
-    <section id="hero-saludo-box" class="relative z-10 px-5 text-center space-y-1.5 my-auto py-4" translate="no">
+    <section id="hero-saludo-box" class="relative z-10 px-12 text-center space-y-1.5 my-auto py-4" translate="no">
       <div id="hero-saludo-idioma" class="text-[10.5px] font-black uppercase tracking-[0.2em] text-amber-300 drop-shadow">
         ES · Castellano
       </div>
@@ -201,16 +262,16 @@
           <span class="font-mono text-amber-300">API 4173 · AICAT 14200</span>
         </div>
         <a id="cta-valoracion-christmas" data-outbound="https://app.level-i.com/valoraciones" href="https://app.level-i.com/valoraciones?origen=christmas"
-          class="cta-laser block w-full text-center bg-emerald-500/90 hover:bg-emerald-400 text-gray-950 font-black py-2.5 rounded-xl text-xs sm:text-sm transition">
-          📐 Canjear mi Valoración Gratis →
+          class="cta-estudio block w-full text-center font-black py-2.5 rounded-xl text-xs sm:text-sm transition">
+          📐 Obtén tu Estudio de Valoración Gratis →
         </a>
         <div class="grid grid-cols-2 gap-2">
           <a data-outbound="https://level.immo" href="https://level.immo"
-            class="text-center bg-white/10 hover:bg-white/20 border border-white/25 text-white font-bold py-2 rounded-xl text-[11px] backdrop-blur-sm">
+            class="text-center bg-black/55 hover:bg-black/75 border border-white/25 text-white font-bold py-2 rounded-xl text-[11px] backdrop-blur-sm">
             🌐 level.immo
           </a>
           <a data-outbound="https://app.level-i.com/chivatazo-nacional" href="https://app.level-i.com/chivatazo-nacional"
-            class="text-center bg-amber-400/15 hover:bg-amber-400/25 border border-amber-400/50 text-amber-200 font-bold py-2 rounded-xl text-[11px] backdrop-blur-sm">
+            class="text-center bg-black/55 hover:bg-black/75 border border-amber-400/50 text-amber-200 font-bold py-2 rounded-xl text-[11px] backdrop-blur-sm">
             🎁 500 €* Chivatazo
           </a>
         </div>
@@ -302,13 +363,9 @@
         box.classList.add("salute-anim");
       }
 
-      const chips = document.querySelectorAll("#greetings-slider .greet-chip");
-      chips.forEach((el, i) => {
-        const active = i === indiceSaludo;
-        el.classList.toggle("active", active);
-        if (active) {
-          el.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
-        }
+      document.querySelectorAll(".flag-btn").forEach(btn => {
+        const active = Number(btn.dataset.idx) === indiceSaludo;
+        btn.classList.toggle("active", active);
       });
 
       sincronizarEnlacesSalida(item[0]);
@@ -338,7 +395,13 @@
     const songEl = document.getElementById("christmas-song");
     const btnSong = document.getElementById("btn-song-toggle");
     if (songEl) songEl.volume = 0.35;
-    function syncSongBtn() { if (btnSong && songEl) btnSong.textContent = songEl.paused ? "🎵 OFF" : "🔊 ON"; }
+    function syncSongBtn() {
+  if (!btnSong || !songEl) return;
+  const muted = songEl.paused;
+  btnSong.textContent = muted ? "🎵 OFF" : "🔊 ON";
+  btnSong.classList.toggle("is-muted", muted);
+}
+syncSongBtn();
     function toggleSong() {
       if (!songEl) return;
       if (songEl.paused) songEl.play().then(syncSongBtn).catch(() => {});
@@ -346,30 +409,6 @@
     }
 
     const vidArbol = document.getElementById("video-arbol");
-
-    function iniciarSliderTactil(slider) {
-      let pausado = false, resumeTimer = null, isDown = false, startX = 0, scrollStart = 0;
-      const pausar = () => { pausado = true; clearTimeout(resumeTimer); };
-      const reanudar = () => { clearTimeout(resumeTimer); resumeTimer = setTimeout(() => { pausado = false; }, 1600); };
-      slider.addEventListener("touchstart", pausar, { passive: true });
-      slider.addEventListener("touchend", reanudar, { passive: true });
-      slider.addEventListener("mouseenter", pausar);
-      slider.addEventListener("mouseleave", () => { isDown = false; reanudar(); });
-      slider.addEventListener("mousedown", e => { isDown = true; pausar(); startX = e.pageX - slider.offsetLeft; scrollStart = slider.scrollLeft; });
-      window.addEventListener("mouseup", () => { if (isDown) { isDown = false; reanudar(); } });
-      slider.addEventListener("mousemove", e => {
-        if (!isDown) return;
-        e.preventDefault();
-        slider.scrollLeft = scrollStart - (e.pageX - slider.offsetLeft - startX) * 1.4;
-      });
-      (function step() {
-        if (!pausado && slider.scrollWidth > slider.clientWidth) {
-          slider.scrollLeft += 0.65;
-          if (slider.scrollLeft >= slider.scrollWidth - slider.clientWidth - 1) slider.scrollLeft = 0;
-        }
-        requestAnimationFrame(step);
-      })();
-    }
 
     window.addEventListener("DOMContentLoaded", () => {
       limpiarCookiesIdioma();
@@ -385,14 +424,24 @@
       document.getElementById("html-root").lang = idiomaActual;
       document.getElementById("html-root").dir = idiomaActual === "ar" ? "rtl" : "ltr";
 
-      const slider = document.getElementById("greetings-slider");
-      if (slider) {
-        slider.innerHTML = FELICITACIONES_21.map(([code, flag, name, frase]) => `
-          <button type="button" onclick="seleccionarIdiomaFelicitacion('${code}')" class="greet-chip ${code === idiomaActual ? "active" : ""}">
-            <span>${flag}</span><span>${name}</span><span class="opacity-80">· ${frase}</span>
-          </button>
-        `).join("");
-        iniciarSliderTactil(slider);
+      const leftNav = document.getElementById("side-flags-left");
+      const rightNav = document.getElementById("side-flags-right");
+      if (leftNav && rightNav) {
+        const leftHtml = [];
+        const rightHtml = [];
+        FELICITACIONES_21.forEach(([code, flag, name], i) => {
+          const btn = `
+            <button type="button" data-idx="${i}" title="${name}" aria-label="${name}"
+              onclick="seleccionarIdiomaFelicitacion('${code}')"
+              class="flag-btn ${code === idiomaActual ? "active" : ""}">
+              <span>${flag}</span>
+            </button>
+          `;
+          if (i % 2 === 0) leftHtml.push(btn);
+          else rightHtml.push(btn);
+        });
+        leftNav.innerHTML = leftHtml.join("");
+        rightNav.innerHTML = rightHtml.join("");
       }
 
       pintarSaludo(indiceSaludo, false);
