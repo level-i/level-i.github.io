@@ -196,21 +196,21 @@
     .salute-anim { animation: saluteIn 0.45s ease-out; }
 
     @keyframes mutePulse {
-  0%, 100% {
-    opacity: 1;
-    box-shadow: 0 0 0 0 rgba(52, 211, 153, 0.45);
-    border-color: rgba(52, 211, 153, 0.55);
-  }
-  50% {
-    opacity: 0.45;
-    box-shadow: 0 0 0 6px rgba(52, 211, 153, 0);
-    border-color: rgba(251, 191, 36, 0.85);
-  }
-}
+      0%, 100% {
+        opacity: 1;
+        box-shadow: 0 0 0 0 rgba(52, 211, 153, 0.45);
+        border-color: rgba(52, 211, 153, 0.55);
+      }
+      50% {
+        opacity: 0.45;
+        box-shadow: 0 0 0 6px rgba(52, 211, 153, 0);
+        border-color: rgba(251, 191, 36, 0.85);
+      }
+    }
 
-#btn-song-toggle.is-muted {
-  animation: mutePulse 1.6s ease-in-out infinite;
-}
+    #btn-song-toggle.is-muted {
+      animation: mutePulse 1.6s ease-in-out infinite;
+    }
   </style>
 </head>
 <body translate="no">
@@ -263,7 +263,7 @@
         </div>
         <a id="cta-valoracion-christmas" data-outbound="https://app.level-i.com/valoraciones" href="https://app.level-i.com/valoraciones?origen=christmas"
           class="cta-estudio block w-full text-center font-black py-2.5 rounded-xl text-xs sm:text-sm transition">
-          📐 Obtén tu Estudio de Valoración Gratis →
+          📐 <span id="cta-valoracion-text">Obtén tu Estudio de Valoración Gratis</span> →
         </a>
         <div class="grid grid-cols-2 gap-2">
           <a data-outbound="https://level.immo" href="https://level.immo"
@@ -300,10 +300,34 @@
       ["ar","🇦🇪","العربية","أعياد سعيدة وعام 2027 مبارك!"],
       ["zh-CN","🇨🇳","中文","节日快乐，2027大吉！"],
       ["ja","🇯🇵","日本語","楽しいホリデーと素敵な2027年を！"],
-      ["gn","🇵🇾","Guaraní","Vy'apavẽ Arete ha 2027 Porã!"],
+      ["gn","🇵🇾","Guaraní","Vy'apavê Arete ha 2027 Porã!"],
       ["la","🏛️","Latina","Felix Natalis et Annus 2027 Faustus!"]
     ];
     const CODIGOS_21 = FELICITACIONES_21.map(i => i[0]);
+
+    const CTA_VALORACION_21 = {
+      "es": "Obtén tu Estudio de Valoración Gratis",
+      "ca": "Obtén el teu Estudi de Valoració Gratuït",
+      "eu": "Lortu zure Doako Balorazio Azterketa",
+      "gl": "Obtén o teu Estudo de Valoración De Balde",
+      "pt": "Obtenha o seu Estudo de Avaliação Gratuito",
+      "fr": "Obtenez votre Étude d'Évaluation Gratuite",
+      "it": "Ottieni il tuo Studio di Valutazione Gratuito",
+      "de": "Erhalten Sie Ihre kostenlose Bewertungsstudie",
+      "en": "Get Your Free Valuation Study",
+      "nl": "Ontvang uw gratis waarderingsrapport",
+      "da": "Få din gratis vurderingsrapport",
+      "cs": "Získejte bezplatný odhad hodnoty",
+      "ro": "Obține evaluarea ta gratuită",
+      "pl": "Uzyskaj bezpłatną wycenę nieruchomości",
+      "uk": "Отримайте безкоштовну оцінку нерухомості",
+      "ru": "Получите бесплатную оценку недвижимости",
+      "ar": "احصل على دراسة تقييم مجانية",
+      "zh-CN": "获取免费房产评估报告",
+      "ja": "無料査定レポートを受け取る",
+      "gn": "Eguereko ne ñemomba'e repykue reiete",
+      "la": "Accipe aestimationem gratuitam"
+    };
 
     function normalizarIdioma(raw) {
       const s = String(raw || "es").trim();
@@ -332,6 +356,14 @@
     let indiceSaludo = 0;
     let timerSaludo = null;
     let idiomaActual = "es";
+
+    function actualizarCtaValoracion(lang) {
+      const code = normalizarIdioma(lang);
+      const ctaText = document.getElementById("cta-valoracion-text");
+      if (ctaText) {
+        ctaText.textContent = CTA_VALORACION_21[code] || CTA_VALORACION_21.es;
+      }
+    }
 
     function sincronizarEnlacesSalida(lang) {
       const urlParams = new URLSearchParams(location.search);
@@ -368,6 +400,7 @@
         btn.classList.toggle("active", active);
       });
 
+      actualizarCtaValoracion(item[0]);
       sincronizarEnlacesSalida(item[0]);
     }
 
@@ -396,12 +429,12 @@
     const btnSong = document.getElementById("btn-song-toggle");
     if (songEl) songEl.volume = 0.35;
     function syncSongBtn() {
-  if (!btnSong || !songEl) return;
-  const muted = songEl.paused;
-  btnSong.textContent = muted ? "🎵 OFF" : "🔊 ON";
-  btnSong.classList.toggle("is-muted", muted);
-}
-syncSongBtn();
+      if (!btnSong || !songEl) return;
+      const muted = songEl.paused;
+      btnSong.textContent = muted ? "🎵 OFF" : "🔊 ON";
+      btnSong.classList.toggle("is-muted", muted);
+    }
+    syncSongBtn();
     function toggleSong() {
       if (!songEl) return;
       if (songEl.paused) songEl.play().then(syncSongBtn).catch(() => {});
