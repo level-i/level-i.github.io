@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Level.immo | Mis Ventas · Consola del Propietario</title>
-  <meta name="description" content="Sigue tu venta en tiempo real: interesados, me gusta, visitas agendadas, publicación con 4 fotos, check-in documental y firma del mandato. API 4173 · AICAT 14200.">
+  <meta name="description" content="Sigue tu venta en tiempo real: valoración aproximada, visita in situ de Advisor, publicación con 4 fotos, check-in documental y firma del mandato. API 4173 · AICAT 14200.">
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
     * { box-sizing: border-box; scrollbar-width: thin; scrollbar-color: #334155 #0b1120; }
@@ -56,8 +56,8 @@
       <span class="text-[11px] px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/40 font-black uppercase tracking-wider">
         🏠 Mis Ventas
       </span>
-      <span id="ui-exp-top" class="hidden sm:inline-block font-mono text-[11px] px-2.5 py-0.5 rounded-full bg-gray-800 text-amber-300 border border-gray-700">
-        EXP-2026-DEMO
+      <span id="ui-exp-top" class="hidden font-mono text-[11px] px-2.5 py-0.5 rounded-full bg-gray-800 text-amber-300 border border-gray-700">
+        —
       </span>
     </div>
 
@@ -68,11 +68,61 @@
       <a data-outbound="https://app.level-i.com/valoraciones" href="https://app.level-i.com/valoraciones" class="hidden md:inline-block px-3 py-1.5 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/40 text-emerald-300 font-bold transition">
         📐 Nueva Valoración
       </a>
+      <button type="button" id="btn-logout" onclick="cerrarSesion()" class="hidden px-3 py-1.5 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/40 text-rose-300 font-bold cursor-pointer transition">
+        Salir
+      </button>
       <select id="level-lang-picker" onchange="cambiarIdiomaLevel(this.value)" class="bg-gray-900 border border-gray-700 text-gray-200 px-2 py-1.5 rounded-lg text-xs font-bold cursor-pointer" translate="no"></select>
     </div>
   </header>
 
-  <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-6">
+  <!-- PANTALLA DE ACCESO REAL (EMAIL + PIN) -->
+  <section id="vista-login" class="flex-1 flex items-center justify-center px-4 py-12">
+    <div class="card-dark rounded-3xl p-6 sm:p-8 max-w-md w-full border-emerald-500/40 shadow-2xl space-y-5">
+      <div class="space-y-1.5">
+        <div class="inline-flex items-center gap-2 text-[11px] font-bold uppercase tracking-wider text-emerald-400">
+          <span class="live-dot"></span> Acceso Privado de Propietarios
+        </div>
+        <h1 class="text-2xl font-black text-white">Entra a tu consola Mis Ventas</h1>
+        <p class="text-xs text-gray-400 leading-relaxed">
+          Introduce el correo electrónico con el que solicitaste tu valoración. Te enviaremos un <strong>PIN de 6 dígitos</strong> para abrir tu expediente real.
+        </p>
+      </div>
+
+      <div id="login-alert" class="hidden text-xs font-bold p-3 rounded-xl border"></div>
+
+      <!-- PASO 1: EMAIL -->
+      <form id="form-login-email" class="space-y-3.5">
+        <div>
+          <label for="login-email" class="block text-[11px] font-bold uppercase text-gray-400 mb-1">Correo electrónico *</label>
+          <input type="email" id="login-email" required placeholder="tuemail@ejemplo.com" autocomplete="email" class="input-dark w-full rounded-xl px-3.5 py-3 text-sm font-semibold">
+        </div>
+        <button type="submit" id="btn-enviar-pin" class="w-full bg-emerald-500 hover:bg-emerald-400 text-gray-950 font-black py-3 rounded-xl text-sm cursor-pointer transition shadow-lg shadow-emerald-500/20">
+          📩 Recibir PIN de acceso en mi correo
+        </button>
+      </form>
+
+      <!-- PASO 2: PIN -->
+      <form id="form-login-pin" class="hidden space-y-3.5 pt-4 border-t border-gray-800">
+        <div>
+          <label for="login-pin" class="block text-[11px] font-bold uppercase text-amber-300 mb-1">Código PIN de 6 dígitos *</label>
+          <input type="text" id="login-pin" inputmode="numeric" maxlength="6" required placeholder="000000" class="input-dark w-full rounded-xl px-3.5 py-3 text-center text-2xl font-black tracking-[0.4em]">
+        </div>
+        <button type="submit" id="btn-verificar-pin" class="w-full bg-amber-400 hover:bg-amber-300 text-gray-950 font-black py-3 rounded-xl text-sm cursor-pointer transition shadow-lg shadow-amber-500/20">
+          🔓 Acceder a mi expediente real →
+        </button>
+        <button type="button" onclick="resetLoginEmail()" class="w-full bg-gray-800 hover:bg-gray-700 border border-gray-700 text-gray-300 font-bold py-2 rounded-xl text-xs cursor-pointer transition">
+          Cambiar correo electrónico
+        </button>
+      </form>
+
+      <div class="pt-3 border-t border-gray-800/80 text-center text-[11px] text-gray-500">
+        ¿Aún no tienes valoración? <a href="https://app.level-i.com/valoraciones" class="text-emerald-400 font-bold hover:underline">Solicita tu 1.ª Valoración Gratis →</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- CONSOLA REAL (OCULTA HASTA VALIDAR PIN) -->
+  <main id="vista-consola" class="hidden flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-6">
 
     <!-- 1. CABECERA DEL EXPEDIENTE + BARRA DE 5 FASES -->
     <section class="card-dark rounded-3xl p-5 sm:p-7 space-y-5 border-emerald-500/35">
@@ -83,15 +133,18 @@
           </div>
           <h1 id="ui-inmueble-titulo" class="text-2xl sm:text-3xl font-black text-white">Tu Propiedad en Venta</h1>
           <p class="text-xs sm:text-sm text-gray-400">
-            Titular: <strong id="ui-titular-email" class="text-gray-200">propietario@level.immo</strong> ·
-            RC: <strong id="ui-rc" class="font-mono text-emerald-300">Pendiente de contraste</strong> ·
+            Titular: <strong id="ui-titular-nombre" class="text-white">—</strong> (<span id="ui-titular-email" class="text-gray-300">—</span>) ·
+            RC: <strong id="ui-rc" class="font-mono text-emerald-300">—</strong> ·
             Advisor asignado: <strong id="ui-advisor" class="text-amber-300">Equipo Zona Level.immo</strong>
           </p>
         </div>
 
         <div class="flex flex-wrap items-center gap-2.5 text-xs">
-          <a id="btn-ver-ficha-suite" data-outbound="https://app.level-i.com/suite" href="https://app.level-i.com/suite" class="px-4 py-2.5 rounded-xl bg-white/5 hover:bg-white/10 border border-gray-700 text-white font-bold transition">
-            👁️ Ver Ficha Pública
+          <a id="btn-ver-valoracion-a4" href="#" target="_blank" rel="noopener noreferrer" class="hidden px-4 py-2.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/50 text-emerald-300 font-black transition">
+            📄 Ver mi Valoración A4
+          </a>
+          <a id="btn-pedir-visita-advisor" href="#" target="_blank" rel="noopener noreferrer" class="px-4 py-2.5 rounded-xl bg-white/5 hover:bg-white/10 border border-gray-700 text-white font-bold transition">
+            📅 Solicitar Visita In Situ
           </a>
           <button type="button" onclick="irAPestana('tab-firma')" class="px-4 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-gray-950 font-black cursor-pointer transition shadow-lg shadow-amber-500/20">
             ✍️ Aceptar y Firmar Mandato →
@@ -99,37 +152,56 @@
         </div>
       </div>
 
+      <!-- 3 ESCENARIOS DE VALORACIÓN APROXIMADA -->
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 bg-[#070b14] border border-gray-800 rounded-2xl p-4">
+        <div class="text-center p-2">
+          <div class="text-[10.5px] font-bold uppercase text-gray-400">Venta Ágil (Aprox.)</div>
+          <div id="val-rapida" class="text-xl font-black text-white mt-0.5">—</div>
+        </div>
+        <div class="text-center p-2 sm:border-x border-gray-800">
+          <div class="text-[10.5px] font-bold uppercase text-emerald-400">Mercado Recomendado (Aprox.)</div>
+          <div id="val-normal" class="text-xl font-black text-emerald-300 mt-0.5">—</div>
+        </div>
+        <div class="text-center p-2">
+          <div class="text-[10.5px] font-bold uppercase text-amber-300">Techo Orientativo (Aprox.)</div>
+          <div id="val-alta" class="text-xl font-black text-amber-300 mt-0.5">—</div>
+        </div>
+      </div>
+      <p class="text-[11.5px] text-gray-400 leading-relaxed">
+        ℹ️ <strong class="text-gray-200">Procedimiento oficial:</strong> Tras esta valoración online aproximada, un <strong class="text-white">Advisor de Level.immo</strong> realizará la <strong class="text-white">visita in situ</strong> (estado, acabados y calidades). Con su informe, la <strong class="text-white">Dirección de Zona</strong> te comunicará el precio aconsejable y el límite máximo estipulado para que tú decidas el PVP definitivo (honorarios incluidos).
+      </p>
+
       <!-- 5 FASES DEL PROCEDIMIENTO -->
       <div class="grid grid-cols-2 sm:grid-cols-5 gap-2 text-[11px] font-bold text-center">
-        <div id="fase-1" class="p-2.5 rounded-xl bg-emerald-500/20 border border-emerald-400 text-emerald-200">1. Valoración ✓</div>
-        <div id="fase-2" class="p-2.5 rounded-xl bg-amber-500/20 border border-amber-400 text-amber-200">2. Publicar (4 Fotos)</div>
-        <div id="fase-3" class="p-2.5 rounded-xl bg-gray-900 border border-gray-700 text-gray-400">3. Check-in Documental</div>
-        <div id="fase-4" class="p-2.5 rounded-xl bg-gray-900 border border-gray-700 text-gray-400">4. Firma Mandato</div>
+        <div id="fase-1" class="p-2.5 rounded-xl bg-emerald-500/20 border border-emerald-400 text-emerald-200">1. Valoración Aprox. ✓</div>
+        <div id="fase-2" class="p-2.5 rounded-xl bg-amber-500/20 border border-amber-400 text-amber-200">2. Visita In Situ Advisor</div>
+        <div id="fase-3" class="p-2.5 rounded-xl bg-gray-900 border border-gray-700 text-gray-400">3. Precio Dirección Zona</div>
+        <div id="fase-4" class="p-2.5 rounded-xl bg-gray-900 border border-gray-700 text-gray-400">4. Check-in y Mandato</div>
         <div id="fase-5" class="p-2.5 rounded-xl bg-gray-900 border border-gray-700 text-gray-400">5. Venta en Notaría</div>
       </div>
     </section>
 
-    <!-- 2. TERMÓMETRO DE TU VENTA EN VIVO (4 KPIs + GPS SI HAY VISITA) -->
+    <!-- 2. TERMÓMETRO DE TU VENTA EN VIVO (4 KPIs REALES A 0 HASTA PUBLICACIÓN) -->
     <section class="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
       <div class="card-dark rounded-2xl p-4 space-y-1">
         <div class="text-[11px] font-bold text-gray-400 uppercase">🔥 Leads / Interesados</div>
-        <div id="kpi-interesados" class="text-3xl font-black text-emerald-400">6</div>
+        <div id="kpi-interesados" class="text-3xl font-black text-emerald-400">0</div>
         <div class="text-[11px] text-gray-500">Solicitudes activas Elena AI</div>
       </div>
       <div class="card-dark rounded-2xl p-4 space-y-1">
         <div class="text-[11px] font-bold text-gray-400 uppercase">❤️ Me Gusta</div>
-        <div id="kpi-likes" class="text-3xl font-black text-rose-400">19</div>
+        <div id="kpi-likes" class="text-3xl font-black text-rose-400">0</div>
         <div class="text-[11px] text-gray-500">Guardados en Mercado Real</div>
       </div>
       <div class="card-dark rounded-2xl p-4 space-y-1">
         <div class="text-[11px] font-bold text-gray-400 uppercase">👁️ Aperturas de Ficha</div>
-        <div id="kpi-aperturas" class="text-3xl font-black text-sky-400">142</div>
+        <div id="kpi-aperturas" class="text-3xl font-black text-sky-400">0</div>
         <div class="text-[11px] text-gray-500">Visualizaciones en Level.Suite</div>
       </div>
       <div class="card-dark rounded-2xl p-4 space-y-1 border-amber-500/40">
         <div class="text-[11px] font-bold text-amber-300 uppercase">📅 Visitas Agendadas</div>
-        <div id="kpi-visitas" class="text-3xl font-black text-amber-300">2</div>
-        <div id="kpi-proxima-visita" class="text-[11px] text-gray-300 font-semibold">Próxima: Pendiente de confirmar</div>
+        <div id="kpi-visitas" class="text-3xl font-black text-amber-300">0</div>
+        <div id="kpi-proxima-visita" class="text-[11px] text-gray-300 font-semibold">Pendiente de visita in situ</div>
         <div id="box-gps-visita" class="pt-1.5 hidden">
           <a id="btn-gps-visita" href="#" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-gray-950 font-black text-[11px] transition">
             🧭 Activar GPS · Cómo llegar ↗
@@ -141,7 +213,7 @@
     <!-- 3. NAVEGACIÓN POR PESTAÑAS -->
     <nav class="flex flex-wrap gap-2 text-xs">
       <button type="button" id="btn-tab-publicar" onclick="irAPestana('tab-publicar')" class="tab-active px-4 py-2.5 rounded-xl bg-gray-900 border border-gray-700 text-gray-200 cursor-pointer transition">
-        1. Publicar Ahora (4 Fotos y Precio)
+        1. Precio, Honorarios y 4 Fotos
       </button>
       <button type="button" id="btn-tab-documentos" onclick="irAPestana('tab-documentos')" class="px-4 py-2.5 rounded-xl bg-gray-900 border border-gray-700 text-gray-200 hover:bg-gray-800 font-bold cursor-pointer transition">
         2. Check-in Documental (<span id="badge-docs-tab">0/5</span>)
@@ -151,22 +223,22 @@
       </button>
     </nav>
 
-    <!-- PESTAÑA 1: PUBLICAR CON HASTA 4 FOTOS MIENTRAS GESTIONAMOS EL PAPELEO -->
+    <!-- PESTAÑA 1: PRECIO (CON HONORARIOS INCLUIDOS) Y 4 FOTOS -->
     <section id="tab-publicar" class="grid grid-cols-1 lg:grid-cols-12 gap-6">
       <div class="lg:col-span-7 card-dark rounded-2xl p-5 sm:p-6 space-y-4">
         <div class="border-b border-gray-800 pb-3">
-          <span class="text-[11px] font-black uppercase tracking-wider text-emerald-400">Empieza hoy sin esperar al papeleo</span>
-          <h2 class="text-lg font-black text-white mt-0.5">📸 Sube hasta 4 fotos y activa visitas desde ya</h2>
+          <span class="text-[11px] font-black uppercase tracking-wider text-emerald-400">Prepara tu lanzamiento con tu Advisor</span>
+          <h2 class="text-lg font-black text-white mt-0.5">📸 Simula tu PVP (honorarios incluidos) y sube hasta 4 fotos</h2>
           <p class="text-xs text-gray-400 mt-1">
-            Mientras completamos tu Check-in Documental, podemos publicar tu inmueble de forma anónima (sin dirección exacta ni fachadas) para captar compradores verificados y agendar las primeras visitas con tu Advisor.
+            El PVP que decidas tras la visita del Advisor y el visto bueno de la Dirección de Zona incluye siempre los honorarios de Level.immo (<strong>3 % + IVA</strong>, base imponible mínima de <strong>6.000 € + IVA</strong>).
           </p>
         </div>
 
         <form id="form-publicar-4fotos" class="space-y-4 text-xs">
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
             <div>
-              <label for="pub-precio" class="block font-bold text-gray-300 mb-1">Precio Neto deseado por ti (€) *</label>
-              <input type="number" id="pub-precio" value="240000" min="15000" step="500" oninput="recalcularHonorarios()" required class="input-dark w-full rounded-xl px-3 py-2.5 text-sm font-black">
+              <label for="pub-precio" class="block font-bold text-gray-300 mb-1">PVP de salida (honorarios incluidos) € *</label>
+              <input type="number" id="pub-precio" value="200000" min="30000" step="1000" oninput="recalcularHonorarios()" required class="input-dark w-full rounded-xl px-3 py-2.5 text-sm font-black">
             </div>
             <div>
               <label for="pub-tel" class="block font-bold text-gray-300 mb-1">Teléfono / WhatsApp de contacto *</label>
@@ -174,12 +246,17 @@
             </div>
           </div>
 
+          <!-- AVISO SI SUPERA EL TECHO -->
+          <div id="warn-techo" class="hidden bg-amber-500/15 border border-amber-400/50 text-amber-200 rounded-xl p-3 text-[11.5px]">
+            ⚠️ Este importe supera el techo orientativo de tu valoración (<strong id="warn-techo-val">—</strong>). El PVP definitivo deberá situarse dentro del límite estipulado tras la visita in situ del Advisor y validación de la Dirección de Zona.
+          </div>
+
           <!-- DESGLOSE TRANSPARENTE DE HONORARIOS -->
           <div id="box-desglose-honorarios" class="bg-[#070b14] border border-amber-500/35 rounded-xl p-3.5 space-y-1.5 text-xs"></div>
 
           <div>
-            <label for="pub-desc" class="block font-bold text-gray-300 mb-1">Puntos fuertes de tu propiedad *</label>
-            <textarea id="pub-desc" rows="3" required placeholder="Luz natural, reforma reciente, terraza, cercanía a servicios, disponibilidad para visitas..." class="input-dark w-full rounded-xl px-3 py-2.5 text-xs"></textarea>
+            <label for="pub-desc" class="block font-bold text-gray-300 mb-1">Puntos fuertes y observaciones para el Advisor *</label>
+            <textarea id="pub-desc" rows="3" required placeholder="Luz natural, reforma reciente, terraza, cercanía a servicios, disponibilidad horaria para la visita in situ..." class="input-dark w-full rounded-xl px-3 py-2.5 text-xs"></textarea>
           </div>
 
           <!-- SUBIDA 4 FOTOS -->
@@ -195,27 +272,27 @@
           </div>
 
           <button type="submit" id="btn-publicar-ahora" class="w-full bg-emerald-500 hover:bg-emerald-400 text-gray-950 font-black py-3 rounded-xl text-sm cursor-pointer transition shadow-lg shadow-emerald-500/20">
-            🚀 Publicar en Radar y Activar Visitas →
+            🚀 Enviar Fotos y Solicitar Validación de Zona →
           </button>
         </form>
       </div>
 
-      <!-- COLUMNA DERECHA: RESUMEN DE CÓMO FUNCIONA -->
+      <!-- COLUMNA DERECHA -->
       <aside class="lg:col-span-5 space-y-4">
         <div class="card-dark rounded-2xl p-5 space-y-3">
-          <h3 class="text-sm font-black text-amber-300 uppercase tracking-wider">⚡ Por qué publicar mientras tramitamos el papeleo</h3>
+          <h3 class="text-sm font-black text-amber-300 uppercase tracking-wider">⚡ Cómo fijamos el precio ganador</h3>
           <ul class="space-y-2.5 text-xs text-gray-300 leading-relaxed">
-            <li><strong class="text-white">1. Sin esperas innecesarias:</strong> empezamos a medir demanda real desde el primer día con tus 4 fotos.</li>
-            <li><strong class="text-white">2. Compradores filtrados:</strong> solo agendamos visita con interesados verificados por tu Advisor de zona.</li>
-            <li><strong class="text-white">3. Privacidad garantizada:</strong> nunca mostramos tu dirección exacta ni tu teléfono en el escaparate.</li>
-            <li><strong class="text-white">4. Todo trazable aquí:</strong> verás cada apertura, cada Me Gusta y cada visita agendada en este panel.</li>
+            <li><strong class="text-white">1. Valoración aproximada:</strong> ya la tienes disponible en tu botón A4.</li>
+            <li><strong class="text-white">2. Visita in situ de Advisor:</strong> revisamos estado real, calidades y acabados.</li>
+            <li><strong class="text-white">3. Validación Dirección de Zona:</strong> te informamos del precio aconsejable y del límite máximo estipulado.</li>
+            <li><strong class="text-white">4. Tú decides el PVP:</strong> dentro de ese límite, con honorarios incluidos (3 % + IVA, mín. 6.000 € + IVA).</li>
           </ul>
         </div>
 
         <div class="card-dark rounded-2xl p-5 border-emerald-500/35 space-y-2.5">
-          <div class="text-xs font-black text-emerald-300 uppercase">📅 Próximas visitas con tu Advisor</div>
+          <div class="text-xs font-black text-emerald-300 uppercase">📅 Concertar visita con tu Advisor</div>
           <p class="text-xs text-gray-400 leading-relaxed">
-            Cuando un comprador solicite visita, tu Advisor de zona confirmará día y hora contigo y quedará agendada automáticamente en el calendario, activando el acceso GPS.
+            ¿Quieres agilizar la visita in situ de tu Advisor de zona? Escríbenos directamente indicando tu disponibilidad.
           </p>
           <a id="btn-wa-advisor" href="https://wa.me/34641451736" target="_blank" rel="noopener noreferrer" class="inline-flex items-center justify-center w-full bg-gray-800 hover:bg-gray-700 border border-emerald-500/40 text-emerald-300 font-bold py-2.5 rounded-xl text-xs transition">
             💬 Hablar con mi Advisor por WhatsApp
@@ -230,7 +307,7 @@
         <div>
           <h2 class="text-lg font-black text-white">📋 Check-in Documental Previo a Notaría</h2>
           <p class="text-xs text-gray-400 mt-0.5">
-            Sube o marca los documentos que ya tienes listos. Si te falta alguno (Nota Simple, CEE, Cédula), nuestro equipo lo tramita por ti.
+            Para cada documento puedes <strong>subir tu archivo</strong> si ya lo tienes, o <strong>solicitar gestión a Level.immo</strong>.
           </p>
         </div>
         <span id="doc-progress-pill" class="px-3.5 py-1.5 rounded-full bg-amber-500/15 border border-amber-400/50 text-amber-300 text-xs font-black">
@@ -259,16 +336,16 @@
 
           <div class="space-y-3 text-xs text-gray-300 leading-relaxed">
             <div class="bg-[#070b14] border border-gray-800 rounded-xl p-4 space-y-1.5">
-              <div class="font-black text-emerald-300">1. Honorarios claros y solo a éxito</div>
-              <p><strong>3 %</strong> sobre el precio de venta a partir de 200.000 €, con un mínimo de <strong>6.000 € + 21 % IVA</strong>. Se devengan únicamente al formalizar la compraventa.</p>
+              <div class="font-black text-emerald-300">1. Honorarios claros, incluidos en el PVP y solo a éxito</div>
+              <p><strong>3 % + 21 % IVA</strong> sobre el precio de venta, con una base imponible mínima de <strong>6.000 € + 21 % IVA (7.260 € IVA incl.)</strong>. Se devengan únicamente al formalizar la compraventa.</p>
             </div>
             <div class="bg-[#070b14] border border-gray-800 rounded-xl p-4 space-y-1.5">
-              <div class="font-black text-sky-300">2. Gestión integral hasta Notaría</div>
-              <p>Incluye publicación en Radar y Level.Suite (SEO en 21 idiomas), filtrado de compradores, agenda de visitas con tu Advisor asignado, revisión documental y acompañamiento en arras y firma notarial.</p>
+              <div class="font-black text-sky-300">2. Visita in situ, Dirección de Zona y gestión hasta Notaría</div>
+              <p>Incluye visita in situ de Advisor, estudio de precio aconsejable y límite por Dirección de Zona, publicación en Radar y Level.Suite (SEO en 21 idiomas), filtrado de compradores, revisión documental y acompañamiento en arras y firma notarial.</p>
             </div>
             <div class="bg-[#070b14] border border-gray-800 rounded-xl p-4 space-y-1.5">
               <div class="font-black text-amber-300">3. Difusión a toda la red de Advisors y Fan Zone</div>
-              <p>En cuanto aceptas y firmas el mandato, tu propiedad se activa en toda nuestra red comercial para acelerar el cierre.</p>
+              <p>En cuanto aceptas y firmas el mandato dentro del límite estipulado, tu propiedad se activa en toda nuestra red comercial para acelerar el cierre.</p>
             </div>
           </div>
         </div>
@@ -285,9 +362,9 @@
             </p>
 
             <div class="bg-[#070b14] border border-gray-800 rounded-xl p-3.5 text-xs space-y-1">
-              <div class="flex justify-between"><span class="text-gray-400">Precio Neto Propietario:</span><strong id="firma-neto" class="text-white">240.000 €</strong></div>
-              <div class="flex justify-between"><span class="text-gray-400">Honorarios (+21% IVA):</span><strong id="firma-hon" class="text-amber-300">8.712 €</strong></div>
-              <div class="flex justify-between border-t border-gray-800 pt-1.5 text-sm"><span class="text-emerald-300 font-bold">PVP Publicación:</span><strong id="firma-pvp" class="text-emerald-400">248.712 €</strong></div>
+              <div class="flex justify-between"><span class="text-gray-400">PVP Publicación (honorarios incl.):</span><strong id="firma-pvp" class="text-white">—</strong></div>
+              <div class="flex justify-between"><span class="text-gray-400">Honorarios (+21 % IVA):</span><strong id="firma-hon" class="text-amber-300">—</strong></div>
+              <div class="flex justify-between border-t border-gray-800 pt-1.5 text-sm"><span class="text-emerald-300 font-bold">Neto Estimado Propietario:</span><strong id="firma-neto" class="text-emerald-400">—</strong></div>
             </div>
 
             <label class="flex items-start gap-2.5 bg-emerald-500/5 border border-emerald-500/25 rounded-xl p-3 cursor-pointer text-[11px] text-gray-300">
@@ -317,12 +394,14 @@
   <div id="toast-msg" class="toast-notification"></div>
 
   <script>
+    const WEBHOOK_PIN     = "https://hook.eu1.make.com/2mpvvwc5ko0mw86imqegbr96skerg8nt";
     const WEBHOOK_INGESTA = "https://hook.eu1.make.com/loy5kvv4qmnvo748fmxo2qvt48mbf986";
     const WEBHOOK_FOTOS   = "https://hook.eu1.make.com/2m0es5wfi84xf539fyoko870d2jip4b8";
     const WEBHOOK_ELENA   = "https://hook.eu1.make.com/3w2wmbbcc3evnvg8ajo3kjkucrd6dfkw";
-    const STORAGE_KEY     = "level_mis_ventas_state_v1";
+    const SESSION_KEY     = "level_mis_ventas_real_exp_v2";
+    const STORAGE_KEY     = "level_mis_ventas_state_v2";
 
-    /* === 1. 21 IDIOMAS + LIMPIEZA TOTAL DE COOKIES GOOGTRANS === */
+    /* === 1. 21 IDIOMAS === */
     const IDIOMAS_21 = [
       ["es","🇪🇸 ES · Castellano"],["ca","🟨 CA · Català"],["eu","🟢 EU · Euskara"],
       ["gl","🟦 GL · Galego"],["pt","🇵🇹 PT · Português"],["fr","🇫🇷 FR · Français"],
@@ -342,11 +421,9 @@
       if (CODIGOS_21.includes(low)) return low;
       return "es";
     }
-
     function obtenerCookiesGoogtrans() {
       return document.cookie.split(";").map(c => c.trim()).filter(c => c.startsWith("googtrans=")).map(c => c.slice(10));
     }
-
     function limpiarCookiesIdioma() {
       const paths = [...new Set(["/", location.pathname, location.pathname.replace(/\/$/, "") || "/"])];
       const host = location.hostname;
@@ -361,18 +438,14 @@
       }
       [...new Set(domains)].forEach(d => {
         const domPart = d ? `; domain=${d}` : "";
-        paths.forEach(p => {
-          document.cookie = `googtrans=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=${p}${domPart}`;
-        });
+        paths.forEach(p => { document.cookie = `googtrans=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=${p}${domPart}`; });
       });
     }
-
     function setCookieIdioma(lang) {
       limpiarCookiesIdioma();
       if (lang === "es") return;
       document.cookie = `googtrans=/es/${lang}; path=/; expires=Fri, 31 Dec 2027 23:59:59 GMT`;
     }
-
     function googleTranslateElementInit() {
       new google.translate.TranslateElement({ pageLanguage: "es", includedLanguages: CODIGOS_21.join(","), autoDisplay: false }, "google_translate_element");
     }
@@ -381,7 +454,6 @@
       s.src = "//translate.google.com/translate_a/element.js?cb=googleTranslateElementInit";
       document.body.appendChild(s);
     })();
-
     function cambiarIdiomaLevel(lang) {
       const norm = normalizarIdioma(lang);
       try {
@@ -395,13 +467,11 @@
       location.href = u.toString();
     }
 
-    /* === 2. ESTADO DEL EXPEDIENTE === */
+    /* === 2. VARIABLES DEL EXPEDIENTE REAL === */
     const urlParams = new URLSearchParams(location.search);
-    const idExp = (urlParams.get("id") || "EXP-2026-DEMO").trim();
-    const emailUrl = (urlParams.get("email") || "").trim().toLowerCase();
-    const rcUrl = (urlParams.get("rc") || "").trim().toUpperCase();
     let refColaborador = (urlParams.get("ref") || sessionStorage.getItem("level_ref") || "").trim();
     let idiomaActual = "es";
+    let expedienteActual = null;
     let rawFiles = [];
 
     const DOCS_CHECKLIST = [
@@ -412,39 +482,178 @@
       { id: "ibi_com", label: "Último recibo del IBI y certificado de Comunidad al corriente" }
     ];
 
+    function fmtEur(n) {
+      const num = Number(n) || 0;
+      return num > 0 ? num.toLocaleString("es-ES", { maximumFractionDigits: 0 }) + " €" : "Pendiente";
+    }
     function getEstado() {
+      const key = STORAGE_KEY + "_" + (expedienteActual?.record_id || "tmp");
       const def = { docs: {}, publicado: false, firmado: false, canalFirma: "" };
-      try { return Object.assign(def, JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}")); } catch (_) { return def; }
+      try { return Object.assign(def, JSON.parse(localStorage.getItem(key) || "{}")); } catch (_) { return def; }
     }
     function saveEstado(st) {
-      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(st)); } catch (_) {}
+      const key = STORAGE_KEY + "_" + (expedienteActual?.record_id || "tmp");
+      try { localStorage.setItem(key, JSON.stringify(st)); } catch (_) {}
     }
-
     function mostrarToast(msg) {
       const t = document.getElementById("toast-msg");
       t.textContent = msg; t.classList.add("show");
       setTimeout(() => t.classList.remove("show"), 3500);
     }
 
-    function calcularHonorarios(neto) {
-      const n = Number(neto) || 0;
-      const base = n >= 200000 ? Math.round(n * 0.03) : 6000;
+    /* === 3. LOGIN REAL POR EMAIL + PIN === */
+    function showLoginAlert(msg, isOk) {
+      const box = document.getElementById("login-alert");
+      box.textContent = msg;
+      box.className = "text-xs font-bold p-3 rounded-xl border " + (isOk
+        ? "bg-emerald-950/60 border-emerald-500/50 text-emerald-200"
+        : "bg-rose-950/60 border-rose-500/50 text-rose-200");
+    }
+    function resetLoginEmail() {
+      document.getElementById("login-email").readOnly = false;
+      document.getElementById("login-pin").value = "";
+      document.getElementById("form-login-pin").classList.add("hidden");
+      document.getElementById("login-alert").className = "hidden";
+      document.getElementById("login-email").focus();
+    }
+
+    document.getElementById("form-login-email").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const email = document.getElementById("login-email").value.trim().toLowerCase();
+      if (!email) return;
+      const btn = document.getElementById("btn-enviar-pin");
+      btn.disabled = true; btn.textContent = "Enviando PIN...";
+
+      try {
+        const res = await fetch(WEBHOOK_PIN, {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "Accept": "application/json" },
+          body: JSON.stringify({ accion: "pedir_pin", email })
+        });
+        const data = await res.json();
+        if (data.ok) {
+          showLoginAlert(data.mensaje || "PIN enviado. Revisa tu bandeja de entrada (y spam).", true);
+          document.getElementById("login-email").readOnly = true;
+          document.getElementById("form-login-pin").classList.remove("hidden");
+          document.getElementById("login-pin").focus();
+        } else {
+          showLoginAlert(data.mensaje || "No encontramos ninguna valoración con ese correo.", false);
+        }
+      } catch (_) {
+        showLoginAlert("Error de conexión con el servidor. Inténtalo de nuevo.", false);
+      } finally {
+        btn.disabled = false; btn.textContent = "📩 Reenviar PIN a mi correo";
+      }
+    });
+
+    document.getElementById("form-login-pin").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const email = document.getElementById("login-email").value.trim().toLowerCase();
+      const pin = document.getElementById("login-pin").value.trim();
+      const btn = document.getElementById("btn-verificar-pin");
+      btn.disabled = true; btn.textContent = "Verificando PIN...";
+
+      try {
+        const res = await fetch(WEBHOOK_PIN, {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "Accept": "application/json" },
+          body: JSON.stringify({ accion: "verificar_pin", email, pin })
+        });
+        const data = await res.json();
+        if (data.ok && data.expediente) {
+          sessionStorage.setItem(SESSION_KEY, JSON.stringify(data.expediente));
+          cargarConsolaReal(data.expediente);
+        } else {
+          showLoginAlert(data.mensaje || "PIN incorrecto o caducado.", false);
+        }
+      } catch (_) {
+        showLoginAlert("Error de conexión al verificar el PIN.", false);
+      } finally {
+        btn.disabled = false; btn.textContent = "🔓 Acceder a mi expediente real →";
+      }
+    });
+
+    function cerrarSesion() {
+      sessionStorage.removeItem(SESSION_KEY);
+      expedienteActual = null;
+      document.getElementById("vista-consola").classList.add("hidden");
+      document.getElementById("btn-logout").classList.add("hidden");
+      document.getElementById("ui-exp-top").classList.add("hidden");
+      document.getElementById("vista-login").classList.remove("hidden");
+      document.getElementById("login-pin").value = "";
+    }
+
+    function cargarConsolaReal(exp) {
+      expedienteActual = exp;
+      document.getElementById("vista-login").classList.add("hidden");
+      document.getElementById("vista-consola").classList.remove("hidden");
+      document.getElementById("btn-logout").classList.remove("hidden");
+
+      const expId = exp.id_valoracion || exp.record_id || "—";
+      const topPill = document.getElementById("ui-exp-top");
+      topPill.textContent = expId;
+      topPill.classList.remove("hidden");
+
+      const dir = [exp.direccion, exp.codigo_postal ? "CP " + exp.codigo_postal : "", exp.municipio].filter(Boolean).join(" · ");
+      document.getElementById("ui-inmueble-titulo").textContent = dir || "Tu Propiedad en Venta";
+      document.getElementById("ui-titular-nombre").textContent = exp.nombre || "Propietario/a";
+      document.getElementById("ui-titular-email").textContent = exp.email || "—";
+      document.getElementById("ui-rc").textContent = exp.referencia_catastral || "Pendiente de contraste";
+
+      document.getElementById("val-rapida").textContent = fmtEur(exp.precio_venta_rapida);
+      document.getElementById("val-normal").textContent = fmtEur(exp.precio_mercado_normal);
+      document.getElementById("val-alta").textContent = fmtEur(exp.precio_objetivo_alto);
+
+      const btnA4 = document.getElementById("btn-ver-valoracion-a4");
+      if (exp.informe_pdf) {
+        btnA4.href = exp.informe_pdf;
+        btnA4.classList.remove("hidden");
+      } else {
+        btnA4.classList.add("hidden");
+      }
+
+      const subj = encodeURIComponent(`Solicitud visita in situ Advisor — ${expId}`);
+      const body = encodeURIComponent(`Hola equipo Level.immo,\n\nSolicito concertar la visita in situ de un Advisor:\n- Expediente: ${expId}\n- Dirección: ${dir}\n- RC: ${exp.referencia_catastral || ""}\n- Email: ${exp.email || ""}\n\nUn saludo.`);
+      document.getElementById("btn-pedir-visita-advisor").href = `mailto:level@level.immo?subject=${subj}&body=${body}`;
+
+      const pvpInicial = Number(exp.precio_mercado_normal) > 0 ? Number(exp.precio_mercado_normal) : 200000;
+      document.getElementById("pub-precio").value = pvpInicial;
+
+      recalcularHonorarios();
+      renderChecklist();
+      actualizarFases();
+    }
+
+    /* === 4. HONORARIOS: 3% + IVA (MÍN. 6.000 € + IVA) INCLUIDOS EN EL PVP === */
+    function calcularHonorariosDesdePvp(pvp) {
+      const p = Math.max(0, Number(pvp) || 0);
+      const base = Math.max(6000, Math.round(p * 0.03));
       const iva = Math.round(base * 0.21);
       const brutos = base + iva;
-      return { base, iva, brutos, pvp: n + brutos, pct: n >= 200000 ? "3 %" : "Mínimo" };
+      const neto = Math.max(0, p - brutos);
+      return { base, iva, brutos, pvp: p, neto, pct: p > 200000 ? "3 %" : "Mínimo" };
     }
 
     function recalcularHonorarios() {
-      const neto = Number(document.getElementById("pub-precio").value) || 0;
-      const h = calcularHonorarios(neto);
+      const pvp = Number(document.getElementById("pub-precio").value) || 0;
+      const h = calcularHonorariosDesdePvp(pvp);
       document.getElementById("box-desglose-honorarios").innerHTML = `
-        <div class="flex justify-between"><span class="text-gray-400">Precio neto propietario:</span><strong class="text-white">${neto.toLocaleString("es-ES")} €</strong></div>
-        <div class="flex justify-between text-amber-300"><span>Honorarios Level.immo (${h.pct}: ${h.base.toLocaleString("es-ES")} € + 21% IVA):</span><strong>${h.brutos.toLocaleString("es-ES")} €</strong></div>
-        <div class="flex justify-between text-emerald-400 border-t border-gray-800 pt-1.5 text-sm font-black"><span>PVP Publicación:</span><span>${h.pvp.toLocaleString("es-ES")} €</span></div>
+        <div class="flex justify-between"><span class="text-gray-400">PVP de publicación (honorarios incluidos):</span><strong class="text-white">${h.pvp.toLocaleString("es-ES")} €</strong></div>
+        <div class="flex justify-between text-amber-300"><span>Honorarios Level.immo (${h.pct}: ${h.base.toLocaleString("es-ES")} € + 21 % IVA):</span><strong>${h.brutos.toLocaleString("es-ES")} €</strong></div>
+        <div class="flex justify-between text-emerald-400 border-t border-gray-800 pt-1.5 text-sm font-black"><span>Neto estimado para ti:</span><span>${h.neto.toLocaleString("es-ES")} €</span></div>
       `;
-      document.getElementById("firma-neto").textContent = `${neto.toLocaleString("es-ES")} €`;
-      document.getElementById("firma-hon").textContent = `${h.brutos.toLocaleString("es-ES")} €`;
       document.getElementById("firma-pvp").textContent = `${h.pvp.toLocaleString("es-ES")} €`;
+      document.getElementById("firma-hon").textContent = `${h.brutos.toLocaleString("es-ES")} €`;
+      document.getElementById("firma-neto").textContent = `${h.neto.toLocaleString("es-ES")} €`;
+
+      const techo = Number(expedienteActual?.precio_objetivo_alto) || 0;
+      const warn = document.getElementById("warn-techo");
+      if (techo > 0 && pvp > techo) {
+        document.getElementById("warn-techo-val").textContent = fmtEur(techo);
+        warn.classList.remove("hidden");
+      } else {
+        warn.classList.add("hidden");
+      }
     }
 
     function irAPestana(id) {
@@ -456,58 +665,66 @@
 
     function actualizarFases() {
       const st = getEstado();
-      const docsOk = DOCS_CHECKLIST.filter(d => st.docs[d.id]?.checked).length;
+      const docsOk = DOCS_CHECKLIST.filter(d => st.docs[d.id]?.checked || st.docs[d.id]?.solicitado).length;
       if (st.publicado) document.getElementById("fase-2").className = "p-2.5 rounded-xl bg-emerald-500/20 border border-emerald-400 text-emerald-200";
-      if (docsOk === DOCS_CHECKLIST.length) document.getElementById("fase-3").className = "p-2.5 rounded-xl bg-emerald-500/20 border border-emerald-400 text-emerald-200";
+      if (docsOk === DOCS_CHECKLIST.length) document.getElementById("fase-4").className = "p-2.5 rounded-xl bg-amber-500/20 border border-amber-400 text-amber-200";
       if (st.firmado) document.getElementById("fase-4").className = "p-2.5 rounded-xl bg-emerald-500/20 border border-emerald-400 text-emerald-200";
     }
 
-    /* === 3. CHECKLIST DOCUMENTAL === */
+    /* === 5. CHECKLIST DOCUMENTAL (SUBIR O SOLICITAR A LEVEL.IMMO) === */
     function renderChecklist() {
       const st = getEstado();
       let listos = 0;
       document.getElementById("checklist-container").innerHTML = DOCS_CHECKLIST.map(item => {
-        const d = st.docs[item.id] || { checked: false, file: "" };
-        if (d.checked) listos++;
+        const d = st.docs[item.id] || { checked: false, file: "", solicitado: false };
+        if (d.checked || d.solicitado) listos++;
+        const estadoTxt = d.file
+          ? `📎 Adjunto: ${d.file}`
+          : (d.solicitado ? "🤝 Gestión solicitada a Level.immo" : "Pendiente (sube archivo o solicita gestión)");
+        const estadoClr = d.file ? "text-emerald-400" : (d.solicitado ? "text-amber-300" : "text-gray-500");
+
         return `
-        <div class="p-3.5 rounded-xl border ${d.checked ? "bg-emerald-950/25 border-emerald-500/45" : "bg-[#070b14] border-gray-800"} flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
-          <label class="flex items-start gap-2.5 cursor-pointer flex-1">
-            <input type="checkbox" ${d.checked ? "checked" : ""} onchange="toggleDoc('${item.id}', this.checked)" class="mt-0.5 accent-emerald-500">
-            <div>
-              <div class="font-bold text-gray-100">${item.label}</div>
-              <div class="text-[11px] ${d.file ? "text-emerald-400" : "text-gray-500"}">${d.file ? `📎 Adjunto: ${d.file}` : "Pendiente de adjuntar (PDF / JPG)"}</div>
-            </div>
-          </label>
-          <label class="px-3 py-1.5 rounded-lg bg-gray-800 hover:bg-gray-700 border border-gray-700 text-gray-200 font-bold cursor-pointer text-center whitespace-nowrap">
-            📤 Subir archivo
-            <input type="file" accept=".pdf,.jpg,.jpeg,.png" onchange="subirDoc('${item.id}', event)" class="hidden">
-          </label>
+        <div class="p-3.5 rounded-xl border ${(d.checked || d.solicitado) ? "bg-emerald-950/25 border-emerald-500/45" : "bg-[#070b14] border-gray-800"} flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+          <div class="flex-1">
+            <div class="font-bold text-gray-100">${item.label}</div>
+            <div class="text-[11px] ${estadoClr}">${estadoTxt}</div>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <label class="px-3 py-1.5 rounded-lg bg-gray-800 hover:bg-gray-700 border border-gray-700 text-gray-200 font-bold cursor-pointer whitespace-nowrap">
+              📤 Subir archivo
+              <input type="file" accept=".pdf,.jpg,.jpeg,.png" onchange="subirDoc('${item.id}', event)" class="hidden">
+            </label>
+            <button type="button" onclick="solicitarDocLevel('${item.id}')" class="px-3 py-1.5 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/40 text-emerald-300 font-bold cursor-pointer whitespace-nowrap">
+              🤝 Solicitar a Level.immo
+            </button>
+          </div>
         </div>`;
       }).join("");
 
       document.getElementById("badge-docs-tab").textContent = `${listos}/${DOCS_CHECKLIST.length}`;
-      document.getElementById("doc-progress-pill").textContent = `${listos} / ${DOCS_CHECKLIST.length} documentos listos`;
+      document.getElementById("doc-progress-pill").textContent = `${listos} / ${DOCS_CHECKLIST.length} documentos gestionados`;
       actualizarFases();
-    }
-
-    function toggleDoc(id, checked) {
-      const st = getEstado();
-      st.docs[id] = Object.assign(st.docs[id] || {}, { checked });
-      saveEstado(st);
-      renderChecklist();
     }
 
     function subirDoc(id, ev) {
       const f = ev.target.files?.[0];
       if (!f) return;
       const st = getEstado();
-      st.docs[id] = { checked: true, file: f.name };
+      st.docs[id] = { checked: true, file: f.name, solicitado: false };
       saveEstado(st);
       renderChecklist();
       mostrarToast(`📎 Documento "${f.name}" registrado en tu Check-in`);
     }
 
-    /* === 4. SUBIDA 4 FOTOS Y PUBLICACIÓN INMEDIATA === */
+    function solicitarDocLevel(id) {
+      const st = getEstado();
+      st.docs[id] = { checked: false, file: "", solicitado: true };
+      saveEstado(st);
+      renderChecklist();
+      mostrarToast("🤝 Gestión solicitada al equipo de Level.immo");
+    }
+
+    /* === 6. SUBIDA 4 FOTOS Y ENVÍO === */
     document.getElementById("pub-fotos").addEventListener("change", async function() {
       const prev = document.getElementById("pub-preview-grid");
       prev.innerHTML = ""; rawFiles = [];
@@ -522,26 +739,28 @@
 
     document.getElementById("form-publicar-4fotos").addEventListener("submit", function(e) {
       e.preventDefault();
+      if (!expedienteActual) return;
       const btn = document.getElementById("btn-publicar-ahora");
-      btn.disabled = true; btn.textContent = "Publicando en Radar...";
+      btn.disabled = true; btn.textContent = "Enviando datos y fotos...";
 
-      const neto = Number(document.getElementById("pub-precio").value) || 0;
-      const h = calcularHonorarios(neto);
+      const expId = expedienteActual.id_valoracion || expedienteActual.record_id;
+      const pvp = Number(document.getElementById("pub-precio").value) || 0;
+      const h = calcularHonorariosDesdePvp(pvp);
       const tel = document.getElementById("pub-tel").value.trim();
       const desc = document.getElementById("pub-desc").value.trim();
 
       const payload = {
-        id_inmueble: idExp,
+        id_inmueble: expId,
         metadatos_sistema: { origen_landing: "MIS VENTAS", tipo_cta: "PUBLICACION_PROPIETARIO_4_FOTOS", idioma_usuario: idiomaActual, ref_colaborador: refColaborador },
-        datos_usuario: { email: emailUrl, telefono: tel, acepto_legal: true },
-        datos_inmueble_captacion: { id_inmueble: idExp, referencia_catastral: rcUrl, descripcion_observaciones: desc, precio_deseado: String(neto), HONORARIOS_BASE: String(h.base), IVA: String(h.iva), HONORARIOS_BRUTOS: String(h.brutos), Precio_Venta: String(h.pvp), fotos_subidas: rawFiles.length }
+        datos_usuario: { email: expedienteActual.email, telefono: tel, acepto_legal: true },
+        datos_inmueble_captacion: { id_inmueble: expId, referencia_catastral: expedienteActual.referencia_catastral || "", descripcion_observaciones: desc, precio_deseado: String(h.neto), HONORARIOS_BASE: String(h.base), IVA: String(h.iva), HONORARIOS_BRUTOS: String(h.brutos), Precio_Venta: String(h.pvp), fotos_subidas: rawFiles.length }
       };
 
       const fd1 = new FormData(), fd2 = new FormData();
       [fd1, fd2].forEach(fd => {
-        fd.append("id_inmueble", idExp);
+        fd.append("id_inmueble", expId);
         fd.append("payload_maestro", JSON.stringify(payload));
-        rawFiles.forEach((f, i) => fd.append("array_fotos", f, `${idExp}_foto_${i+1}_${f.name}`));
+        rawFiles.forEach((f, i) => fd.append("array_fotos", f, `${expId}_foto_${i+1}_${f.name}`));
       });
 
       Promise.allSettled([
@@ -552,27 +771,29 @@
         st.publicado = true;
         saveEstado(st);
         actualizarFases();
-        btn.disabled = false; btn.textContent = "✅ Publicado · Actualizar datos o fotos";
-        mostrarToast("✅ ¡Propiedad enviada al Radar! Ya podemos captar interesados y agendar visitas.");
+        btn.disabled = false; btn.textContent = "✅ Enviado · Actualizar datos o fotos";
+        mostrarToast("✅ ¡Datos y fotos enviados! Tu Advisor contactará contigo para la visita in situ.");
       });
     });
 
-    /* === 5. SOLICITUD DE FIRMA DEL MANDATO === */
+    /* === 7. SOLICITUD DE FIRMA DEL MANDATO === */
     function solicitarFirmaMandato(canal) {
+      if (!expedienteActual) return;
       if (!document.getElementById("check-acepto-mandato").checked) {
         alert("⚠️ Marca primero la casilla de aceptación del mandato y honorarios.");
         return;
       }
-      const neto = Number(document.getElementById("pub-precio").value) || 0;
-      const h = calcularHonorarios(neto);
+      const expId = expedienteActual.id_valoracion || expedienteActual.record_id;
+      const pvp = Number(document.getElementById("pub-precio").value) || 0;
+      const h = calcularHonorariosDesdePvp(pvp);
 
       fetch(WEBHOOK_ELENA, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           metadatos_sistema: { origen_landing: "MIS VENTAS", tipo_cta: "SOLICITUD_FIRMA_MANDATO", idioma_usuario: idiomaActual, ref_colaborador: refColaborador },
-          datos_usuario: { email: emailUrl, telefono: document.getElementById("pub-tel").value.trim(), acepto_legal: true },
-          datos_inmueble_captacion: { referencia_inmueble: idExp, precio_deseado: String(neto), Precio_Venta: String(h.pvp) },
+          datos_usuario: { email: expedienteActual.email, telefono: document.getElementById("pub-tel").value.trim(), acepto_legal: true },
+          datos_inmueble_captacion: { referencia_inmueble: expId, precio_deseado: String(h.neto), Precio_Venta: String(h.pvp) },
           mensaje: `firma_mandato_${canal.toLowerCase().replace(/\s+/g, "_")}`
         })
       }).finally(() => {
@@ -587,7 +808,7 @@
       });
     }
 
-    /* === 6. ARRANQUE === */
+    /* === 8. ARRANQUE === */
     window.addEventListener("DOMContentLoaded", () => {
       const picker = document.getElementById("level-lang-picker");
       if (picker) picker.innerHTML = IDIOMAS_21.map(([c, l]) => `<option value="${c}">${l}</option>`).join("");
@@ -613,10 +834,6 @@
       }
       sessionStorage.removeItem("level_lang_reload_guard");
 
-      document.getElementById("ui-exp-top").textContent = idExp;
-      if (emailUrl) document.getElementById("ui-titular-email").textContent = emailUrl;
-      if (rcUrl) document.getElementById("ui-rc").textContent = rcUrl;
-
       document.querySelectorAll("[data-outbound]").forEach(a => {
         const u = new URL(a.dataset.outbound);
         u.searchParams.set("lang", idiomaActual);
@@ -624,23 +841,15 @@
         a.href = u.toString();
       });
 
-      recalcularHonorarios();
-      renderChecklist();
-      actualizarFases();
+      const emailUrl = (urlParams.get("email") || "").trim().toLowerCase();
+      if (emailUrl) document.getElementById("login-email").value = emailUrl;
 
-      // Activar botón GPS si hay visita agendada o parámetro ?visita=ok
-      const visitasNum = Number(document.getElementById("kpi-visitas")?.textContent) || 0;
-      const tieneVisita = visitasNum > 0 || urlParams.get("visita") === "ok";
-      const latVisita = (urlParams.get("lat") || "40.622322").trim();
-      const lngVisita = (urlParams.get("lng") || "0.590372").trim();
-
-      if (tieneVisita && latVisita && lngVisita) {
-        const btnGps = document.getElementById("btn-gps-visita");
-        const boxGps = document.getElementById("box-gps-visita");
-        if (btnGps && boxGps) {
-          btnGps.href = `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(latVisita)},${encodeURIComponent(lngVisita)}`;
-          boxGps.classList.remove("hidden");
-        }
+      const saved = sessionStorage.getItem(SESSION_KEY);
+      if (saved) {
+        try {
+          const parsed = JSON.parse(saved);
+          if (parsed && parsed.record_id) cargarConsolaReal(parsed);
+        } catch (_) {}
       }
     });
   </script>
