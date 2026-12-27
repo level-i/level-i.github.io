@@ -702,7 +702,7 @@
         // ==========================================
         const WEBHOOK_MAKE = "https://hook.eu1.make.com/loy5kvv4qmnvo748fmxo2qvt48mbf986"; 
         const WEBHOOK_FOTOS = "https://hook.eu1.make.com/2m0es5wfi84xf539fyoko870d2jip4b8";
-        const WEBHOOK_SURTIDOR_COMPRADORES = "https://hook.eu1.make.com/bpb012er1137ocx0tcdk19muh6le4qpu"; 
+        const WEBHOOK_SURTIDOR_COMPRADORES = "https://hook.eu1.make.com/ve70x74bqz5x2apu4nxjj1t74rnvfdip"; 
 
         const URL_CSV_MUNICIPIOS_DRIVE = "https://docs.google.com/spreadsheets/d/e/TU_ID_PUBLICADO_AQUI/pub?output=csv";
 
@@ -1315,7 +1315,7 @@
                         if (Array.isArray(extraidos) && extraidos.length > 0) {
                             listaCompradores = extraidos.filter(item => {
                                 const d = item.fields || item;
-                                return Boolean(d.Cuarentena_ID || d.Presupuesto_Maximo || d["Presupuesto Maximo"]);
+                                return Boolean(d.id || d.ID_Comprador_Verificado || d.Cuarentena_ID || d.presupuesto || d.Presupuesto_Maximo || d["Presupuesto Maximo"]);
                             });
                         }
                     }
@@ -1332,16 +1332,21 @@
 
             listaCompradores.forEach((comp, index) => {
                 const d = comp.fields || comp;
-                const cuarentenaId = d.Cuarentena_ID || `COMP-V-000${index + 1}`;
-                const nombre = d.Nombre || d.Nombre_Inversor || "Inversor Verificado";
-                const rawPresupuesto = d["Presupuesto Maximo"] || d.Presupuesto_Maximo || d.Presupuesto || "0";
+                const cuarentenaId = d.id || d.ID_Comprador_Verificado || d.Cuarentena_ID || `COMP-V-000${index + 1}`;
+                const nombre = d.nombre || d.Nombre || d.Nombre_Inversor || "Inversor Verificado";
+                const rawPresupuesto = d.presupuesto || d["Presupuesto Validado"] || d["Presupuesto Maximo"] || d.Presupuesto_Maximo || d.Presupuesto || "0";
                 const presupuestoNum = parseInt(String(rawPresupuesto).replace(/\D/g, ''), 10) || 0;
                 const presupuestoStr = presupuestoNum > 0 ? presupuestoNum.toLocaleString('es-ES') + ' €' : "A consultar";
-                const zona = d.Zonas_Interes || "Zona general";
-                const tipo = d.Tipo_Inmueble || d.Tipo_Propiedad || "Inmueble";
-                const requisito = d["Requisito Clave"] || d.Requisito_Clave || "Verificado";
-                const capital = d.Capital_Aprobado_Acreditado || "Solvencia Verificada";
-                const fecha = d.Fecha_Alta || "Reciente";
+                const zona = d.zonas || d.Match_Zonas_Radar || d.Zonas_Interes || "Zona general";
+                const tipo = d.tipo || d.Tipo_Inmueble || d.Tipo_Propiedad || "Inmueble";
+                const requisito = d.requisito || d["Requisito Clave"] || d.Requisito_Clave || "Demanda verificada";
+                const capital = d.solvencia || d["Nivel de Solvencia"] || d.Capital_Aprobado_Acreditado || "Solvencia Verificada";
+                let fecha = d.Fecha_Alta || "Reciente";
+                if (d.fecha_ms && Number(d.fecha_ms) > 0) {
+                    const ms = Number(d.fecha_ms) < 1e12 ? Number(d.fecha_ms) * 1000 : Number(d.fecha_ms);
+                    const dias = Math.floor((Date.now() - ms) / 86400000);
+                    fecha = dias <= 0 ? "Hoy" : (dias === 1 ? "Ayer" : (dias <= 30 ? `Hace ${dias} días` : new Date(ms).toLocaleDateString('es-ES')));
+                }
 
                 const card = document.createElement('div');
                 card.className = 'buyer-card';
