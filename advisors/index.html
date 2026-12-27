@@ -532,6 +532,11 @@
             <option value="Barcelona">Barcelona</option>
             <option value="Tarragona">Tarragona</option>
             <option value="Castellón">Castellón</option>
+            <option value="Madrid">Madrid</option>
+            <option value="Málaga">Málaga</option>
+            <option value="Valencia">Valencia</option>
+            <option value="Alicante">Alicante</option>
+            <option value="Sevilla">Sevilla</option>
           </select>
           <input type="text" id="filtro-zona-texto" oninput="renderizarRegistroZonas()" placeholder="Buscar población o CP..." class="input-dark rounded-xl px-3 py-2 w-52">
         </div>
@@ -606,9 +611,9 @@
           <div class="space-y-2.5">
             <span class="inline-block text-[10.5px] font-black uppercase px-2.5 py-1 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/40">Nivel 2 · Dirección de Población</span>
             <h3 class="text-xl font-black text-white">Advisor de Población / Ciudad</h3>
-            <div class="text-sm font-black text-amber-400">Para municipios &lt; 250.000 habitantes</div>
+            <div class="text-sm font-black text-amber-400">Desde 1.000 € + IVA/año (&lt; 250.000 hab.)</div>
             <ul class="space-y-2 text-xs text-gray-300 pt-2 leading-relaxed">
-              <li>✓ Licencia territorial anual según población y tejido económico (se detalla en entrevista).</li>
+              <li>✓ Tarifa proporcional transparente: <strong>1.000 €/año</strong> en ciudades pequeñas (≤ 100k hab.) y <strong>10 € por cada 1.000 hab.</strong> (ej. 200.000 hab. = <strong>2.000 €/año</strong>).</li>
               <li>✓ Participación territorial de estructura (<strong>10 %</strong> de las ventas de tu zona) conforme al acuerdo.</li>
               <li>✓ Prioridad de tanteo en barrios sin titular exclusivo dentro de tu población.</li>
             </ul>
@@ -1047,8 +1052,20 @@
       { provincia: "Tarragona", municipio: "La Ràpita", cps: ["43540"], poblacion: 16659, fuente: "Idescat 2026" },
       { provincia: "Tarragona", municipio: "Alcanar", cps: ["43530","43569"], poblacion: 10301, fuente: "Idescat 2026" },
       { provincia: "Castellón", municipio: "Vinaròs", cps: ["12500"], poblacion: 30516, fuente: "INE 2025" },
-      { provincia: "Castellón", municipio: "Benicarló", cps: ["12580"], poblacion: 30296, fuente: "INE 2025" }
+      { provincia: "Castellón", municipio: "Benicarló", cps: ["12580"], poblacion: 30296, fuente: "INE 2025" },
+      { provincia: "Madrid", municipio: "Madrid", cps: ["28001","28002","28003","28004","28005","28006","28007","28008","28009","28010","28012","28013","28014","28015","28016","28020","28028","28036","28045","28046"], poblacion: 3416771, fuente: "INE 2025" },
+      { provincia: "Málaga", municipio: "Málaga", cps: ["29001","29002","29003","29004","29005","29006","29007","29008","29009","29010","29012","29013","29015","29016","29017","29018"], poblacion: 591637, fuente: "INE 2025" },
+      { provincia: "Málaga", municipio: "Marbella", cps: ["29601","29602","29603","29604","29660","29670"], poblacion: 159000, fuente: "INE 2025" },
+      { provincia: "Valencia", municipio: "Valencia", cps: ["46001","46002","46003","46004","46005","46006","46007","46008","46009","46010","46011","46020","46021","46022","46023"], poblacion: 825948, fuente: "INE 2025" },
+      { provincia: "Alicante", municipio: "Alicante", cps: ["03001","03002","03003","03004","03005","03006","03007","03008","03009","03010","03015","03540"], poblacion: 358720, fuente: "INE 2025" },
+      { provincia: "Sevilla", municipio: "Sevilla", cps: ["41001","41002","41003","41004","41005","41007","41009","41010","41011","41012","41013","41018"], poblacion: 687488, fuente: "INE 2025" }
     ];
+
+    function calcularLicenciaAnualCiudad(poblacion) {
+      if (!poblacion || poblacion >= 250000) return null;
+      // Regla oficial: mínimo 1.000 €/año (hasta 100.000 hab.) y 10 € por cada 1.000 hab. (200.000 hab. = 2.000 €/año)
+      return Math.max(1000, Math.round((poblacion / 1000) * 10 / 50) * 50);
+    }
 
     function escaparHtml(str) {
       return String(str || "").replace(/[&<>"']/g, m => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[m]));
@@ -1150,9 +1167,10 @@
 
       tbody.innerHTML = filtradas.map(z => {
         const esMenor250 = z.poblacion < 250000;
+        const licAnual = calcularLicenciaAnualCiudad(z.poblacion);
         const modTxt = esMenor250
-          ? `<span class="text-emerald-300 font-semibold">Barrio / CP o Ciudad</span>`
-          : `<span class="text-amber-300 font-semibold">Solo Barrio / CP (&gt; 250k hab.)</span>`;
+          ? `<div class="text-emerald-300 font-semibold">Barrio / CP o Ciudad</div><div class="text-[10.5px] text-amber-300 font-mono">Ciudad: ${licAnual.toLocaleString("es-ES")} € + IVA/año</div>`
+          : `<div class="text-amber-300 font-semibold">Solo Barrio / CP (&gt; 250k)</div><div class="text-[10.5px] text-gray-400 font-mono">Por CP: desde 400 € + IVA/año</div>`;
         const cpsLabel = z.cps.length <= 3
           ? z.cps.join(", ")
           : `${z.cps[0]} – ${z.cps[z.cps.length - 1]} (${z.cps.length} CPs)`;
@@ -1310,12 +1328,13 @@
 
       let detallePob = "";
       if (info && info.poblacion) {
+        const licAnual = calcularLicenciaAnualCiudad(info.poblacion);
         const elegible = info.poblacion < 250000
-          ? "Elegible para Exclusiva de Barrio / CP o de Población (< 250.000 hab.)."
-          : "Municipio > 250.000 hab.: elegible para Exclusiva de Barrio / CP o Bolsa Flash.";
+          ? `Elegible para Exclusiva de Ciudad entera: <strong class="text-amber-300">${licAnual.toLocaleString("es-ES")} € + IVA/año</strong> (o por CP suelto).`
+          : `Municipio &gt; 250.000 hab.: elegible para Exclusiva de Barrio / CP (<strong class="text-amber-300">desde 400 € + IVA/año por CP</strong>) o Bolsa Flash.`;
         detallePob = `<p class="text-gray-300">Población del municipio: <strong>${info.poblacion.toLocaleString("es-ES")} hab.</strong> (${escaparHtml(info.fuente)}). ${elegible}</p>`;
       } else {
-        detallePob = `<p class="text-gray-300">La Exclusiva de Población / Ciudad aplica a municipios de menos de 250.000 habitantes.</p>`;
+        detallePob = `<p class="text-gray-300">Exclusiva de Ciudad (&lt; 250.000 hab.): <strong>desde 1.000 € + IVA/año</strong> (10 € / 1.000 hab., ej. 200.000 hab. = 2.000 €). En grandes capitales: Exclusiva por CP desde 400 € + IVA/año.</p>`;
       }
 
       let detalleVal = "";
@@ -1529,4 +1548,5 @@
   </script>
 </body>
 </html>
+
 
