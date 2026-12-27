@@ -285,7 +285,7 @@
     <div class="max-w-6xl mx-auto space-y-8">
       <div class="max-w-3xl space-y-1.5">
         <span class="text-[11px] font-black uppercase tracking-wider text-amber-400">Transparencia Total · Reparto Modular</span>
-        <h2 class="text-2xl sm:text-3xl font-black text-white">Simulador de Ingresos: Calcula Cuánto Puedes Ganar</h2>
+        <h2 class="text-2xl sm:text-3xl font-black text-white">Simulador de Ingresos de un Advisor: Calcula Cuánto Puedes Ganar</h2>
         <p class="text-xs sm:text-sm text-gray-400">
           Honorarios mínimos de <strong>6.000 € + IVA</strong> en operaciones hasta 200.000 € (y 3 % + IVA a partir de ahí). Marca qué fases realizas en cada operación y mueve los deslizadores.
         </p>
@@ -537,8 +537,55 @@
             <option value="Valencia">Valencia</option>
             <option value="Alicante">Alicante</option>
             <option value="Sevilla">Sevilla</option>
+            <option value="Vizcaya">Vizcaya (Bilbao)</option>
+            <option value="Almería">Almería</option>
+            <option value="Jaén">Jaén</option>
+            <option value="Granada">Granada</option>
+            <option value="Murcia">Murcia</option>
+            <option value="Zaragoza">Zaragoza</option>
+            <option value="Baleares">Islas Baleares</option>
+            <option value="Córdoba">Córdoba</option>
           </select>
           <input type="text" id="filtro-zona-texto" oninput="renderizarRegistroZonas()" placeholder="Buscar población o CP..." class="input-dark rounded-xl px-3 py-2 w-52">
+        </div>
+      </div>
+
+      <!-- CESTA TERRITORIAL INTERACTIVA (CONFIGURADOR DE RESERVA) -->
+      <div id="cesta-territorial-box" class="card-dark rounded-2xl p-5 border-amber-500/50 bg-gradient-to-r from-[#11192e] via-[#131d33] to-[#0f172a] space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-gray-800 pb-3">
+          <div>
+            <span class="text-[10.5px] font-black uppercase tracking-wider text-amber-300">🛒 Cesta Territorial · Configurador de Reserva</span>
+            <h3 class="text-base sm:text-lg font-black text-white">Añade poblaciones (&lt; 250k hab.) o Códigos Postales en grandes capitales</h3>
+          </div>
+          <button type="button" id="btn-vaciar-cesta" onclick="vaciarCestaTerritorial()" class="hidden text-[11px] font-bold text-gray-400 hover:text-rose-300 underline cursor-pointer self-start sm:self-auto">
+            Vaciar cesta
+          </button>
+        </div>
+
+        <div id="cesta-items-list" class="flex flex-wrap gap-2 text-xs">
+          <span class="text-gray-400 italic">Tu cesta está vacía. Pulsa <strong>«+ Añadir»</strong> en cualquier ciudad de la tabla o desde el comprobador de CP superior para calcular tu reserva (10 %).</span>
+        </div>
+
+        <div id="cesta-resumen-bar" class="hidden grid-cols-1 md:grid-cols-12 gap-3 items-center pt-3 border-t border-gray-800">
+          <div class="md:col-span-8 grid grid-cols-3 gap-2.5 text-xs">
+            <div class="rounded-xl p-3 bg-[#070b14] border border-gray-800">
+              <div class="text-[10px] text-gray-400 uppercase font-bold">Habitantes / Ámbito</div>
+              <div id="cesta-total-hab" class="text-sm sm:text-base font-black text-white font-mono mt-0.5">0</div>
+            </div>
+            <div class="rounded-xl p-3 bg-[#070b14] border border-gray-800">
+              <div class="text-[10px] text-gray-400 uppercase font-bold">Licencia anual total</div>
+              <div id="cesta-total-anual" class="text-sm sm:text-base font-black text-emerald-300 font-mono mt-0.5">0 € + IVA</div>
+            </div>
+            <div class="rounded-xl p-3 bg-amber-500/10 border border-amber-500/40">
+              <div class="text-[10px] text-amber-300 uppercase font-black">Reserva hoy (10 %)</div>
+              <div id="cesta-total-reserva" class="text-sm sm:text-base font-black text-amber-300 font-mono mt-0.5">0 € + IVA</div>
+            </div>
+          </div>
+          <div class="md:col-span-4">
+            <button type="button" onclick="llevarCestaAlFormulario()" class="w-full bg-amber-400 hover:bg-amber-300 text-gray-950 font-black py-3 px-4 rounded-xl text-xs cursor-pointer transition shadow-lg shadow-amber-500/20">
+              Llevar cesta a mi solicitud →
+            </button>
+          </div>
         </div>
       </div>
 
@@ -1060,13 +1107,132 @@
       { provincia: "Málaga", municipio: "Marbella", cps: ["29601","29602","29603","29604","29660","29670"], poblacion: 159000, fuente: "INE 2025" },
       { provincia: "Valencia", municipio: "Valencia", cps: ["46001","46002","46003","46004","46005","46006","46007","46008","46009","46010","46011","46020","46021","46022","46023"], poblacion: 825948, fuente: "INE 2025" },
       { provincia: "Alicante", municipio: "Alicante", cps: ["03001","03002","03003","03004","03005","03006","03007","03008","03009","03010","03015","03540"], poblacion: 358720, fuente: "INE 2025" },
-      { provincia: "Sevilla", municipio: "Sevilla", cps: ["41001","41002","41003","41004","41005","41007","41009","41010","41011","41012","41013","41018"], poblacion: 687488, fuente: "INE 2025" }
+      { provincia: "Sevilla", municipio: "Sevilla", cps: ["41001","41002","41003","41004","41005","41007","41009","41010","41011","41012","41013","41018"], poblacion: 687488, fuente: "INE 2025" },
+      { provincia: "Vizcaya", municipio: "Bilbao", cps: ["48001","48002","48003","48004","48005","48006","48007","48008","48009","48010","48011","48012","48013","48014","48015"], poblacion: 348089, fuente: "INE 2025" },
+      { provincia: "Almería", municipio: "Almería", cps: ["04001","04002","04003","04004","04005","04006","04007","04008","04009"], poblacion: 202675, fuente: "INE 2025" },
+      { provincia: "Jaén", municipio: "Jaén", cps: ["23001","23002","23003","23004","23005","23006","23007","23008","23009"], poblacion: 112074, fuente: "INE 2025" },
+      { provincia: "Granada", municipio: "Granada", cps: ["18001","18002","18003","18004","18005","18006","18007","18008","18009","18010","18011","18012","18013","18014","18015"], poblacion: 232717, fuente: "INE 2025" },
+      { provincia: "Murcia", municipio: "Murcia", cps: ["30001","30002","30003","30004","30005","30006","30007","30008","30009","30010","30011","30012"], poblacion: 474617, fuente: "INE 2025" },
+      { provincia: "Zaragoza", municipio: "Zaragoza", cps: ["50001","50002","50003","50004","50005","50006","50007","50008","50009","50010","50015","50018"], poblacion: 686986, fuente: "INE 2025" },
+      { provincia: "Baleares", municipio: "Palma", cps: ["07001","07002","07003","07004","07005","07006","07007","07008","07009","07010","07011","07012","07013","07014","07015"], poblacion: 431521, fuente: "INE 2025" },
+      { provincia: "Córdoba", municipio: "Córdoba", cps: ["14001","14002","14003","14004","14005","14006","14007","14008","14009","14010","14011","14012"], poblacion: 322811, fuente: "INE 2025" }
     ];
 
     function calcularLicenciaAnualCiudad(poblacion) {
       if (!poblacion || poblacion >= 250000) return null;
       // Regla oficial: mínimo 1.000 €/año (hasta 100.000 hab.) y 10 € por cada 1.000 hab. (200.000 hab. = 2.000 €/año)
       return Math.max(1000, Math.round((poblacion / 1000) * 10 / 50) * 50);
+    }
+
+    let CESTA_TERRITORIAL = [];
+
+    function agregarACesta(clave, etiqueta, cp, tipo, anual, poblacion) {
+      const idx = CESTA_TERRITORIAL.findIndex(x => x.clave === clave);
+      if (idx >= 0) {
+        if (tipo === "cp") {
+          CESTA_TERRITORIAL[idx].cantidad = (CESTA_TERRITORIAL[idx].cantidad || 1) + 1;
+          mostrarToast(`+1 CP añadido en ${etiqueta} (${CESTA_TERRITORIAL[idx].cantidad} CPs).`);
+        } else {
+          mostrarToast(`${etiqueta} ya está en tu cesta territorial.`);
+        }
+      } else {
+        CESTA_TERRITORIAL.push({ clave, etiqueta, cp, tipo, anual, poblacion: Number(poblacion) || 0, cantidad: 1 });
+        mostrarToast(`✓ ${etiqueta} añadida a tu cesta.`);
+      }
+      renderizarCestaTerritorial();
+    }
+
+    function quitarDeCesta(clave) {
+      CESTA_TERRITORIAL = CESTA_TERRITORIAL.filter(x => x.clave !== clave);
+      renderizarCestaTerritorial();
+    }
+
+    function vaciarCestaTerritorial() {
+      CESTA_TERRITORIAL = [];
+      renderizarCestaTerritorial();
+    }
+
+    function renderizarCestaTerritorial() {
+      const listEl = document.getElementById("cesta-items-list");
+      const barEl = document.getElementById("cesta-resumen-bar");
+      const btnVaciar = document.getElementById("btn-vaciar-cesta");
+      if (!listEl || !barEl) return;
+
+      if (CESTA_TERRITORIAL.length === 0) {
+        listEl.innerHTML = `<span class="text-gray-400 italic">Tu cesta está vacía. Pulsa <strong>«+ Añadir»</strong> en cualquier ciudad de la tabla o desde el comprobador de CP superior para calcular tu reserva (10 %).</span>`;
+        barEl.classList.add("hidden");
+        barEl.classList.remove("grid");
+        if (btnVaciar) btnVaciar.classList.add("hidden");
+        return;
+      }
+
+      if (btnVaciar) btnVaciar.classList.remove("hidden");
+      barEl.classList.remove("hidden");
+      barEl.classList.add("grid");
+
+      let totalAnual = 0;
+      let totalHab = 0;
+      let totalCpsGrandes = 0;
+
+      listEl.innerHTML = CESTA_TERRITORIAL.map(item => {
+        const subAnual = item.anual * (item.cantidad || 1);
+        totalAnual += subAnual;
+        if (item.tipo === "ciudad") totalHab += item.poblacion;
+        else totalCpsGrandes += (item.cantidad || 1);
+
+        const det = item.tipo === "ciudad"
+          ? `${item.etiqueta} (Ciudad · ${subAnual.toLocaleString("es-ES")} €/año)`
+          : `${item.etiqueta} (${item.cantidad} CP${item.cantidad > 1 ? "s" : ""} · ${subAnual.toLocaleString("es-ES")} €/año)`;
+
+        return `
+          <span class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-[#070b14] border border-amber-500/40 text-amber-200 font-bold">
+            <span>${escaparHtml(det)}</span>
+            <button type="button" onclick="quitarDeCesta('${escaparHtml(item.clave)}')" class="text-gray-400 hover:text-rose-400 font-black cursor-pointer" title="Quitar">✕</button>
+          </span>
+        `;
+      }).join("");
+
+      const reserva10 = Math.round(totalAnual * 0.10);
+      const habTxt = totalHab > 0
+        ? `${totalHab.toLocaleString("es-ES")} hab.${totalCpsGrandes > 0 ? ` + ${totalCpsGrandes} CP` : ""}`
+        : `${totalCpsGrandes} CP${totalCpsGrandes > 1 ? "s" : ""} en gran capital`;
+
+      document.getElementById("cesta-total-hab").textContent = habTxt;
+      document.getElementById("cesta-total-anual").textContent = `${totalAnual.toLocaleString("es-ES")} € + IVA`;
+      document.getElementById("cesta-total-reserva").textContent = `${reserva10.toLocaleString("es-ES")} € + IVA`;
+    }
+
+    function llevarCestaAlFormulario() {
+      if (CESTA_TERRITORIAL.length === 0) return;
+      const primero = CESTA_TERRITORIAL[0];
+      let totalAnual = 0;
+      const lineas = CESTA_TERRITORIAL.map(item => {
+        const sub = item.anual * (item.cantidad || 1);
+        totalAnual += sub;
+        return item.tipo === "ciudad"
+          ? `${item.etiqueta} (Ciudad entera: ${sub.toLocaleString("es-ES")} €/año)`
+          : `${item.etiqueta} (${item.cantidad} CP/s: ${sub.toLocaleString("es-ES")} €/año)`;
+      });
+      const reserva10 = Math.round(totalAnual * 0.10);
+
+      document.getElementById("adv-cp").value = primero.cp || "";
+      document.getElementById("adv-ciudad").value = CESTA_TERRITORIAL.map(i => i.etiqueta).join(" + ");
+      const selPlan = document.getElementById("adv-plan");
+      if (selPlan) {
+        selPlan.value = CESTA_TERRITORIAL.some(i => i.tipo === "ciudad")
+          ? "Advisor de Población / Ciudad (< 250.000 hab.)"
+          : "Exclusiva de Barrio / Código Postal";
+      }
+      const expEl = document.getElementById("adv-exp");
+      if (expEl) {
+        expEl.value = `CESTA TERRITORIAL SELECCIONADA:
+- ${lineas.join("
+- ")}
+Total licencia anual: ${totalAnual.toLocaleString("es-ES")} € + IVA · Reserva 10 %: ${reserva10.toLocaleString("es-ES")} € + IVA.`;
+      }
+      document.getElementById("solicitar-plaza").scrollIntoView({ behavior: "smooth" });
+      document.getElementById("test-perfil").focus();
+      mostrarToast("✅ Cesta volcada en tu solicitud.");
     }
 
     function escaparHtml(str) {
@@ -1203,8 +1369,15 @@
             <td class="px-4 py-3 text-center whitespace-nowrap">${prevTxt}</td>
             <td class="px-4 py-3 text-center whitespace-nowrap">${renderizarBadgeEstado(estado)}</td>
             <td class="px-4 py-3 text-right whitespace-nowrap">
-              <button type="button" data-cp="${escaparHtml(cpPrincipal)}" data-lugar="${escLugar}" class="btn-elegir-zona px-3 py-1.5 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/40 text-emerald-300 font-bold cursor-pointer transition">
-                Elegir →
+              <button type="button"
+                data-clave="${escaparHtml(z.municipio + '_' + (esMenor250 ? 'ciudad' : 'cp'))}"
+                data-cp="${escaparHtml(cpPrincipal)}"
+                data-lugar="${escLugar}"
+                data-tipo="${esMenor250 ? 'ciudad' : 'cp'}"
+                data-anual="${esMenor250 ? licAnual : 400}"
+                data-pob="${z.poblacion}"
+                class="btn-elegir-zona px-3 py-1.5 rounded-lg bg-amber-400/15 hover:bg-amber-400/25 border border-amber-400/45 text-amber-300 font-black cursor-pointer transition">
+                + Añadir
               </button>
             </td>
           </tr>
@@ -1212,7 +1385,9 @@
       }).join("");
 
       tbody.querySelectorAll(".btn-elegir-zona").forEach(btn => {
-        btn.addEventListener("click", () => rellenarDesdeBuscador(btn.dataset.cp, btn.dataset.lugar));
+        btn.addEventListener("click", () => {
+          agregarACesta(btn.dataset.clave, btn.dataset.lugar, btn.dataset.cp, btn.dataset.tipo, Number(btn.dataset.anual), Number(btn.dataset.pob));
+        });
       });
     }
 
@@ -1370,12 +1545,26 @@
         <div class="font-black">${encabezado}</div>
         ${detallePob}
         ${detalleVal}
-        <button type="button" id="btn-usar-cp-buscador" class="mt-1 bg-amber-400 hover:bg-amber-300 text-gray-950 font-black px-3.5 py-2 rounded-lg cursor-pointer transition">
-          Solicitar ${cp} en el formulario →
-        </button>
+        <div class="flex flex-wrap gap-2 mt-1">
+          <button type="button" id="btn-cesta-cp-buscador" class="bg-emerald-500 hover:bg-emerald-400 text-gray-950 font-black px-3.5 py-2 rounded-lg cursor-pointer transition">
+            + Añadir a mi cesta
+          </button>
+          <button type="button" id="btn-usar-cp-buscador" class="bg-amber-400 hover:bg-amber-300 text-gray-950 font-black px-3.5 py-2 rounded-lg cursor-pointer transition">
+            Solicitar ${cp} directo →
+          </button>
+        </div>
       `;
       const btnUsar = document.getElementById("btn-usar-cp-buscador");
       if (btnUsar) btnUsar.addEventListener("click", () => rellenarDesdeBuscador(cp, lugar));
+      const btnCesta = document.getElementById("btn-cesta-cp-buscador");
+      if (btnCesta) {
+        btnCesta.addEventListener("click", () => {
+          const esCiudad = !info || !info.poblacion || info.poblacion < 250000;
+          const anual = (info && info.poblacion && info.poblacion < 250000) ? calcularLicenciaAnualCiudad(info.poblacion) : (esCiudad ? 1000 : 400);
+          agregarACesta(`${cp}_${esCiudad ? "ciudad" : "cp"}`, lugar, cp, esCiudad ? "ciudad" : "cp", anual, info && info.poblacion ? info.poblacion : 0);
+          document.getElementById("cesta-territorial-box")?.scrollIntoView({ behavior: "smooth", block: "center" });
+        });
+      }
     }
 
     function rellenarDesdeBuscador(cp, lugar) {
@@ -1552,6 +1741,7 @@
   </script>
 </body>
 </html>
+
 
 
 
