@@ -66,6 +66,18 @@
             pointer-events: none;
         }
 
+        /* ASISTENTE POR VOZ PASO A PASO */
+        @keyframes micPulse {
+            0%, 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.7); }
+            50% { box-shadow: 0 0 0 10px rgba(239, 68, 68, 0); }
+        }
+        .mic-listening {
+            background-color: #dc2626 !important;
+            border-color: #fca5a5 !important;
+            color: #ffffff !important;
+            animation: micPulse 1.2s infinite;
+        }
+
         /* ESTILOS DEL VISOR PRIVADO A4 (OPCIÓN B) */
         .a4-sheet {
             background: #ffffff;
@@ -344,7 +356,131 @@
                     </div>
                 </div>
 
-                <div class="grid grid-cols-1 sm:grid-cols-4 gap-3">
+                <!-- SELECTOR OPCIONAL DE MODO DE BÚSQUEDA (ESCRIBIR / VOZ) -->
+                <div class="flex flex-wrap items-center gap-2 bg-[#070b14] border border-gray-800 rounded-xl p-1.5 text-xs">
+                    <button type="button" id="btn-modo-texto" onclick="seleccionarModoBusqueda('texto')" class="flex-1 sm:flex-none px-4 py-2 rounded-lg bg-emerald-500 text-gray-950 font-black cursor-pointer transition">
+                        ⌨️ Escribir dirección o Mapa
+                    </button>
+                    <button type="button" id="btn-modo-voz" onclick="seleccionarModoBusqueda('voz')" class="flex-1 sm:flex-none px-4 py-2 rounded-lg bg-transparent hover:bg-gray-800 text-emerald-300 font-bold cursor-pointer transition">
+                        🎙️ Buscar por Voz paso a paso (Opcional)
+                    </button>
+                </div>
+
+                <!-- ASISTENTE POR VOZ PASO A PASO (4 BOTONES + CONFIRMACIÓN SÍ/NO · OPCIONAL) -->
+                <div id="asistente-voz-box" class="hidden bg-gradient-to-br from-[#0b1528] via-[#0d192d] to-[#09101d] border border-emerald-500/45 rounded-2xl p-4 sm:p-5 space-y-4">
+                    <div class="flex flex-wrap items-center justify-between gap-2 border-b border-gray-800 pb-3">
+                        <div>
+                            <span class="text-[10.5px] font-black uppercase tracking-wider text-emerald-400">🎙️ Búsqueda por Voz sin Teclado · 4 Pasos</span>
+                            <h3 class="text-sm sm:text-base font-black text-white mt-0.5">Di tu dirección paso a paso y localizamos tu ficha en Catastro</h3>
+                        </div>
+                        <span id="voz-soporte-badge" class="text-[10.5px] px-2.5 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 font-bold">
+                            🎙️ Micrófono listo
+                        </span>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
+                        <!-- PASO 1: VÍA PÚBLICA -->
+                        <div class="bg-[#070b14] border border-gray-800 rounded-xl p-3 space-y-2">
+                            <div class="flex items-center justify-between">
+                                <span class="font-black text-amber-300">1. Vía pública</span>
+                                <button type="button" id="btn-mic-1" onclick="grabarPasoVoz(1)" class="px-2.5 py-1 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-500/50 text-emerald-300 font-black cursor-pointer transition">
+                                    🎙️ Hablar
+                                </button>
+                            </div>
+                            <input type="text" id="voz-paso-1" class="input-dark w-full rounded-lg px-2.5 py-2 text-xs" placeholder="Ej. Calle Mayor / Av. Diagonal">
+                        </div>
+
+                        <!-- PASO 2: NÚMERO (Y PISO/PUERTA) -->
+                        <div class="bg-[#070b14] border border-gray-800 rounded-xl p-3 space-y-2">
+                            <div class="flex items-center justify-between">
+                                <span class="font-black text-amber-300">2. N.º (y piso/pta.)</span>
+                                <button type="button" id="btn-mic-2" onclick="grabarPasoVoz(2)" class="px-2.5 py-1 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-500/50 text-emerald-300 font-black cursor-pointer transition">
+                                    🎙️ Hablar
+                                </button>
+                            </div>
+                            <input type="text" id="voz-paso-2" class="input-dark w-full rounded-lg px-2.5 py-2 text-xs" placeholder="Ej. 19 o 15, 3º 2ª">
+                        </div>
+
+                        <!-- PASO 3: POBLACIÓN -->
+                        <div class="bg-[#070b14] border border-gray-800 rounded-xl p-3 space-y-2">
+                            <div class="flex items-center justify-between">
+                                <span class="font-black text-amber-300">3. Población</span>
+                                <button type="button" id="btn-mic-3" onclick="grabarPasoVoz(3)" class="px-2.5 py-1 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-500/50 text-emerald-300 font-black cursor-pointer transition">
+                                    🎙️ Hablar
+                                </button>
+                            </div>
+                            <input type="text" id="voz-paso-3" class="input-dark w-full rounded-lg px-2.5 py-2 text-xs" placeholder="Ej. La Ràpita / Sabadell">
+                        </div>
+
+                        <!-- PASO 4: PROVINCIA -->
+                        <div class="bg-[#070b14] border border-gray-800 rounded-xl p-3 space-y-2">
+                            <div class="flex items-center justify-between">
+                                <span class="font-black text-amber-300">4. Provincia</span>
+                                <button type="button" id="btn-mic-4" onclick="grabarPasoVoz(4)" class="px-2.5 py-1 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-500/50 text-emerald-300 font-black cursor-pointer transition">
+                                    🎙️ Hablar
+                                </button>
+                            </div>
+                            <input type="text" id="voz-paso-4" class="input-dark w-full rounded-lg px-2.5 py-2 text-xs" placeholder="Ej. Tarragona / Barcelona">
+                        </div>
+                    </div>
+
+                    <div class="flex flex-wrap items-center justify-between gap-3">
+                        <div id="voz-estado-txt" class="text-[11.5px] text-gray-400">
+                            Pulsa <strong>🎙️ Hablar</strong> en el paso 1, luego el 2, 3 y 4. Al terminar, pulsa buscar.
+                        </div>
+                        <button type="button" onclick="buscarDesdeAsistenteVoz()" class="bg-amber-400 hover:bg-amber-300 text-gray-950 font-black px-5 py-2.5 rounded-xl text-xs cursor-pointer shadow-lg shadow-amber-500/20 transition">
+                            🔍 Buscar mi vivienda en Catastro →
+                        </button>
+                    </div>
+
+                    <!-- CONFIRMACIÓN RÁPIDA SÍ / NO TRAS LOCALIZAR EN CATASTRO -->
+                    <div id="voz-confirmacion-sino" class="hidden rounded-xl p-4 bg-emerald-950/45 border border-emerald-500/60 space-y-3 text-xs">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <div>
+                                <div class="text-[10.5px] font-black uppercase text-emerald-300">✅ Ficha localizada en Catastro</div>
+                                <div id="voz-conf-resumen" class="text-sm font-black text-white mt-0.5">---</div>
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <button type="button" onclick="confirmarViviendaVoz(true)" class="bg-emerald-500 hover:bg-emerald-400 text-gray-950 font-black px-4 py-2 rounded-xl cursor-pointer transition">
+                                    ✅ SÍ, es mi vivienda
+                                </button>
+                                <button type="button" onclick="confirmarViviendaVoz(false)" class="bg-gray-800 hover:bg-rose-600 text-white border border-gray-600 font-bold px-4 py-2 rounded-xl cursor-pointer transition">
+                                    ❌ NO, corregir
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- PREGUNTAS RÁPIDAS SÍ / NO (SIN TECLADO) -->
+                        <div id="voz-preguntas-rapidas" class="hidden pt-3 border-t border-emerald-500/30 space-y-2.5">
+                            <div class="font-bold text-amber-300">Último toque rápido (solo SÍ o NO):</div>
+                            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                                <div class="bg-[#070b14] border border-gray-800 rounded-xl p-2.5 flex items-center justify-between gap-2">
+                                    <span class="font-semibold text-gray-200">¿Tiene ascensor?</span>
+                                    <div class="flex gap-1">
+                                        <button type="button" onclick="marcarExtraRapido('Ascensor', true, this)" class="px-2.5 py-1 rounded-lg bg-gray-800 hover:bg-emerald-500 hover:text-gray-950 font-black cursor-pointer">SÍ</button>
+                                        <button type="button" onclick="marcarExtraRapido('Ascensor', false, this)" class="px-2.5 py-1 rounded-lg bg-gray-800 hover:bg-rose-500 font-black cursor-pointer">NO</button>
+                                    </div>
+                                </div>
+                                <div class="bg-[#070b14] border border-gray-800 rounded-xl p-2.5 flex items-center justify-between gap-2">
+                                    <span class="font-semibold text-gray-200">¿Tiene parking?</span>
+                                    <div class="flex gap-1">
+                                        <button type="button" onclick="marcarParkingRapido(true, this)" class="px-2.5 py-1 rounded-lg bg-gray-800 hover:bg-emerald-500 hover:text-gray-950 font-black cursor-pointer">SÍ</button>
+                                        <button type="button" onclick="marcarParkingRapido(false, this)" class="px-2.5 py-1 rounded-lg bg-gray-800 hover:bg-rose-500 font-black cursor-pointer">NO</button>
+                                    </div>
+                                </div>
+                                <div class="bg-[#070b14] border border-gray-800 rounded-xl p-2.5 flex items-center justify-between gap-2">
+                                    <span class="font-semibold text-gray-200">¿Está reformado?</span>
+                                    <div class="flex gap-1">
+                                        <button type="button" onclick="marcarReformadoRapido(true, this)" class="px-2.5 py-1 rounded-lg bg-gray-800 hover:bg-emerald-500 hover:text-gray-950 font-black cursor-pointer">SÍ</button>
+                                        <button type="button" onclick="marcarReformadoRapido(false, this)" class="px-2.5 py-1 rounded-lg bg-gray-800 hover:bg-rose-500 font-black cursor-pointer">NO</button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="buscador-texto-box" class="grid grid-cols-1 sm:grid-cols-4 gap-3">
                     <div class="sm:col-span-3">
                         <input type="text" id="buscador_dir" class="input-dark w-full rounded-lg px-3 py-2 text-sm" placeholder="Ej. Calle Mayor 10, Vinaròs (con o sin Código Postal)">
                     </div>
@@ -358,10 +494,11 @@
                 <div id="buscador-estado" class="hidden text-xs px-3 py-2.5 rounded-lg bg-black/40 border border-gray-800 text-emerald-300 leading-relaxed"></div>
 
                 <!-- SELECTOR DE UNIDADES SI EL EDIFICIO TIENE DIVISIÓN HORIZONTAL -->
-                <div id="box-unidades-catastro" class="hidden p-3.5 rounded-xl bg-emerald-950/40 border border-emerald-500/50 space-y-2">
+                <div id="box-unidades-catastro" class="hidden p-4 rounded-xl bg-emerald-950/40 border border-emerald-500/50 space-y-3">
                     <label for="select-unidad-catastro" class="block text-xs font-bold text-emerald-300">
-                        🏢 Edificio con varias unidades detectado en Catastro. Selecciona tu piso / local para cargar sus m² y año:
+                        🏢 Edificio con división horizontal detectado en Catastro. Toca tu piso / puerta (o elígelo en la lista):
                     </label>
+                    <div id="botones-unidades-catastro" class="flex flex-wrap gap-2 max-h-40 overflow-y-auto pr-1"></div>
                     <select id="select-unidad-catastro" onchange="aplicarUnidadSeleccionada()" class="input-dark w-full rounded-lg px-3 py-2 text-sm border-emerald-500/40"></select>
                 </div>
 
@@ -1831,6 +1968,191 @@
             document.getElementById("inm_anio").value = "";
         }
 
+        /* === ASISTENTE POR VOZ PASO A PASO (4 BOTONES + DIVISIÓN HORIZONTAL + SÍ/NO) === */
+        function seleccionarModoBusqueda(modo) {
+            const boxVoz = document.getElementById("asistente-voz-box");
+            const boxTexto = document.getElementById("buscador-texto-box");
+            const btnTexto = document.getElementById("btn-modo-texto");
+            const btnVoz = document.getElementById("btn-modo-voz");
+            const esVoz = modo === "voz";
+
+            if (boxVoz) boxVoz.classList.toggle("hidden", !esVoz);
+            if (boxTexto) boxTexto.classList.toggle("hidden", esVoz);
+
+            if (btnTexto) {
+                btnTexto.className = !esVoz
+                    ? "flex-1 sm:flex-none px-4 py-2 rounded-lg bg-emerald-500 text-gray-950 font-black cursor-pointer transition"
+                    : "flex-1 sm:flex-none px-4 py-2 rounded-lg bg-transparent hover:bg-gray-800 text-gray-300 font-bold cursor-pointer transition";
+            }
+            if (btnVoz) {
+                btnVoz.className = esVoz
+                    ? "flex-1 sm:flex-none px-4 py-2 rounded-lg bg-emerald-500 text-gray-950 font-black cursor-pointer transition"
+                    : "flex-1 sm:flex-none px-4 py-2 rounded-lg bg-transparent hover:bg-gray-800 text-emerald-300 font-bold cursor-pointer transition";
+            }
+        }
+
+        let reconocimientoVozActual = null;
+
+        function grabarPasoVoz(paso) {
+            const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+            const estadoEl = document.getElementById("voz-estado-txt");
+            const badgeEl = document.getElementById("voz-soporte-badge");
+            if (!SpeechRec) {
+                if (badgeEl) badgeEl.textContent = "⌨️ Dictado no soportado en este navegador";
+                if (estadoEl) estadoEl.innerHTML = "⚠️ Tu navegador no soporta dictado directo. Escribe el dato en la casilla o usa el micrófono del teclado del móvil.";
+                document.getElementById(`voz-paso-${paso}`)?.focus();
+                return;
+            }
+            if (reconocimientoVozActual) {
+                try { reconocimientoVozActual.stop(); } catch (_) {}
+            }
+
+            const btn = document.getElementById(`btn-mic-${paso}`);
+            const input = document.getElementById(`voz-paso-${paso}`);
+            const labels = {
+                1: "Di el tipo y nombre de la vía (ej. Calle Mayor)",
+                2: "Di el número y, si es piso, planta y puerta (ej. 15, tercero segunda)",
+                3: "Di la población (ej. La Ràpita)",
+                4: "Di la provincia (ej. Tarragona)"
+            };
+
+            const rec = new SpeechRec();
+            reconocimientoVozActual = rec;
+            rec.lang = "es-ES";
+            rec.interimResults = false;
+            rec.maxAlternatives = 1;
+
+            rec.onstart = () => {
+                if (btn) { btn.classList.add("mic-listening"); btn.textContent = "🔴 Escuchando..."; }
+                if (estadoEl) estadoEl.innerHTML = `🎙️ <strong>Paso ${paso}:</strong> ${labels[paso]}...`;
+            };
+            rec.onresult = (ev) => {
+                const texto = (ev.results?.[0]?.[0]?.transcript || "").trim().replace(/\.$/, "");
+                if (input && texto) input.value = texto;
+                if (estadoEl) {
+                    estadoEl.innerHTML = paso < 4
+                        ? `✅ Paso ${paso} capturado: <strong>${texto}</strong>. Ahora pulsa <strong>🎙️ Hablar</strong> en el paso ${paso + 1}.`
+                        : `✅ Paso 4 capturado: <strong>${texto}</strong>. Pulsa <strong>🔍 Buscar mi vivienda en Catastro →</strong>.`;
+                }
+            };
+            rec.onerror = () => {
+                if (estadoEl) estadoEl.innerHTML = `⚠️ No se pudo escuchar el paso ${paso}. Pulsa de nuevo o escríbelo.`;
+            };
+            rec.onend = () => {
+                if (btn) { btn.classList.remove("mic-listening"); btn.textContent = "🎙️ Hablar"; }
+                reconocimientoVozActual = null;
+            };
+            rec.start();
+        }
+
+        async function buscarDesdeAsistenteVoz() {
+            const p1 = (document.getElementById("voz-paso-1")?.value || "").trim();
+            const p2 = (document.getElementById("voz-paso-2")?.value || "").trim();
+            const p3 = (document.getElementById("voz-paso-3")?.value || "").trim();
+            const p4 = (document.getElementById("voz-paso-4")?.value || "").trim();
+            const estadoEl = document.getElementById("voz-estado-txt");
+
+            if (!p1 || !p3) {
+                if (estadoEl) estadoEl.innerHTML = "⚠️ Indica al menos la <strong>vía pública (Paso 1)</strong> y la <strong>población (Paso 3)</strong>.";
+                return;
+            }
+
+            // Extrae el número principal para el geocodificador y guarda piso/puerta aparte si lo dijo
+            const numMatch = p2.match(/\d+/);
+            const numPortal = numMatch ? numMatch[0] : "";
+            const restoPuerta = numMatch ? p2.slice(numMatch.index + numPortal.length).replace(/^[\s,.-]+/, "").trim() : "";
+            if (restoPuerta) {
+                document.getElementById("inm_puerta").value = restoPuerta;
+            }
+
+            const direccionCompuesta = [p1, numPortal, p3, p4].filter(Boolean).join(", ");
+            const buscador = document.getElementById("buscador_dir");
+            if (buscador) buscador.value = direccionCompuesta;
+            if (estadoEl) estadoEl.innerHTML = `⏳ Buscando <strong>${direccionCompuesta}</strong> en Catastro...`;
+            await buscarDireccionMapa();
+        }
+
+        function renderizarBotonesUnidadesCatastro(sel) {
+            const wrap = document.getElementById("botones-unidades-catastro");
+            if (!wrap || !sel) return;
+            const puertaUsuario = (document.getElementById("inm_puerta")?.value || "").toLowerCase();
+            const botones = [];
+            for (let i = 1; i < sel.options.length; i++) {
+                const opt = sel.options[i];
+                const ubic = opt.dataset.ubic || opt.textContent;
+                const coincide = puertaUsuario && ubic.toLowerCase().includes(puertaUsuario.split(/\s+/)[0]);
+                botones.push(
+                    `<button type="button" onclick="seleccionarUnidadDesdeBoton('${opt.value}')" class="px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer transition ${coincide ? "bg-amber-400 text-gray-950 border border-amber-300" : "bg-[#070b14] hover:bg-emerald-500/20 text-emerald-200 border border-emerald-500/40"}">${ubic}</button>`
+                );
+            }
+            wrap.innerHTML = botones.join("");
+        }
+
+        function seleccionarUnidadDesdeBoton(rc20) {
+            const sel = document.getElementById("select-unidad-catastro");
+            if (!sel) return;
+            sel.value = rc20;
+            aplicarUnidadSeleccionada();
+        }
+
+        function mostrarConfirmacionVozCatastro(via, muni, sfc, ant, rc) {
+            const box = document.getElementById("voz-confirmacion-sino");
+            const resEl = document.getElementById("voz-conf-resumen");
+            if (!box || !resEl) return;
+            const partes = [
+                via || "Vivienda localizada",
+                muni || "",
+                sfc ? `${sfc} m²` : "",
+                ant ? `Año ${ant}` : "",
+                rc ? `RC ${rc}` : ""
+            ].filter(Boolean);
+            resEl.textContent = partes.join(" · ");
+            box.classList.remove("hidden");
+        }
+
+        function confirmarViviendaVoz(esCorrecta) {
+            const preg = document.getElementById("voz-preguntas-rapidas");
+            if (esCorrecta) {
+                if (preg) preg.classList.remove("hidden");
+                document.getElementById("catastro_coincide").value = "Coinciden con Catastro";
+            } else {
+                if (preg) preg.classList.add("hidden");
+                document.getElementById("voz-confirmacion-sino")?.classList.add("hidden");
+                document.getElementById("voz-paso-1")?.focus();
+            }
+        }
+
+        function marcarExtraRapido(nombreExtra, si, btn) {
+            document.querySelectorAll(".extra-val-cb").forEach(cb => {
+                if (cb.value === nombreExtra) cb.checked = !!si;
+            });
+            if (btn && btn.parentElement) {
+                btn.parentElement.querySelectorAll("button").forEach(b => b.classList.remove("bg-emerald-500", "text-gray-950", "bg-rose-500"));
+                btn.classList.add(si ? "bg-emerald-500" : "bg-rose-500");
+                if (si) btn.classList.add("text-gray-950");
+            }
+        }
+
+        function marcarParkingRapido(si, btn) {
+            const sel = document.getElementById("inm_parking");
+            if (sel) sel.value = si ? "1 plaza incluida" : "Sin parking";
+            if (btn && btn.parentElement) {
+                btn.parentElement.querySelectorAll("button").forEach(b => b.classList.remove("bg-emerald-500", "text-gray-950", "bg-rose-500"));
+                btn.classList.add(si ? "bg-emerald-500" : "bg-rose-500");
+                if (si) btn.classList.add("text-gray-950");
+            }
+        }
+
+        function marcarReformadoRapido(si, btn) {
+            const sel = document.getElementById("inm_estado");
+            if (sel) sel.value = si ? "A estrenar / Reformado" : "Buen estado";
+            if (btn && btn.parentElement) {
+                btn.parentElement.querySelectorAll("button").forEach(b => b.classList.remove("bg-emerald-500", "text-gray-950", "bg-rose-500"));
+                btn.classList.add(si ? "bg-emerald-500" : "bg-rose-500");
+                if (si) btn.classList.add("text-gray-950");
+            }
+        }
+
         function iniciarMapaCatastro() {
             mapa = L.map("mapa-catastro", { scrollWheelZoom: false, doubleClickZoom: false }).setView([40.4706, 0.4744], 15);
             L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", { maxZoom: 19 }).addTo(mapa);
@@ -2277,6 +2599,7 @@
                     ].filter(Boolean).join(" · ");
 
                     mostrarMensajeCatastro(`✅ Ficha Catastro cargada · ${resumen}`);
+                    mostrarConfirmacionVozCatastro(dirCat.via || document.getElementById("inm_calle").value, ultimoMunicipio, sfc, ant, rcFinal);
                     actualizarEnlacesZona();
                     return;
                 }
@@ -2333,6 +2656,7 @@
                         sel.appendChild(opt);
                     });
 
+                    renderizarBotonesUnidadesCatastro(sel);
                     box.classList.remove("hidden");
                     actualizarEnlaceCatastroOficial(cleanRc);
                     mostrarMensajeCatastro(`🏢 Parcela localizada (RC <strong>${cleanRc}</strong>) con <strong>${lista.length} unidades</strong>. Elige tu unidad abajo o consulta directamente: ${linksAccesoDirecto}`);
