@@ -1,1 +1,303 @@
+<!DOCTYPE html>
+<html lang="es" id="html-root">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Level.immo | Tarjeta Digital · Colaborador Oficial</title>
+  <meta name="description" content="Tarjeta digital oficial de Colaborador Level.immo. Solicita tu valoración inmobiliaria gratuita con Catastro oficial, vende con seguridad o verifica tu compra.">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      margin: 0; padding: 0;
+      background: radial-gradient(circle at 50% -10%, #0f2038 0%, #070b14 55%, #04070d 100%);
+      color: #f8fafc;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
+      top: 0 !important;
+      -webkit-font-smoothing: antialiased;
+    }
+    .goog-te-banner-frame, .skiptranslate { display: none !important; }
+    .glass-card {
+      background: linear-gradient(165deg, rgba(17, 24, 39, 0.92) 0%, rgba(9, 13, 22, 0.96) 100%);
+      border: 1px solid rgba(51, 65, 85, 0.75);
+      box-shadow: 0 24px 60px -24px rgba(0, 0, 0, 0.85);
+    }
+    .action-btn {
+      background: rgba(15, 23, 42, 0.75);
+      border: 1px solid rgba(51, 65, 85, 0.85);
+      transition: transform 0.16s ease, border-color 0.16s ease, background-color 0.16s ease;
+    }
+    .action-btn:hover {
+      transform: translateY(-2px);
+      background: rgba(20, 31, 54, 0.95);
+    }
+    .toast-msg {
+      position: fixed; bottom: 22px; left: 50%; transform: translateX(-50%) translateY(120%);
+      background: #059669; color: #fff; padding: 10px 18px; border-radius: 999px;
+      font-size: 12px; font-weight: 800; box-shadow: 0 12px 30px rgba(0,0,0,0.5);
+      transition: transform 0.25s ease; z-index: 100; white-space: nowrap;
+    }
+    .toast-msg.show { transform: translateX(-50%) translateY(0); }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col items-center justify-between px-4 py-6">
+
+  <div id="google_translate_element" style="display:none;"></div>
+
+  <!-- BARRA SUPERIOR MINIMAL -->
+  <header class="w-full max-w-md flex items-center justify-between gap-2 mb-4">
+    <a href="https://level.immo" class="text-lg font-black tracking-tight text-white flex items-center" translate="no">
+      L<span class="w-2 h-2 rounded-full bg-emerald-400 mx-1.5 inline-block"></span>Level.immo
+    </a>
+    <div class="flex items-center gap-2">
+      <a id="btn-mi-panel" data-outbound="https://app.level-i.com/acceso-consolas" href="https://app.level-i.com/acceso-consolas" class="px-3 py-1.5 rounded-lg bg-amber-400/15 hover:bg-amber-400/25 border border-amber-400/45 text-amber-300 text-[11px] font-black transition">
+        🎛️ Mi Panel
+      </a>
+      <select id="level-lang-picker" onchange="cambiarIdioma(this.value)" class="bg-gray-900/90 border border-gray-700 text-gray-200 px-2 py-1.5 rounded-lg text-[11px] font-bold cursor-pointer max-w-[115px]" translate="no"></select>
+    </div>
+  </header>
+
+  <!-- TARJETA DIGITAL PRINCIPAL -->
+  <main class="w-full max-w-md space-y-4 flex-1">
+
+    <!-- CABECERA DEL COLABORADOR -->
+    <section class="glass-card rounded-3xl p-6 text-center space-y-4 relative overflow-hidden border-emerald-500/35">
+      <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-500/15 border border-amber-400/40 text-amber-300 text-[10.5px] font-black uppercase tracking-wider">
+        📣 Colaborador Oficial · Fan Zone
+      </div>
+
+      <div class="flex flex-col items-center gap-2.5">
+        <div id="col-avatar" class="w-20 h-20 rounded-full bg-gradient-to-br from-emerald-400 to-teal-600 text-gray-950 font-black text-2xl flex items-center justify-center shadow-lg shadow-emerald-500/25 border-2 border-white/20">
+          CL
+        </div>
+        <div>
+          <h1 id="col-nombre" class="text-2xl font-black text-white tracking-tight">Colaborador Level.immo</h1>
+          <p id="col-zona" class="text-xs text-emerald-300 font-bold mt-0.5">📍 Sabadell · Toda España</p>
+        </div>
+      </div>
+
+      <p id="col-bio" class="text-xs text-gray-300 leading-relaxed">
+        Te regalo tu <strong>1.ª valoración inmobiliaria oficial con Catastro 100 % gratis</strong>, o te conecto directamente con el equipo de <strong>Level.immo</strong> (API 4173) para vender o comprar con total seguridad.
+      </p>
+
+      <!-- BOTONES RÁPIDOS DE COMPARTIR -->
+      <div class="grid grid-cols-2 gap-2 pt-1 text-xs">
+        <button type="button" onclick="compartirTarjetaWhatsApp()" class="bg-emerald-500 hover:bg-emerald-400 text-gray-950 font-black py-2.5 px-3 rounded-xl cursor-pointer transition shadow-lg shadow-emerald-500/20">
+          💬 Enviar por WhatsApp
+        </button>
+        <button type="button" onclick="copiarEnlaceTarjeta()" class="bg-white/[0.06] hover:bg-white/[0.12] border border-gray-700 text-white font-bold py-2.5 px-3 rounded-xl cursor-pointer transition">
+          🔗 Copiar mi enlace
+        </button>
+      </div>
+    </section>
+
+    <!-- LAS 5 VÍAS DE ACCIÓN (CON ATRIBUCIÓN ?ref= AUTOMÁTICA) -->
+    <section class="space-y-2.5">
+      <div class="text-[10.5px] font-black uppercase tracking-widest text-gray-400 px-1">
+        ¿En qué te puedo ayudar hoy?
+      </div>
+
+      <a data-outbound="https://app.level-i.com/valoraciones" href="https://app.level-i.com/valoraciones" class="action-btn rounded-2xl p-4 flex items-center justify-between gap-3 border-emerald-500/55 bg-emerald-950/30">
+        <div class="flex items-center gap-3.5">
+          <span class="w-11 h-11 rounded-xl bg-emerald-500/20 border border-emerald-400/40 flex items-center justify-center text-xl shrink-0">📐</span>
+          <div>
+            <div class="text-sm font-black text-white">Valoración Online Gratis</div>
+            <div class="text-[11px] text-emerald-200/90">Con Catastro oficial y por voz · Sin compromiso</div>
+          </div>
+        </div>
+        <span class="text-emerald-400 font-black text-lg">→</span>
+      </a>
+
+      <a data-outbound="https://app.level-i.com/valoraciones" href="https://app.level-i.com/valoraciones" class="action-btn rounded-2xl p-4 flex items-center justify-between gap-3 hover:border-amber-400/60">
+        <div class="flex items-center gap-3.5">
+          <span class="w-11 h-11 rounded-xl bg-amber-500/15 border border-amber-400/35 flex items-center justify-center text-xl shrink-0">🏠</span>
+          <div>
+            <div class="text-sm font-black text-white">Quiero Vender mi Inmueble</div>
+            <div class="text-[11px] text-gray-400">Empezamos por tu valoración y te guiamos hasta notaría</div>
+          </div>
+        </div>
+        <span class="text-amber-300 font-black text-lg">→</span>
+      </a>
+
+      <a data-outbound="https://app.level-i.com/demanda-activa" href="https://app.level-i.com/demanda-activa" class="action-btn rounded-2xl p-4 flex items-center justify-between gap-3 hover:border-sky-400/60">
+        <div class="flex items-center gap-3.5">
+          <span class="w-11 h-11 rounded-xl bg-sky-500/15 border border-sky-400/35 flex items-center justify-center text-xl shrink-0">🔑</span>
+          <div>
+            <div class="text-sm font-black text-white">Quiero Comprar · Verificarme</div>
+            <div class="text-[11px] text-gray-400">Acceso prioritario a propiedades reales y financiación</div>
+          </div>
+        </div>
+        <span class="text-sky-300 font-black text-lg">→</span>
+      </a>
+
+      <div class="text-[10.5px] font-black uppercase tracking-widest text-gray-500 px-1 pt-2">
+        Únete a la red y gana con nosotros
+      </div>
+
+      <a data-outbound="https://app.level-i.com/chivatazo-nacional/" href="https://app.level-i.com/chivatazo-nacional/" class="action-btn rounded-2xl p-3.5 flex items-center justify-between gap-3 hover:border-emerald-400/50">
+        <div class="flex items-center gap-3">
+          <span class="w-10 h-10 rounded-xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center text-lg shrink-0">📣</span>
+          <div>
+            <div class="text-xs font-black text-white">Quiero ser Colaborador (500 pts*)</div>
+            <div class="text-[11px] text-gray-400">Recomienda contactos y gana tarjetas regalo al cierre</div>
+          </div>
+        </div>
+        <span class="text-gray-400 font-black">→</span>
+      </a>
+
+      <a data-outbound="https://app.level-i.com/advisors" href="https://app.level-i.com/advisors" class="action-btn rounded-2xl p-3.5 flex items-center justify-between gap-3 hover:border-amber-400/50">
+        <div class="flex items-center gap-3">
+          <span class="w-10 h-10 rounded-xl bg-amber-500/15 border border-amber-500/30 flex items-center justify-center text-lg shrink-0">💼</span>
+          <div>
+            <div class="text-xs font-black text-white">Quiero ser Advisor de Zona</div>
+            <div class="text-[11px] text-gray-400">0 €/mes hasta tu 1.ª venta · Hasta el 60 % de honorarios</div>
+          </div>
+        </div>
+        <span class="text-gray-400 font-black">→</span>
+      </a>
+    </section>
+
+    <!-- QR DE ESTA TARJETA + CÓDIGO -->
+    <section class="glass-card rounded-2xl p-4 flex items-center justify-between gap-4">
+      <div class="space-y-1 text-xs">
+        <div class="font-black text-white">📱 Escanea para guardar</div>
+        <p class="text-[11px] text-gray-400 leading-snug">Enseña este QR en persona para abrir esta tarjeta directamente en otro móvil.</p>
+        <div class="font-mono text-[10.5px] text-amber-300 font-bold" id="col-ref-badge" translate="no">REF: FAN-0001</div>
+      </div>
+      <div class="bg-white p-1.5 rounded-xl shrink-0">
+        <img id="col-qr-img" src="" alt="QR Tarjeta Colaborador" width="76" height="76" class="block">
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="w-full max-w-md text-center text-[10.5px] text-gray-500 pt-6 pb-2 space-y-1">
+    <div><strong class="text-gray-300">LEVEL PUNTO IMMO 24365 SLU</strong> · API n.º 4.173 · AICAT 14200</div>
+    <div>*Equivalencia orientativa: 1 punto = 1 € bruto sujeto a normativa fiscal tras firma ante notario.</div>
+  </footer>
+
+  <div id="toast" class="toast-msg"></div>
+
+  <script>
+    const PERFIL_DEFECTO = {
+      ref: "FAN-0001",
+      nombre: "Colaborador Oficial",
+      iniciales: "CO",
+      zona: "Sabadell · Toda España",
+      foto_url: ""
+    };
+
+    const IDIOMAS_21 = [
+      ["es","🇪🇸 ES · Castellano"],["ca","🟨 CA · Català"],["eu","🟢 EU · Euskara"],
+      ["gl","🟦 GL · Galego"],["pt","🇵🇹 PT · Português"],["fr","🇫🇷 FR · Français"],
+      ["it","🇮🇹 IT · Italiano"],["de","🇩🇪 DE · Deutsch"],["en","🇬🇧 EN · English"],
+      ["nl","🇳🇱 NL · Nederlands"],["da","🇩🇰 DA · Dansk"],["cs","🇨🇿 CS · Čeština"],
+      ["ro","🇷🇴 RO · Română"],["pl","🇵🇱 PL · Polski"],["uk","🇺🇦 UK · Українська"],
+      ["ru","🇷🇺 RU · Русский"],["ar","🇦🇪 AR · العربية"],["zh-CN","🇨🇳 ZH · 中文"],
+      ["ja","🇯🇵 JA · 日本語"],["gn","🇵🇾 GN · Guaraní"],["la","🏛️ LA · Latina"]
+    ];
+    const CODIGOS_21 = IDIOMAS_21.map(i => i[0]);
+
+    function normalizarIdioma(raw) {
+      const s = String(raw || "es").trim();
+      const low = s.toLowerCase();
+      if (low === "zh" || low === "zh-cn" || low === "cn") return "zh-CN";
+      if (CODIGOS_21.includes(s)) return s;
+      if (CODIGOS_21.includes(low)) return low;
+      return "es";
+    }
+
+    function googleTranslateElementInit() {
+      new google.translate.TranslateElement({
+        pageLanguage: "es",
+        includedLanguages: CODIGOS_21.join(","),
+        autoDisplay: false
+      }, "google_translate_element");
+    }
+    (() => {
+      const s = document.createElement("script");
+      s.src = "https://translate.google.com/translate_a/element.js?cb=googleTranslateElementInit";
+      document.body.appendChild(s);
+    })();
+
+    function cambiarIdioma(lang) {
+      langActual = normalizarIdioma(lang);
+      try { localStorage.setItem("level_lang", langActual); sessionStorage.setItem("level_lang", langActual); } catch (_) {}
+      document.cookie = langActual === "es"
+        ? "googtrans=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/"
+        : `googtrans=/es/${langActual}; path=/; expires=Fri, 31 Dec 2027 23:59:59 GMT`;
+      const u = new URL(location.href);
+      u.searchParams.set("lang", langActual);
+      location.href = u.toString();
+    }
+
+    const params = new URLSearchParams(location.search);
+    const refActivo = (params.get("ref") || PERFIL_DEFECTO.ref).trim();
+    const nombreActivo = (params.get("nombre") || PERFIL_DEFECTO.nombre).trim();
+    const zonaActiva = (params.get("zona") || PERFIL_DEFECTO.zona).trim();
+    let langActual = normalizarIdioma(params.get("lang") || localStorage.getItem("level_lang") || sessionStorage.getItem("level_lang") || "es");
+
+    function toast(msg) {
+      const t = document.getElementById("toast");
+      t.textContent = msg;
+      t.classList.add("show");
+      setTimeout(() => t.classList.remove("show"), 2600);
+    }
+
+    function obtenerUrlPropia() {
+      const u = new URL(location.href);
+      u.searchParams.set("ref", refActivo);
+      if (langActual !== "es") u.searchParams.set("lang", langActual);
+      return u.toString();
+    }
+
+    function compartirTarjetaWhatsApp() {
+      const url = obtenerUrlPropia();
+      const txt = `Hola, te paso mi tarjeta de Level.immo. Desde aquí puedes pedir tu 1.ª valoración inmobiliaria oficial con Catastro 100 % gratis (o vender/comprar con total seguridad):\n\n${url}`;
+      window.open(`https://wa.me/?text=${encodeURIComponent(txt)}`, "_blank", "noopener,noreferrer");
+    }
+
+    function copiarEnlaceTarjeta() {
+      const url = obtenerUrlPropia();
+      navigator.clipboard?.writeText(url).catch(() => {});
+      toast("✅ Enlace de tu tarjeta copiado");
+    }
+
+    window.addEventListener("DOMContentLoaded", () => {
+      document.getElementById("html-root").lang = langActual;
+      document.getElementById("html-root").dir = langActual === "ar" ? "rtl" : "ltr";
+
+      const picker = document.getElementById("level-lang-picker");
+      if (picker) {
+        picker.innerHTML = IDIOMAS_21.map(([c, l]) => `<option value="${c}">${l}</option>`).join("");
+        picker.value = langActual;
+      }
+
+      document.getElementById("col-nombre").textContent = nombreActivo;
+      document.getElementById("col-zona").textContent = `📍 ${zonaActiva}`;
+      document.getElementById("col-ref-badge").textContent = `REF: ${refActivo}`;
+
+      const avatar = document.getElementById("col-avatar");
+      if (PERFIL_DEFECTO.foto_url) {
+        avatar.innerHTML = `<img src="${PERFIL_DEFECTO.foto_url}" alt="${nombreActivo}" class="w-full h-full object-cover rounded-full">`;
+      } else {
+        const ini = nombreActivo.split(/\s+/).map(w => w[0]).join("").slice(0, 2).toUpperCase() || PERFIL_DEFECTO.iniciales;
+        avatar.textContent = ini;
+      }
+
+      document.querySelectorAll("[data-outbound]").forEach(a => {
+        const u = new URL(a.dataset.outbound);
+        u.searchParams.set("ref", refActivo);
+        u.searchParams.set("lang", langActual);
+        a.href = u.toString();
+      });
+
+      const qrImg = document.getElementById("col-qr-img");
+      if (qrImg) {
+        qrImg.src = `https://api.qrserver.com/v1/create-qr-code/?size=160x160&margin=2&data=${encodeURIComponent(obtenerUrlPropia())}`;
+      }
+    });
+  </script>
+</body>
+</html>
 
