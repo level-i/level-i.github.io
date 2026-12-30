@@ -1,1 +1,247 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Editor Level-i de Contratos · Level.immo</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --danger: #ef4444;
+      --ok: #22c55e;
+      --border: #334155;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body {
+      margin: 0; padding: 16px; background: var(--bg); color: var(--text);
+      display: flex; justify-content: center; min-height: 100vh;
+    }
+    .box {
+      width: 100%; max-width: 560px; background: var(--card);
+      border: 1px solid var(--border); border-radius: 14px; padding: 22px;
+      height: fit-content;
+    }
+    h1 { margin: 0 0 6px; font-size: 1.35rem; }
+    p.sub { margin: 0 0 18px; color: var(--muted); font-size: 0.9rem; }
+    label { display: block; font-size: 0.85rem; color: var(--muted); margin: 12px 0 5px; }
+    input, textarea, select {
+      width: 100%; padding: 11px 12px; border-radius: 8px; border: 1px solid var(--border);
+      background: #0f172a; color: var(--text); font-size: 1rem;
+    }
+    .row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .sig-wrap {
+      margin-top: 8px; background: #ffffff; border-radius: 10px;
+      border: 2px dashed var(--accent); overflow: hidden; touch-action: none;
+    }
+    canvas { display: block; width: 100%; height: 190px; cursor: crosshair; }
+    .actions { display: flex; gap: 10px; margin-top: 10px; }
+    button {
+      flex: 1; padding: 12px; border: none; border-radius: 8px;
+      font-weight: 600; font-size: 0.95rem; cursor: pointer;
+    }
+    .btn-primary { background: var(--accent); color: #0f172a; }
+    .btn-sec { background: transparent; color: var(--muted); border: 1px solid var(--border); }
+    .btn-primary:disabled { opacity: 0.5; cursor: not-allowed; }
+    .hidden { display: none; }
+    .msg { margin-top: 14px; padding: 12px; border-radius: 8px; font-size: 0.9rem; }
+    .msg.ok { background: rgba(34,197,94,0.15); border: 1px solid var(--ok); color: #bbf7d0; }
+    .msg.err { background: rgba(239,68,68,0.15); border: 1px solid var(--danger); color: #fecaca; }
+  </style>
+</head>
+<body>
 
+  <!-- PANTALLA 1: ACCESO PRIVADO -->
+  <div id="gate" class="box">
+    <h1>Acceso Privado</h1>
+    <p class="sub">Introduce tu código de autorización para abrir el editor de contratos.</p>
+    <label for="accessCode">Código de acceso</label>
+    <input id="accessCode" type="password" placeholder="Ej. User_Code_0001" autocomplete="off" />
+    <div class="actions" style="margin-top: 16px;">
+      <button class="btn-primary" onclick="checkAccess()">Entrar</button>
+    </div>
+    <div id="gateMsg" class="msg err hidden">Código incorrecto.</div>
+  </div>
+
+  <!-- PANTALLA 2: MONTADOR + FIRMA -->
+  <div id="app" class="box hidden">
+    <h1>Montador de Contrato</h1>
+    <p class="sub">Sesión autorizada: <strong id="userBadge"></strong></p>
+
+    <form id="contractForm">
+      <label>Nombre completo / Razón social</label>
+      <input id="nombre" required placeholder="Nombre y apellidos" />
+
+      <div class="row">
+        <div>
+          <label>DNI / NIE / CIF</label>
+          <input id="dni" required placeholder="12345678A" />
+        </div>
+        <div>
+          <label>Teléfono</label>
+          <input id="telefono" type="tel" required placeholder="+34 600 000 000" />
+        </div>
+      </div>
+
+      <label>Correo electrónico</label>
+      <input id="email" type="email" required placeholder="correo@ejemplo.com" />
+
+      <div class="row">
+        <div>
+          <label>Tipo de contrato</label>
+          <select id="tipo">
+            <option value="Colaboración">Colaboración</option>
+            <option value="Encargo de venta">Encargo de venta</option>
+            <option value="Honorarios">Honorarios</option>
+          </select>
+        </div>
+        <div>
+          <label>Fecha</label>
+          <input id="fecha" type="date" required />
+        </div>
+      </div>
+
+      <label>Observaciones / Condiciones particulares</label>
+      <textarea id="notas" rows="3" placeholder="Opcional..."></textarea>
+
+      <label>Firma con el dedo (o ratón)</label>
+      <div class="sig-wrap">
+        <canvas id="sigCanvas"></canvas>
+      </div>
+      <div class="actions">
+        <button type="button" class="btn-sec" onclick="clearSig()">Borrar firma</button>
+        <button type="submit" id="submitBtn" class="btn-primary">Generar y Enviar Contrato</button>
+      </div>
+    </form>
+
+    <div id="statusMsg" class="msg hidden"></div>
+  </div>
+
+<script>
+  const ALLOWED_CODE = "User_Code_0001";
+  const WEBHOOK_URL = "https://hook.eu1.make.com/se9ma5zdk55lbydos3uhgmju1nlngi74";
+
+  // Fecha de hoy por defecto
+  document.getElementById("fecha").valueAsDate = new Date();
+
+  function checkAccess() {
+    const val = document.getElementById("accessCode").value.trim();
+    if (val === ALLOWED_CODE) {
+      document.getElementById("gate").classList.add("hidden");
+      document.getElementById("app").classList.remove("hidden");
+      document.getElementById("userBadge").textContent = val;
+      initCanvas();
+    } else {
+      document.getElementById("gateMsg").classList.remove("hidden");
+    }
+  }
+
+  // --- LIENZO DE FIRMA TÁCTIL ---
+  const canvas = document.getElementById("sigCanvas");
+  const ctx = canvas.getContext("2d");
+  let drawing = false;
+  let hasSigned = false;
+
+  function initCanvas() {
+    const ratio = Math.max(window.devicePixelRatio || 1, 1);
+    canvas.width = canvas.offsetWidth * ratio;
+    canvas.height = canvas.offsetHeight * ratio;
+    ctx.scale(ratio, ratio);
+    ctx.lineWidth = 2.6;
+    ctx.lineCap = "round";
+    ctx.lineJoin = "round";
+    ctx.strokeStyle = "#0f172a";
+  }
+
+  function getPos(e) {
+    const rect = canvas.getBoundingClientRect();
+    const t = e.touches ? e.touches[0] : e;
+    return { x: t.clientX - rect.left, y: t.clientY - rect.top };
+  }
+
+  function startDraw(e) {
+    e.preventDefault();
+    drawing = true;
+    hasSigned = true;
+    const p = getPos(e);
+    ctx.beginPath();
+    ctx.moveTo(p.x, p.y);
+  }
+
+  function draw(e) {
+    if (!drawing) return;
+    e.preventDefault();
+    const p = getPos(e);
+    ctx.lineTo(p.x, p.y);
+    ctx.stroke();
+  }
+
+  function stopDraw() { drawing = false; }
+
+  canvas.addEventListener("mousedown", startDraw);
+  canvas.addEventListener("mousemove", draw);
+  window.addEventListener("mouseup", stopDraw);
+
+  canvas.addEventListener("touchstart", startDraw, { passive: false });
+  canvas.addEventListener("touchmove", draw, { passive: false });
+  canvas.addEventListener("touchend", stopDraw);
+
+  function clearSig() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    hasSigned = false;
+  }
+
+  // --- ENVÍO A MAKE ---
+  document.getElementById("contractForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const msg = document.getElementById("statusMsg");
+    const btn = document.getElementById("submitBtn");
+
+    if (!hasSigned) {
+      msg.className = "msg err";
+      msg.textContent = "Falta la firma antes de enviar el contrato.";
+      return;
+    }
+
+    btn.disabled = true;
+    btn.textContent = "Enviando...";
+    msg.className = "msg hidden";
+
+    const payload = {
+      user_code: ALLOWED_CODE,
+      nombre: document.getElementById("nombre").value.trim(),
+      dni: document.getElementById("dni").value.trim(),
+      telefono: document.getElementById("telefono").value.trim(),
+      email: document.getElementById("email").value.trim(),
+      tipo_contrato: document.getElementById("tipo").value,
+      fecha: document.getElementById("fecha").value,
+      notas: document.getElementById("notas").value.trim(),
+      firma_base64: canvas.toDataURL("image/png")
+    };
+
+    try {
+      const res = await fetch(WEBHOOK_URL, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      });
+      if (!res.ok) throw new Error("Error HTTP " + res.status);
+      msg.className = "msg ok";
+      msg.textContent = "Contrato y firma enviados correctamente. Generando PDF...";
+      document.getElementById("contractForm").reset();
+      document.getElementById("fecha").valueAsDate = new Date();
+      clearSig();
+    } catch (err) {
+      msg.className = "msg err";
+      msg.textContent = "No se pudo conectar con Make: " + err.message;
+    } finally {
+      btn.disabled = false;
+      btn.textContent = "Generar y Enviar Contrato";
+    }
+  });
+</script>
+</body>
+</html>
