@@ -42,8 +42,11 @@
     .live-dot { width: 7px; height: 7px; background: #10b981; border-radius: 50%; animation: blink 1.2s infinite; }
     @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.25; } }
 
-    /* MAPA LEAFLET PANTALLA COMPLETA */
+    /* MAPA LEAFLET PANTALLA COMPLETA (OPENSTREETMAP OSCURO SIN API KEY) */
     .leaflet-container { background: #050811; font-family: inherit; z-index: 10; }
+    .leaflet-tile-pane {
+      filter: invert(100%) hue-rotate(180deg) brightness(92%) contrast(90%) saturate(75%);
+    }
     .cp-map-tooltip {
       background: #0b1324 !important;
       border: 1px solid #334155 !important;
@@ -183,16 +186,16 @@
         </p>
       </div>
 
-      <!-- EXPLORADOR DE MAPAS A PANTALLA COMPLETA (52 PROVINCIAS) -->
+      <!-- EXPLORADOR DE MAPAS A PANTALLA COMPLETA (52 PROVINCIAS · CP O CIUDAD) -->
       <div id="buscador-cp-box" class="lg:col-span-5 card-dark rounded-3xl p-6 border-amber-500/45 shadow-2xl space-y-4">
         <div>
           <span class="text-[10.5px] font-black uppercase tracking-wider text-amber-300">Mapa Interactivo · 52 Provincias</span>
           <h2 class="text-xl font-black text-white mt-0.5">Explora los Advisors por Código Postal</h2>
-          <p class="text-xs text-gray-400 mt-1">Introduce cualquier código postal de España para abrir el <strong>mapa a pantalla completa</strong>, ver cuántos Advisors operan en cada CP y detectar zonas con máxima oportunidad.</p>
+          <p class="text-xs text-gray-400 mt-1">Escribe cualquier <strong>código postal</strong> o el <strong>nombre de tu ciudad o pueblo</strong> para abrir el mapa a pantalla completa y ver cuántos Advisors operan en cada CP.</p>
         </div>
 
         <div class="flex gap-2">
-          <input type="text" id="check-cp-input" maxlength="5" inputmode="numeric" placeholder="Ej: 08006, 28001, 29001, 12500..." class="input-dark flex-1 rounded-xl px-4 py-3 text-base font-mono font-black tracking-widest">
+          <input type="text" id="check-cp-input" maxlength="60" placeholder="Ej: 08006, Sevilla, Vinaròs..." class="input-dark flex-1 rounded-xl px-4 py-3 text-sm sm:text-base font-bold">
           <button type="button" id="btn-check-cp" onclick="abrirMapaDesdeInput()" class="bg-emerald-500 hover:bg-emerald-400 text-gray-950 font-black px-4 py-3 rounded-xl text-xs cursor-pointer transition whitespace-nowrap">
             🗺️ Ver Mapa
           </button>
@@ -718,7 +721,7 @@
       </div>
 
       <p class="text-[11px] text-gray-500 leading-relaxed">
-        ¿Tu municipio no aparece en el listado destacado? Escribe cualquier código postal de España (5 dígitos) en el buscador superior para abrir el mapa de tu provincia al instante.
+        ¿Tu municipio no aparece en el listado destacado? Escribe cualquier código postal o nombre de población de España en el buscador superior para abrir su mapa al instante.
       </p>
     </div>
   </section>
@@ -917,7 +920,7 @@
 
       <div class="flex items-center gap-2 flex-wrap">
         <div class="flex items-center gap-1.5">
-          <input type="text" id="fs-cp-search" maxlength="5" inputmode="numeric" placeholder="Saltar a CP..." class="input-dark rounded-lg px-2.5 py-1.5 text-xs font-mono font-bold w-28 sm:w-32">
+          <input type="text" id="fs-cp-search" maxlength="60" placeholder="CP o ciudad..." class="input-dark rounded-lg px-2.5 py-1.5 text-xs font-bold w-36 sm:w-44">
           <button type="button" onclick="saltarACPDesdeMapa()" class="px-3 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-gray-950 font-black text-xs cursor-pointer transition">Ir</button>
         </div>
         <button type="button" onclick="cerrarMapaPantallaCompleta()" class="px-3 py-1.5 rounded-lg bg-gray-800 hover:bg-rose-600 border border-gray-700 text-white font-black text-xs cursor-pointer transition">
@@ -1086,6 +1089,21 @@
       "50": { nombre: "Zaragoza", file: "ZARAGOZA.geojson", centro: [41.6488, -0.8891] },
       "51": { nombre: "Ceuta", file: "CEUTA.geojson", centro: [35.8894, -5.3213] },
       "52": { nombre: "Melilla", file: "MELILLA.geojson", centro: [35.2923, -2.9381] }
+    };
+
+    const CIUDADES_ALIAS_CP = {
+      "vitoria": "01001", "gasteiz": "01001", "elche": "03201", "benidorm": "03501", "torrevieja": "03181",
+      "palma": "07001", "mallorca": "07001", "ibiza": "07800", "eivissa": "07800", "menorca": "07701",
+      "hospitalet": "08901", "badalona": "08911", "sitges": "08870", "castelldefels": "08860",
+      "manresa": "08241", "vic": "08500", "vilanova": "08800", "jerez": "11401", "algeciras": "11201",
+      "peniscola": "12598", "vila real": "12540", "villarreal": "12540", "oropesa": "12594",
+      "santiago": "15701", "coruna": "15001", "figueres": "17600", "lloret": "17310",
+      "san sebastian": "20001", "donostia": "20001", "logrono": "26001", "alcala": "28801",
+      "mostoles": "28931", "getafe": "28901", "pozuelo": "28223", "majadahonda": "28220",
+      "fuengirola": "29640", "estepona": "29680", "torremolinos": "29620", "cartagena": "30201",
+      "pamplona": "31001", "oviedo": "33001", "gijon": "33201", "las palmas": "35001",
+      "vigo": "36201", "tenerife": "38001", "santander": "39001", "reus": "43201",
+      "salou": "43840", "cambrils": "43850", "gandia": "46701", "sagunto": "46500", "bilbao": "48001"
     };
 
     const CACHE_GEOJSON = {};
@@ -1494,7 +1512,7 @@
       });
 
       if (filtradas.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="6" class="px-4 py-8 text-center text-gray-400">No hay resultados en el listado destacado para «${escaparHtml(q)}». Escribe cualquier CP de España en el buscador superior para abrir su mapa.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="6" class="px-4 py-8 text-center text-gray-400">No hay resultados en el listado destacado para «${escaparHtml(q)}». Escribe cualquier CP o población de España en el buscador superior para abrir su mapa.</td></tr>`;
         return;
       }
 
@@ -1614,8 +1632,74 @@
     }
 
     // =========================================================
-    // 4. MAPA INTERACTIVO A PANTALLA COMPLETA (52 PROVINCIAS)
+    // 4. MAPA INTERACTIVO A PANTALLA COMPLETA (52 PROVINCIAS · CP O CIUDAD)
     // =========================================================
+    async function resolverEntradaMapa(entradaRaw) {
+      const raw = String(entradaRaw || "").trim();
+      if (!raw) return null;
+
+      // 1) Si es un CP de 4-5 dígitos
+      if (/^\d{4,5}$/.test(raw)) {
+        const cp = normalizarCP5(raw);
+        if (PROVINCIAS_ES[cp.slice(0, 2)]) return { cp, pref: cp.slice(0, 2) };
+      }
+
+      const norm = normalizarTextoZona(raw);
+
+      // 2) Alias de ciudades frecuentes
+      if (CIUDADES_ALIAS_CP[norm]) {
+        const cp = CIUDADES_ALIAS_CP[norm];
+        return { cp, pref: cp.slice(0, 2) };
+      }
+      for (const [k, cp] of Object.entries(CIUDADES_ALIAS_CP)) {
+        if (k.startsWith(norm) && norm.length >= 3) return { cp, pref: cp.slice(0, 2) };
+      }
+
+      // 3) Registro local de municipios destacados
+      const zMatch = ZONAS_REGISTRO.find(z => {
+        const m = normalizarTextoZona(z.municipio);
+        return m === norm || (norm.length >= 3 && m.startsWith(norm));
+      });
+      if (zMatch) {
+        const cp = zMatch.cps[0];
+        return { cp, pref: cp.slice(0, 2) };
+      }
+
+      // 4) Coincidencia con nombre de provincia
+      for (const [pref, info] of Object.entries(PROVINCIAS_ES)) {
+        const pn = normalizarTextoZona(info.nombre);
+        if (pn === norm || (norm.length >= 3 && (pn.startsWith(norm) || pn.includes(norm)))) {
+          return { cp: pref + "001", pref };
+        }
+      }
+
+      // 5) Búsqueda abierta de cualquier municipio de España vía OpenStreetMap Nominatim
+      try {
+        const url = `https://nominatim.openstreetmap.org/search?format=json&addressdetails=1&countrycodes=es&limit=1&q=${encodeURIComponent(raw)}`;
+        const res = await fetch(url, { headers: { "Accept-Language": "es" } });
+        if (res.ok) {
+          const arr = await res.json();
+          if (Array.isArray(arr) && arr[0]) {
+            const hit = arr[0];
+            const addr = hit.address || {};
+            const cpNom = normalizarCP5((addr.postcode || "").split(";")[0]);
+            if (cpNom && PROVINCIAS_ES[cpNom.slice(0, 2)]) {
+              return { cp: cpNom, pref: cpNom.slice(0, 2), lat: Number(hit.lat), lon: Number(hit.lon) };
+            }
+            const provStr = normalizarTextoZona(addr.province || addr.county || addr.state || "");
+            for (const [pref, info] of Object.entries(PROVINCIAS_ES)) {
+              const pn = normalizarTextoZona(info.nombre);
+              if (provStr && (provStr.includes(pn) || pn.includes(provStr))) {
+                return { cp: pref + "001", pref, lat: Number(hit.lat), lon: Number(hit.lon) };
+              }
+            }
+          }
+        }
+      } catch (_) {}
+
+      return null;
+    }
+
     async function resolverCPEspana(cp) {
       const limpio = normalizarCP5(cp);
       if (limpio.length !== 5) return null;
@@ -1709,25 +1793,35 @@
       }
     }
 
-    function abrirMapaDesdeInput() {
-      const cp = normalizarCP5(document.getElementById("check-cp-input")?.value);
-      if (cp.length !== 5 || !PROVINCIAS_ES[cp.slice(0, 2)]) {
-        mostrarToast("Introduce un código postal español válido de 5 dígitos (01001–52006).", true);
+    async function abrirMapaDesdeInput() {
+      const btn = document.getElementById("btn-check-cp");
+      const raw = document.getElementById("check-cp-input")?.value || "";
+      if (!raw.trim()) {
+        mostrarToast("Escribe un código postal (ej. 08006) o una ciudad (ej. Sevilla).", true);
         return;
       }
-      abrirMapaPantallaCompleta(cp);
-    }
-
-    function saltarACPDesdeMapa() {
-      const cp = normalizarCP5(document.getElementById("fs-cp-search")?.value);
-      if (cp.length !== 5 || !PROVINCIAS_ES[cp.slice(0, 2)]) {
-        mostrarToast("Introduce un CP válido de 5 dígitos.", true);
+      const orig = btn ? btn.textContent : "";
+      if (btn) { btn.disabled = true; btn.textContent = "Buscando…"; }
+      const dest = await resolverEntradaMapa(raw);
+      if (btn) { btn.disabled = false; btn.textContent = orig; }
+      if (!dest) {
+        mostrarToast("No se encontró ese CP o localidad en España. Prueba con el código postal de 5 dígitos.", true);
         return;
       }
-      abrirMapaPantallaCompleta(cp);
+      abrirMapaPantallaCompleta(dest.cp, dest.lat, dest.lon);
     }
 
-    async function abrirMapaPantallaCompleta(cpRaw) {
+    async function saltarACPDesdeMapa() {
+      const raw = document.getElementById("fs-cp-search")?.value || "";
+      const dest = await resolverEntradaMapa(raw);
+      if (!dest) {
+        mostrarToast("No se encontró ese CP o localidad en España.", true);
+        return;
+      }
+      abrirMapaPantallaCompleta(dest.cp, dest.lat, dest.lon);
+    }
+
+    async function abrirMapaPantallaCompleta(cpRaw, latOpt, lonOpt) {
       const cp = normalizarCP5(cpRaw);
       const pref = cp.slice(0, 2);
       const prov = PROVINCIAS_ES[pref];
@@ -1752,14 +1846,16 @@
         return;
       }
 
+      const centroInicial = (Number.isFinite(latOpt) && Number.isFinite(lonOpt)) ? [latOpt, lonOpt] : prov.centro;
+
       if (!mapaFSInstancia) {
-        mapaFSInstancia = L.map("mapa-fullscreen-canvas", { zoomControl: true, scrollWheelZoom: true }).setView(prov.centro, 11);
-        L.tileLayer("https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png", {
-          attribution: "&copy; OpenStreetMap &copy; CARTO",
+        mapaFSInstancia = L.map("mapa-fullscreen-canvas", { zoomControl: true, scrollWheelZoom: true }).setView(centroInicial, 11);
+        L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+          attribution: "&copy; OpenStreetMap contributors",
           maxZoom: 18
         }).addTo(mapaFSInstancia);
       } else {
-        mapaFSInstancia.setView(prov.centro, 11);
+        mapaFSInstancia.setView(centroInicial, 11);
       }
       setTimeout(() => mapaFSInstancia && mapaFSInstancia.invalidateSize(), 120);
 
@@ -1808,6 +1904,8 @@
         if (mapaFSLayers[cp]) {
           mapaFSLayers[cp].bringToFront();
           mapaFSInstancia.fitBounds(mapaFSLayers[cp].getBounds(), { padding: [110, 110], maxZoom: 13 });
+        } else if (Number.isFinite(latOpt) && Number.isFinite(lonOpt)) {
+          mapaFSInstancia.setView([latOpt, lonOpt], 12);
         } else {
           mapaFSInstancia.fitBounds(mapaFSGeoLayer.getBounds(), { padding: [20, 20] });
         }
