@@ -109,14 +109,250 @@
         .ingesta-title::before { content: ''; display: inline-block; width: 8px; height: 8px; background-color: var(--accent-green); border-radius: 50%; box-shadow: 0 0 10px var(--accent-green); }
         .ingesta-desc { font-size: 12px; color: var(--text-muted); line-height: 1.5; margin: 6px 0 0 0; }
 
+        /* BANNER DE CRITERIOS PRECARGADOS ("BUSCO ALGO ASÍ") */
+        .prefill-banner {
+            display: none;
+            background: rgba(16, 185, 129, 0.12);
+            border: 1px solid rgba(16, 185, 129, 0.45);
+            border-radius: 8px;
+            padding: 10px 12px;
+            font-size: 11.5px;
+            color: #d1fae5;
+            line-height: 1.45;
+            position: relative;
+        }
+        .prefill-banner.is-visible { display: block; animation: popIn 0.25s ease-out; }
+        .prefill-banner strong { color: #6ee7b7; }
+        .prefill-clear {
+            background: none;
+            border: none;
+            color: var(--text-muted);
+            font-size: 11px;
+            text-decoration: underline;
+            cursor: pointer;
+            margin-top: 6px;
+            padding: 0;
+            display: inline-block;
+        }
+        .prefill-clear:hover { color: #ffffff; }
+
+        .form-upload.is-highlighted {
+            border-color: var(--accent-green);
+            box-shadow: 0 0 0 2px rgba(16, 185, 129, 0.25);
+        }
+
         .feed-panel { padding: 25px; overflow-y: auto; position: relative; background-color: var(--bg-base); }
-        .feed-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; padding-bottom: 12px; border-bottom: 1px solid rgba(255,255,255,0.06); }
+        .feed-header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 18px; padding-bottom: 12px; border-bottom: 1px solid rgba(255,255,255,0.06); }
         .feed-title { font-size: 20px; font-weight: 800; margin: 0; display: flex; align-items: center; gap: 10px; }
         .live-indicator { display: inline-flex; align-items: center; gap: 6px; font-size: 11px; font-weight: bold; color: var(--accent-green); text-transform: uppercase; background: rgba(16, 185, 129, 0.1); padding: 4px 10px; border-radius: 20px; border: 1px solid rgba(16, 185, 129, 0.3); }
         .live-dot { width: 6px; height: 6px; background-color: var(--accent-green); border-radius: 50%; animation: blink 1s infinite; }
         @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } }
 
-        .form-upload { background-color: var(--bg-card); border: 1px solid var(--border-color); border-radius: 12px; padding: 18px; display: flex; flex-direction: column; gap: 12px; }
+        /* PESTAÑAS DEL PANEL DERECHO (COMPRADORES vs RADAR DE VALORACIONES) */
+        .feed-tabs {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            max-width: 820px;
+            margin: 0 auto 18px auto;
+        }
+        .feed-tab-btn {
+            flex: 1;
+            min-width: 200px;
+            background: var(--bg-panel);
+            border: 1px solid var(--border-color);
+            color: var(--text-muted);
+            padding: 11px 14px;
+            border-radius: 10px;
+            font-size: 12.5px;
+            font-weight: 700;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            transition: all 0.2s ease;
+        }
+        .feed-tab-btn:hover { color: #ffffff; border-color: rgba(16, 185, 129, 0.5); }
+        .feed-tab-btn.active {
+            background: linear-gradient(135deg, rgba(16, 185, 129, 0.16), rgba(17, 24, 39, 0.96));
+            border-color: var(--accent-green);
+            color: #ffffff;
+            box-shadow: 0 4px 14px rgba(16, 185, 129, 0.15);
+        }
+        .feed-tab-btn.active.gold-tab {
+            background: linear-gradient(135deg, rgba(197, 160, 89, 0.16), rgba(17, 24, 39, 0.96));
+            border-color: var(--accent-gold);
+            box-shadow: 0 4px 14px rgba(197, 160, 89, 0.15);
+        }
+        .tab-count {
+            font-size: 10.5px;
+            font-weight: 800;
+            padding: 2px 7px;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, 0.08);
+            color: var(--accent-green);
+            font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        }
+        .gold-tab .tab-count { color: var(--accent-gold); }
+
+        /* RADAR DE VALORACIONES SOLICITADAS (CON FILTROS DINÁMICOS) */
+        #feed-valoraciones-section {
+            display: none;
+            max-width: 820px;
+            margin: 0 auto;
+            padding-bottom: 50px;
+        }
+        #feed-valoraciones-section.is-active { display: block; }
+
+        .val-disclaimer {
+            background: rgba(197, 160, 89, 0.08);
+            border: 1px solid rgba(197, 160, 89, 0.3);
+            border-radius: 10px;
+            padding: 12px 15px;
+            font-size: 12px;
+            color: #e5e7eb;
+            line-height: 1.5;
+            margin-bottom: 14px;
+        }
+        .val-disclaimer strong { color: var(--accent-gold); }
+
+        .val-filters-bar {
+            display: grid;
+            grid-template-columns: 1fr 1fr auto;
+            gap: 10px;
+            background: var(--bg-panel);
+            border: 1px solid var(--border-color);
+            border-radius: 10px;
+            padding: 12px;
+            margin-bottom: 16px;
+            align-items: end;
+        }
+        @media (max-width: 640px) {
+            .val-filters-bar { grid-template-columns: 1fr; }
+        }
+        .val-filter-group label {
+            display: block;
+            font-size: 10.5px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            color: var(--text-muted);
+            margin-bottom: 5px;
+        }
+        .val-filter-group select {
+            width: 100%;
+            background: var(--bg-base);
+            border: 1px solid var(--border-color);
+            color: #ffffff;
+            padding: 9px 10px;
+            border-radius: 6px;
+            font-size: 12.5px;
+            outline: none;
+            cursor: pointer;
+        }
+        .val-filter-group select:focus { border-color: var(--accent-gold); }
+        .val-filter-reset {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            color: var(--text-muted);
+            padding: 9px 13px;
+            border-radius: 6px;
+            font-size: 12px;
+            font-weight: 700;
+            cursor: pointer;
+            white-space: nowrap;
+        }
+        .val-filter-reset:hover { color: #ffffff; border-color: var(--accent-gold); }
+
+        .val-results-meta {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 11.5px;
+            color: var(--text-muted);
+            margin-bottom: 12px;
+        }
+
+        .val-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 14px;
+        }
+        @media (max-width: 720px) {
+            .val-grid { grid-template-columns: 1fr; }
+        }
+
+        .val-radar-card {
+            background-color: var(--bg-panel);
+            border: 1px solid var(--border-color);
+            border-left: 4px solid var(--accent-gold);
+            border-radius: 12px;
+            padding: 16px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            gap: 12px;
+            transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+        }
+        .val-radar-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 24px rgba(0, 0, 0, 0.4);
+            border-color: rgba(197, 160, 89, 0.6);
+        }
+        .val-card-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 8px;
+        }
+        .val-city { font-size: 16px; font-weight: 800; color: #ffffff; line-height: 1.25; }
+        .val-prov { font-size: 11.5px; color: var(--text-muted); margin-top: 2px; }
+        .val-when {
+            font-size: 10.5px;
+            font-weight: 700;
+            color: var(--accent-gold);
+            background: rgba(197, 160, 89, 0.12);
+            border: 1px solid rgba(197, 160, 89, 0.35);
+            padding: 2px 8px;
+            border-radius: 999px;
+            white-space: nowrap;
+        }
+        .val-price {
+            font-size: 21px;
+            font-weight: 900;
+            color: var(--accent-gold);
+            letter-spacing: -0.01em;
+        }
+        .val-price.muted { font-size: 13.5px; font-weight: 700; color: #d1d5db; }
+        .val-tags { display: flex; flex-wrap: wrap; gap: 6px; }
+        .val-tag {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            color: #d1d5db;
+            padding: 4px 8px;
+            border-radius: 5px;
+            font-size: 11px;
+            font-weight: 600;
+        }
+        .btn-busco-asi {
+            width: 100%;
+            background: rgba(16, 185, 129, 0.14);
+            border: 1px solid var(--accent-green);
+            color: #6ee7b7;
+            padding: 10px 12px;
+            border-radius: 7px;
+            font-size: 12.5px;
+            font-weight: 800;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+        .btn-busco-asi:hover {
+            background: var(--accent-green);
+            color: #052e16;
+        }
+
+        .form-upload { background-color: var(--bg-card); border: 1px solid var(--border-color); border-radius: 12px; padding: 18px; display: flex; flex-direction: column; gap: 12px; transition: border-color 0.25s, box-shadow 0.25s; }
         .form-group label { display: block; font-size: 11.5px; color: var(--text-muted); margin-bottom: 5px; font-weight: bold; }
         .form-group input, .form-group select, .form-group textarea { width: 100%; background-color: var(--bg-base); border: 1px solid var(--border-color); color: #ffffff; padding: 10px; border-radius: 6px; font-size: 13px; outline: none; transition: border-color 0.2s ease;}
         .form-group input:focus, .form-group select:focus, .form-group textarea:focus { border-color: var(--accent-green); }
@@ -159,6 +395,7 @@
            TARJETAS DE COMPRADORES VERIFICADOS
            ========================================== */
         #feed-compradores-container { max-width: 820px; margin: 0 auto; padding-bottom: 50px; }
+        #feed-compradores-container.is-hidden { display: none; }
         .buyer-card { background-color: var(--bg-panel); border: 1px solid var(--border-color); border-radius: 12px; padding: 20px; margin-bottom: 18px; transition: transform 0.2s ease, box-shadow 0.2s ease; border-left: 4px solid var(--accent-green); }
         .buyer-card:hover { transform: translateY(-2px); box-shadow: 0 10px 25px rgba(0, 0, 0, 0.4); }
         .buyer-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; flex-wrap: wrap; gap: 8px; }
@@ -192,7 +429,7 @@
         
         #preview-container { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 12px; }
         .preview-thumb { width: 100%; aspect-ratio: 1/1; object-fit: cover; border-radius: 6px; border: 1px solid var(--accent-green); box-shadow: 0 2px 8px rgba(16, 185, 129, 0.2); animation: popIn 0.3s ease-out; }
-        @keyframes popIn { 0% { transform: scale(0); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
+        @keyframes popIn { 0% { transform: scale(0.95); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
         #file-counter { font-size: 11.5px; color: var(--accent-green); margin-top: 8px; font-weight: bold; display: none; text-align: center; }
 
         /* ==========================================
@@ -343,10 +580,10 @@
             <div class="legal-links">
                 <a onclick="openModal('modal-legal')">Aviso Legal</a>
                 <a onclick="openModal('modal-privacidad')">Privacidad y LOPD</a>
-                <a onclick="openModal('modal-cookies')">Aviso Legal IA & Cookies</a>
+                <a onclick="openModal('modal-cookies')">Aviso Legal IA &amp; Cookies</a>
             </div>
             <div style="margin-top: 15px; font-size: 10px; color: var(--border-color);" translate="no">
-                &copy; <span id="year-copy">2026</span> Level.immo.<br>Todos los derechos reservados.
+                &copy; <span id="year-copy">2027</span> Level.immo.<br>Todos los derechos reservados.
             </div>
         </div>
     </aside>
@@ -368,15 +605,23 @@
 
         <div class="content-area">
             <!-- PANEL IZQUIERDO: ALTA DE INVERSOR / COMPRADOR VERIFICADO -->
-            <div class="ingesta-panel">
+            <div class="ingesta-panel" id="ingesta-panel">
                 <div>
                     <h2 class="ingesta-title" data-i18n="unete_inversor">Únete como Inversor / Comprador</h2>
                     <p class="ingesta-desc" data-i18n="unete_desc">
                         Verificamos tu presupuesto y te conseguimos propiedades fuera de mercado directo de particulares.
                     </p>
                 </div>
+
+                <!-- AVISO DINÁMICO CUANDO SE PULSA "BUSCO ALGO ASÍ" -->
+                <div id="inv-prefill-banner" class="prefill-banner">
+                    <div id="inv-prefill-text"></div>
+                    <button type="button" class="prefill-clear" onclick="limpiarPrefillValoracion()">Quitar referencia y empezar en blanco</button>
+                </div>
                 
                 <form class="form-upload" id="form-alta-inversor">
+                    <input type="hidden" id="inv-ref-valoracion" value="">
+
                     <div class="form-group">
                         <label data-i18n="lbl_nombre">Tu Nombre *</label>
                         <input type="text" id="inv-nombre" placeholder="Ej: Antonio G." data-i18n-placeholder="plc_nombre" required>
@@ -512,15 +757,63 @@
                 </form>
             </div>
 
-            <!-- PANEL DERECHO: MURO DE COMPRADORES VERIFICADOS -->
+            <!-- PANEL DERECHO: PESTAÑAS COMPRADORES VERIFICADOS + RADAR DE VALORACIONES -->
             <div class="feed-panel">
                 <div class="feed-header">
-                    <h1 class="feed-title"><span data-i18n="comp_verificados">Compradores Verificados</span> <span class="live-indicator"><span class="live-dot"></span> <span data-i18n="en_directo">Demanda Real</span></span></h1>
+                    <h1 class="feed-title">
+                        <span id="feed-main-title" data-i18n="comp_verificados">Compradores Verificados</span>
+                        <span class="live-indicator"><span class="live-dot"></span> <span id="feed-live-badge" data-i18n="en_directo">Demanda Real</span></span>
+                    </h1>
+                </div>
+
+                <!-- SELECTOR DE PESTAÑAS -->
+                <div class="feed-tabs" role="tablist">
+                    <button type="button" id="tab-btn-compradores" class="feed-tab-btn active" role="tab" aria-selected="true" onclick="cambiarTabFeed('compradores')">
+                        <span>👤 <span data-i18n="comp_verificados">Compradores Verificados</span></span>
+                        <span id="count-compradores" class="tab-count">…</span>
+                    </button>
+                    <button type="button" id="tab-btn-valoraciones" class="feed-tab-btn gold-tab" role="tab" aria-selected="false" onclick="cambiarTabFeed('valoraciones')">
+                        <span>📊 <span data-i18n="tab_valoraciones">Propiedades Valoradas</span></span>
+                        <span id="count-valoraciones" class="tab-count">…</span>
+                    </button>
                 </div>
                 
+                <!-- VISTA 1: MURO DE COMPRADORES VERIFICADOS -->
                 <div id="feed-compradores-container">
                     <div style="text-align:center; padding: 40px; color: var(--accent-green);" data-i18n="cargando_compradores">📡 Cargando compradores verificados...</div>
                 </div>
+
+                <!-- VISTA 2: RADAR DE PROPIEDADES VALORADAS CON FILTROS -->
+                <section id="feed-valoraciones-section" aria-label="Radar de propiedades valoradas">
+                    <div class="val-disclaimer">
+                        <strong>🔒 Radar de Mercado Inverso (100 % anónimo):</strong> Son inmuebles valorados recientemente en Level.immo (no necesariamente en venta activa). Pulsa <strong>«Busco algo así»</strong> para precargar esos criterios en el formulario, validar tu perfil de Comprador Verificado y que nuestro equipo active la búsqueda en esa zona.
+                    </div>
+
+                    <div class="val-filters-bar">
+                        <div class="val-filter-group">
+                            <label for="filtro-val-ubicacion">📍 Provincia / Municipio</label>
+                            <select id="filtro-val-ubicacion" onchange="aplicarFiltrosValoraciones()">
+                                <option value="">Todas las zonas</option>
+                            </select>
+                        </div>
+                        <div class="val-filter-group">
+                            <label for="filtro-val-tipo">🏠 Tipo de inmueble</label>
+                            <select id="filtro-val-tipo" onchange="aplicarFiltrosValoraciones()">
+                                <option value="">Todos los tipos</option>
+                            </select>
+                        </div>
+                        <button type="button" class="val-filter-reset" onclick="resetearFiltrosValoraciones()">↺ Limpiar</button>
+                    </div>
+
+                    <div class="val-results-meta">
+                        <span id="val-results-count">Cargando valoraciones recientes…</span>
+                        <span>Importes orientativos redondeados</span>
+                    </div>
+
+                    <div id="feed-valoraciones-grid" class="val-grid">
+                        <div style="grid-column: 1 / -1; text-align:center; padding: 36px; color: var(--accent-gold);">📡 Sincronizando propiedades valoradas…</div>
+                    </div>
+                </section>
             </div>
         </div>
     </main>
@@ -698,11 +991,14 @@
 
     <script>
         // ==========================================
-        // 1. CONFIGURACIÓN DE WEBHOOKS OFICIALES + CSV GOOGLE DRIVE
+        // 1. CONFIGURACIÓN DE WEBHOOKS OFICIALES + CACHÉ 1H
         // ==========================================
         const WEBHOOK_MAKE = "https://hook.eu1.make.com/loy5kvv4qmnvo748fmxo2qvt48mbf986"; 
         const WEBHOOK_FOTOS = "https://hook.eu1.make.com/2m0es5wfi84xf539fyoko870d2jip4b8";
         const WEBHOOK_SURTIDOR_COMPRADORES = "https://hook.eu1.make.com/ve70x74bqz5x2apu4nxjj1t74rnvfdip"; 
+        const WEBHOOK_DATOS_VIVOS = "https://hook.eu1.make.com/x7irfub8qbl0iifp6pme4vjivzi4s7l6";
+        const CACHE_DATOS_VIVOS_KEY = "level_datos_vivos_cache_v3";
+        const CACHE_DATOS_VIVOS_TTL = 60 * 60 * 1000; // 1 hora en localStorage
 
         const URL_CSV_MUNICIPIOS_DRIVE = "https://docs.google.com/spreadsheets/d/e/TU_ID_PUBLICADO_AQUI/pub?output=csv";
 
@@ -879,6 +1175,10 @@
             ["08304", "Mataró", "Cirera / Molins / Vista Alegre"]
         ];
 
+        function escaparHTML(str) {
+            return String(str || "").replace(/[&<>"']/g, m => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
+        }
+
         function construirDiccionarioYSelector() {
             DICCIONARIO_CPS = {};
             BASE_COMPLETA_MUNICIPIOS.forEach(fila => {
@@ -967,7 +1267,7 @@
             return filas;
         }
 
-        function alEscribirCP(valor, prefijoId) {
+        function alEscribirCP(valor, prefijoId, poblacionFallback) {
             const cpLimpio = String(valor || "").replace(/\D/g, "").slice(0, 5);
             const inputCP = document.getElementById(`${prefijoId}-cp`);
             const statusEl = document.getElementById(`${prefijoId}-cp-status`);
@@ -981,9 +1281,11 @@
             if (cpLimpio.length < 5) {
                 statusEl.className = "cp-status-badge";
                 statusEl.innerText = "";
-                inputZona.value = "";
-                inputZona.readOnly = true;
-                inputZona.placeholder = "Se rellena con CP...";
+                if (!poblacionFallback) {
+                    inputZona.value = "";
+                    inputZona.readOnly = true;
+                    inputZona.placeholder = "Se rellena con CP...";
+                }
                 wrapperBarrio.style.display = "none";
                 selectBarrio.required = false;
                 inputIdCompuesto.value = "";
@@ -1022,14 +1324,14 @@
                 }
             } else {
                 statusEl.className = "cp-status-badge central";
-                statusEl.innerHTML = `ℹ️ CP <b>${cpLimpio}</b> gestionado por Central Digital · Escribe tu población en la casilla derecha:`;
-                inputZona.value = "";
+                statusEl.innerHTML = `ℹ️ CP <b>${cpLimpio}</b> gestionado por Central Digital · Confirma tu población en la casilla derecha:`;
+                inputZona.value = poblacionFallback || "";
                 inputZona.readOnly = false;
                 inputZona.placeholder = "Escribe tu población...";
-                inputZona.focus();
+                if (!poblacionFallback) inputZona.focus();
                 wrapperBarrio.style.display = "none";
                 selectBarrio.required = false;
-                inputIdCompuesto.value = "";
+                inputIdCompuesto.value = poblacionFallback ? `${poblacionFallback}-` : "";
             }
         }
 
@@ -1083,95 +1385,99 @@
                 nav_demanda: "🎯 Demanda Activa", nav_mercado_real: "📡 Mercado Real", nav_demanda_mob: "🎯 Demanda", nav_mercado_mob: "📡 Mercado", nav_gestion: "👥 Acceso a Usuarios", nav_chivatazo: "📣 Chivatazo Nacional", nav_equipos: "💼 Únete al Equipo de Advisors en tu Zona", nav_poblaciones_titulo: "📍 Servicios Presenciales en:", header_title_da: "Consola PropTech · Reverse Market", unete_inversor: "Únete como Inversor / Comprador", 
                 unete_desc: "Verificamos tu presupuesto y te conseguimos propiedades fuera de mercado directo de particulares.", lbl_nombre: "Tu Nombre *", plc_nombre: "Ej: Antonio G.", 
                 lbl_cp: "Código Postal *", lbl_zonas_int: "Zona de Interés *", lbl_barrio: "Barrio / Núcleo Urbano *", opt_sel: "Selecciona...", lbl_presupuesto: "Presupuesto Máx. (€)", lbl_capital: "Solvencia / Capital", lbl_requisito: "Requisito Clave", plc_requisito: "Ej: Vistas al mar, Ascensor...", 
-                lbl_tel_oculto: "Teléfono Oculto (Conecta con Elena IA)", btn_solicitar_vip: "Solicitar Verificación VIP", comp_verificados: "Compradores Verificados", en_directo: "Demanda Real", cargando_compradores: "📡 Cargando compradores verificados...",
+                lbl_tel_oculto: "Teléfono Oculto (Conecta con Elena IA)", btn_solicitar_vip: "Solicitar Verificación VIP", comp_verificados: "Compradores Verificados", tab_valoraciones: "Propiedades Valoradas", en_directo: "Demanda Real", cargando_compradores: "📡 Cargando compradores verificados...",
                 badge_verificado: "✓ Verificado", modal_offer_title: "Ofrecer mi propiedad al Comprador", lbl_tipo: "Tipo de Inmueble *",
                 opt_apt: "Apartamento", opt_ado: "Casa Adosada", opt_cha: "Chalet", opt_cow: "CoWorking", opt_edi: "Edificios", opt_gar: "Garajes y Parkings", opt_loc: "Locales", opt_lof: "Loft", opt_nav: "Nave Industrial", opt_ofi: "Oficinas y Despachos", opt_piso: "Piso", opt_sag: "Suelo Agrícola", opt_sac: "Suelo Agrícola con Casa", opt_sin: "Suelo Industrial", opt_sur: "Suelo Urbanizable", opt_suu: "Suelo Urbano/Residencial", opt_terc: "Terciario", opt_otr: "Otros",
                 lbl_precio: "Precio Neto Propietario (€)", lbl_fotos: "Subir Fotos (Máx. 4)", lbl_fotos_warn: "⚠️ OBLIGATORIO: Solo interiores.<br>Cero fachadas o vistas a la calle.",
                 btn_enviar_oferta: "Enviar a Cuarentena y Vincular al Comprador", lbl_condiciones_vip: "<b>Acepto las Condiciones y la Privacidad.</b> Autorizo el tratamiento de mis datos.", lbl_seguridad: "Anti-spam: ¿Cuánto es",
-                lbl_zona: "Zona / Población *", lbl_hab: "Habitaciones", lbl_banos: "Baños", lbl_obs: "Descripción breve", lbl_tel: "Tu Teléfono (Propietario)", btn_tengo_buscas: "Tengo lo que buscas 🙋‍♂️"
+                lbl_zona: "Zona / Población *", lbl_hab: "Habitaciones", lbl_banos: "Baños", lbl_obs: "Descripción breve", lbl_tel: "Tu Teléfono (Propietario)", btn_tengo_buscas: "Tengo lo que buscas 🙋‍♂️", btn_busco_asi: "🔍 Busco algo así →"
             },
             ca: { 
                 nav_demanda: "🎯 Demanda Activa", nav_mercado_real: "📡 Mercat Real", nav_demanda_mob: "🎯 Demanda", nav_mercado_mob: "📡 Mercat", nav_gestion: "👥 Accés a Usuaris", nav_chivatazo: "📣 Chivatazo Nacional", nav_equipos: "💼 Uneix-te a l'Equip d'Advisors a la teva Zona", nav_poblaciones_titulo: "📍 Serveis Presencials a:", header_title_da: "Consola PropTech · Reverse Market", unete_inversor: "Uneix-te com a Inversor / Comprador", 
                 unete_desc: "Verifiquem el teu pressupost i t'aconseguim propietats fora de mercat directe de particulars.", lbl_nombre: "El teu Nom *", plc_nombre: "Ex: Antonio G.", 
                 lbl_cp: "Codi Postal *", lbl_zonas_int: "Zona d'Interès *", lbl_barrio: "Barri / Nucli Urbà *", opt_sel: "Selecciona...", lbl_presupuesto: "Pressupost Màx. (€)", lbl_capital: "Solvència / Capital", lbl_requisito: "Requisit Clau", plc_requisito: "Ex: Vistes al mar, Ascensor...", 
-                lbl_tel_oculto: "Telèfon Ocult (Connecta amb Elena IA)", btn_solicitar_vip: "Sol·licitar Verificació VIP", comp_verificados: "Compradors Verificats", en_directo: "Demanda Real", cargando_compradores: "📡 Carregant compradors verificats...",
+                lbl_tel_oculto: "Telèfon Ocult (Connecta amb Elena IA)", btn_solicitar_vip: "Sol·licitar Verificació VIP", comp_verificados: "Compradors Verificats", tab_valoraciones: "Propietats Valorades", en_directo: "Demanda Real", cargando_compradores: "📡 Carregant compradors verificats...",
                 badge_verificado: "✓ Verificat", modal_offer_title: "Oferir la meva propietat", lbl_tipo: "Tipus d'Immoble *",
                 opt_apt: "Apartament", opt_ado: "Casa Adossada", opt_cha: "Xalet", opt_cow: "CoWorking", opt_edi: "Edificis", opt_gar: "Garatges i Pàrquings", opt_loc: "Locals", opt_lof: "Loft", opt_nav: "Nau Industrial", opt_ofi: "Oficines i Despatxos", opt_piso: "Pis", opt_sag: "Sòl Agrícola", opt_sac: "Sòl Agrícola amb Casa", opt_sin: "Sòl Industrial", opt_sur: "Sòl Urbanitzable", opt_suu: "Sòl Urbà/Residencial", opt_terc: "Terciari", opt_otr: "Altres",
                 lbl_precio: "Preu Net Propietari (€)", lbl_fotos: "Pujar Fotos (Màx. 4)", lbl_fotos_warn: "⚠️ OBLIGATORI: Només interiors.",
                 btn_enviar_oferta: "Enviar a Quarantena i Vincular al Comprador", lbl_condiciones_vip: "<b>Accepto les Condicions i la Privacitat.</b> Autoritzo el tractament de les meves dades.", lbl_seguridad: "Anti-spam: Quant és",
-                lbl_zona: "Zona / Població *", lbl_hab: "Habitacions", lbl_banos: "Banys", lbl_obs: "Descripció breu", lbl_tel: "El teu Telèfon", btn_tengo_buscas: "Tinc el que busques 🙋‍♂️"
+                lbl_zona: "Zona / Població *", lbl_hab: "Habitacions", lbl_banos: "Banys", lbl_obs: "Descripció breu", lbl_tel: "El teu Telèfon", btn_tengo_buscas: "Tinc el que busques 🙋‍♂️", btn_busco_asi: "🔍 Busco alguna cosa així →"
             },
             en: { 
                 nav_demanda: "🎯 Active Demand", nav_mercado_real: "📡 Real Market", nav_demanda_mob: "🎯 Demand", nav_mercado_mob: "📡 Market", nav_gestion: "👥 User Access", nav_chivatazo: "📣 National Tip-off", nav_equipos: "💼 Join the Advisors Team", nav_poblaciones_titulo: "📍 In-Person Services in:", header_title_da: "PropTech Console · Reverse Market", unete_inversor: "Join as an Investor / Buyer", 
                 unete_desc: "We verify your budget and find you off-market properties direct from owners.", lbl_nombre: "Your Name *", plc_nombre: "E.g. Antonio G.", 
                 lbl_cp: "Postal Code *", lbl_zonas_int: "Area of Interest *", lbl_barrio: "Neighborhood *", opt_sel: "Select...", lbl_presupuesto: "Max Budget (€)", lbl_capital: "Solvency / Capital", lbl_requisito: "Key Requirement", plc_requisito: "E.g. Sea views, Elevator...", 
-                lbl_tel_oculto: "Hidden Phone", btn_solicitar_vip: "Request VIP Verification", comp_verificados: "Verified Buyers", en_directo: "Live Demand", cargando_compradores: "📡 Loading verified buyers...",
+                lbl_tel_oculto: "Hidden Phone", btn_solicitar_vip: "Request VIP Verification", comp_verificados: "Verified Buyers", tab_valoraciones: "Valued Properties", en_directo: "Live Demand", cargando_compradores: "📡 Loading verified buyers...",
                 badge_verificado: "✓ Verified", modal_offer_title: "Offer my property", lbl_tipo: "Property Type *",
                 opt_apt: "Apartment", opt_ado: "Townhouse", opt_cha: "Villa / Chalet", opt_cow: "CoWorking", opt_edi: "Buildings", opt_gar: "Garages & Parking", opt_loc: "Commercial Premises", opt_lof: "Loft", opt_nav: "Industrial Warehouse", opt_ofi: "Offices", opt_piso: "Flat", opt_sag: "Agricultural Land", opt_sac: "Agricultural Land with House", opt_sin: "Industrial Land", opt_sur: "Developable Land", opt_suu: "Urban/Residential Land", opt_terc: "Tertiary", opt_otr: "Others",
                 lbl_precio: "Owner Net Price (€)", lbl_fotos: "Upload Photos (Max 4)", lbl_fotos_warn: "⚠️ MANDATORY: Only interiors.",
                 btn_enviar_oferta: "Send to Quarantine & Link to Buyer", lbl_condiciones_vip: "<b>I accept the Terms and Privacy Policy.</b> I authorize the processing of my data.", lbl_seguridad: "Anti-spam: What is",
-                lbl_zona: "Area / City *", lbl_hab: "Bedrooms", lbl_banos: "Bathrooms", lbl_obs: "Short description", lbl_tel: "Your Phone", btn_tengo_buscas: "I have what you're looking for 🙋‍♂️"
+                lbl_zona: "Area / City *", lbl_hab: "Bedrooms", lbl_banos: "Bathrooms", lbl_obs: "Short description", lbl_tel: "Your Phone", btn_tengo_buscas: "I have what you're looking for 🙋‍♂️", btn_busco_asi: "🔍 I'm looking for something like this →"
             },
             fr: { 
                 nav_demanda: "🎯 Demande Active", nav_mercado_real: "📡 Marché Réel", nav_demanda_mob: "🎯 Demande", nav_mercado_mob: "📡 Marché", nav_gestion: "👥 Accès Utilisateurs", nav_chivatazo: "📣 Info Nationale", nav_equipos: "💼 Rejoignez l'équipe des Conseillers", nav_poblaciones_titulo: "📍 Services en personne à:", header_title_da: "Console PropTech · Reverse Market", unete_inversor: "Rejoignez en tant qu'Investisseur", 
                 unete_desc: "Nous vérifions votre budget et vous trouvons des biens hors marché directement auprès des propriétaires.", lbl_nombre: "Votre Nom *", plc_nombre: "Ex. Antonio G.", 
                 lbl_cp: "Code Postal *", lbl_zonas_int: "Zone d'Intérêt *", lbl_barrio: "Quartier *", opt_sel: "Sélectionnez...", lbl_presupuesto: "Budget Max (€)", lbl_capital: "Solvabilité / Capital", lbl_requisito: "Exigence Clé", plc_requisito: "Ex. Vue mer, Ascenseur...", 
-                lbl_tel_oculto: "Téléphone Masqué", btn_solicitar_vip: "Demander Vérification VIP", comp_verificados: "Acheteurs Vérifiés", en_directo: "Demande Réelle", cargando_compradores: "📡 Chargement des acheteurs...",
+                lbl_tel_oculto: "Téléphone Masqué", btn_solicitar_vip: "Demander Vérification VIP", comp_verificados: "Acheteurs Vérifiés", tab_valoraciones: "Biens Estimés", en_directo: "Demande Réelle", cargando_compradores: "📡 Chargement des acheteurs...",
                 badge_verificado: "✓ Vérifié", modal_offer_title: "Offrir ma propriété", lbl_tipo: "Type de Propriété *",
                 opt_apt: "Appartement", opt_ado: "Maison mitoyenne", opt_cha: "Villa / Chalet", opt_cow: "CoWorking", opt_edi: "Immeubles", opt_gar: "Garages et Parkings", opt_loc: "Locaux commerciaux", opt_lof: "Loft", opt_nav: "Entrepôt industriel", opt_ofi: "Bureaux", opt_piso: "Appartement / Étage", opt_sag: "Terrain Agricole", opt_sac: "Terrain Agricole avec Maison", opt_sin: "Terrain Industriel", opt_sur: "Terrain Constructible", opt_suu: "Terrain Urbain/Résidentiel", opt_terc: "Tertiaire", opt_otr: "Autres",
                 lbl_precio: "Prix Net Propriétaire (€)", lbl_fotos: "Télécharger Photos (Max 4)", lbl_fotos_warn: "⚠️ OBLIGATOIRE: Uniquement à l'intérieur.",
                 btn_enviar_oferta: "Envoyer en Quarantaine", lbl_condiciones_vip: "<b>J'accepte les Conditions et la Confidentialité.</b> J'autorise le traitement de mes données.", lbl_seguridad: "Anti-spam: Combien font",
-                lbl_zona: "Zone / Ville *", lbl_hab: "Chambres", lbl_banos: "Salles de bain", lbl_obs: "Brève description", lbl_tel: "Votre Téléphone", btn_tengo_buscas: "J'ai ce que vous cherchez 🙋‍♂️"
+                lbl_zona: "Zone / Ville *", lbl_hab: "Chambres", lbl_banos: "Salles de bain", lbl_obs: "Brève description", lbl_tel: "Votre Téléphone", btn_tengo_buscas: "J'ai ce que vous cherchez 🙋‍♂️", btn_busco_asi: "🔍 Je cherche un bien similaire →"
             },
             de: { 
                 nav_demanda: "🎯 Aktive Nachfrage", nav_mercado_real: "📡 Echter Markt", nav_demanda_mob: "🎯 Nachfrage", nav_mercado_mob: "📡 Markt", nav_gestion: "👥 Benutzerzugang", nav_chivatazo: "📣 Nationaler Tipp", nav_equipos: "💼 Treten Sie dem Beraterteam bei", nav_poblaciones_titulo: "📍 Persönliche Dienstleistungen in:", header_title_da: "PropTech Konsole · Reverse Market", unete_inversor: "Als Investor beitreten", 
                 unete_desc: "Wir prüfen Ihr Budget und finden für Sie Off-Market-Immobilien direkt vom Eigentümer.", lbl_nombre: "Ihr Name *", plc_nombre: "z.B. Antonio G.", 
                 lbl_cp: "Postleitzahl *", lbl_zonas_int: "Interessengebiet *", lbl_barrio: "Stadtteil *", opt_sel: "Wählen...", lbl_presupuesto: "Max. Budget (€)", lbl_capital: "Bonität / Kapital", lbl_requisito: "Hauptanforderung", plc_requisito: "z.B. Meerblick, Aufzug...", 
-                lbl_tel_oculto: "Verstecktes Telefon", btn_solicitar_vip: "VIP-Verifizierung anfordern", comp_verificados: "Verifizierte Käufer", en_directo: "Live-Nachfrage", cargando_compradores: "📡 Verifizierte Käufer werden geladen...",
+                lbl_tel_oculto: "Verstecktes Telefon", btn_solicitar_vip: "VIP-Verifizierung anfordern", comp_verificados: "Verifizierte Käufer", tab_valoraciones: "Bewertete Immobilien", en_directo: "Live-Nachfrage", cargando_compradores: "📡 Verifizierte Käufer werden geladen...",
                 badge_verificado: "✓ Verifiziert", modal_offer_title: "Meine Immobilie anbieten", lbl_tipo: "Immobilienart *",
                 opt_apt: "Apartment", opt_ado: "Reihenhaus", opt_cha: "Villa / Chalet", opt_cow: "CoWorking", opt_edi: "Gebäude", opt_gar: "Garagen & Parkplätze", opt_loc: "Gewerberäume", opt_lof: "Loft", opt_nav: "Industriehalle", opt_ofi: "Büros", opt_piso: "Wohnung", opt_sag: "Agrarland", opt_sac: "Agrarland mit Haus", opt_sin: "Industriegelände", opt_sur: "Bauland", opt_suu: "Städtisches Wohnbauland", opt_terc: "Tertiär", opt_otr: "Andere",
                 lbl_precio: "Nettopreis Eigentümer (€)", lbl_fotos: "Fotos hochladen (Max 4)", lbl_fotos_warn: "⚠️ PFLICHT: Nur Innenräume.",
                 btn_enviar_oferta: "Zur Überprüfung senden", lbl_condiciones_vip: "<b>Ich akzeptiere die Bedingungen und den Datenschutz.</b> Ich stimme der Verarbeitung meiner Daten zu.", lbl_seguridad: "Anti-spam: Was ist",
-                lbl_zona: "Gebiet / Stadt *", lbl_hab: "Schlafzimmer", lbl_banos: "Badezimmer", lbl_obs: "Kurze Beschreibung", lbl_tel: "Ihre Telefonnummer", btn_tengo_buscas: "Ich habe, was Sie suchen 🙋‍♂️"
+                lbl_zona: "Gebiet / Stadt *", lbl_hab: "Schlafzimmer", lbl_banos: "Badezimmer", lbl_obs: "Kurze Beschreibung", lbl_tel: "Ihre Telefonnummer", btn_tengo_buscas: "Ich habe, was Sie suchen 🙋‍♂️", btn_busco_asi: "🔍 Ich suche etwas Ähnliches →"
             },
             it: { 
                 nav_demanda: "🎯 Domanda Attiva", nav_mercado_real: "📡 Mercato Reale", nav_demanda_mob: "🎯 Domanda", nav_mercado_mob: "📡 Mercato", nav_gestion: "👥 Accesso Utenti", nav_chivatazo: "📣 Soffiata Nazionale", nav_equipos: "💼 Unisciti al Team dei Consulenti", nav_poblaciones_titulo: "📍 Servizi di persona a:", header_title_da: "Console PropTech · Reverse Market", unete_inversor: "Unisciti come Investitore", 
                 unete_desc: "Verifichiamo il tuo budget e ti troviamo proprietà fuori mercato direttamente dai proprietari.", lbl_nombre: "Il tuo Nome *", plc_nombre: "Es. Antonio G.", 
                 lbl_cp: "Codice Postale *", lbl_zonas_int: "Zona di Interesse *", lbl_barrio: "Quartiere *", opt_sel: "Seleziona...", lbl_presupuesto: "Budget Max (€)", lbl_capital: "Solvibilità / Capitale", lbl_requisito: "Requisito Chiave", plc_requisito: "Es. Vista mare, Ascensore...", 
-                lbl_tel_oculto: "Telefono Nascosto", btn_solicitar_vip: "Richiedi Verifica VIP", comp_verificados: "Acquirenti Verificati", en_directo: "Domanda Reale", cargando_compradores: "📡 Caricamento acquirenti verificati...",
+                lbl_tel_oculto: "Telefono Nascosto", btn_solicitar_vip: "Richiedi Verifica VIP", comp_verificados: "Acquirenti Verificati", tab_valoraciones: "Immobili Valutati", en_directo: "Domanda Reale", cargando_compradores: "📡 Caricamento acquirenti verificati...",
                 badge_verificado: "✓ Verificato", modal_offer_title: "Offri la mia proprietà", lbl_tipo: "Tipo di Immobile *",
                 opt_apt: "Monolocale / Appartamento", opt_ado: "Villetta a schiera", opt_cha: "Villa / Chalet", opt_cow: "CoWorking", opt_edi: "Edifici", opt_gar: "Garage e Parcheggi", opt_loc: "Locali commerciali", opt_lof: "Loft", opt_nav: "Capannone Industriale", opt_ofi: "Uffici", opt_piso: "Appartamento", opt_sag: "Terreno Agricolo", opt_sac: "Terreno Agricolo con Casa", opt_sin: "Terreno Industriale", opt_sur: "Terreno Edificabile", opt_suu: "Terreno Urbano/Residenziale", opt_terc: "Terziario", opt_otr: "Altri",
                 lbl_precio: "Prezzo Netto Proprietario (€)", lbl_fotos: "Carica Foto (Max 4)", lbl_fotos_warn: "⚠️ OBBLIGATORIO: Solo interni.",
                 btn_enviar_oferta: "Invia in Quarantena", lbl_condiciones_vip: "<b>Accetto le Condizioni e la Privacy.</b> Autorizzo il trattamento dei miei dati.", lbl_seguridad: "Anti-spam: Quanto fa",
-                lbl_zona: "Zona / Città *", lbl_hab: "Camere", lbl_banos: "Bagni", lbl_obs: "Breve descrizione", lbl_tel: "Il tuo Telefono", btn_tengo_buscas: "Ho quello che cerchi 🙋‍♂️"
+                lbl_zona: "Zona / Città *", lbl_hab: "Camere", lbl_banos: "Bagni", lbl_obs: "Breve descrizione", lbl_tel: "Il tuo Telefono", btn_tengo_buscas: "Ho quello che cerchi 🙋‍♂️", btn_busco_asi: "🔍 Cerco qualcosa di simile →"
             },
             ar: { 
                 nav_demanda: "🎯 الطلب النشط", nav_mercado_real: "📡 السوق الحقيقي", nav_demanda_mob: "🎯 الطلب", nav_mercado_mob: "📡 السوق", nav_gestion: "👥 وصول المستخدمين", nav_chivatazo: "📣 نصيحة وطنية", nav_equipos: "💼 انضم إلى فريق المستشارين", nav_poblaciones_titulo: "📍 الخدمات الشخصية في:", header_title_da: "وحدة تحكم التكنولوجيا العقارية", unete_inversor: "انضم كمستثمر", 
                 unete_desc: "نتحقق من ميزانيتك ونوفر لك عقارات خارج السوق مباشرة من المالكين.", lbl_nombre: "اسمك *", plc_nombre: "مثال: أنطونيو ج.", 
                 lbl_cp: "الرمز البريدي *", lbl_zonas_int: "مناطق الاهتمام *", lbl_barrio: "الحي *", opt_sel: "اختر...", lbl_presupuesto: "الميزانية القصوى (€)", lbl_capital: "الملاءة المالية", lbl_requisito: "المتطلب الرئيسي", plc_requisito: "مثال: إطلالة على البحر، مصعد...", 
-                lbl_tel_oculto: "هاتف مخفي", btn_solicitar_vip: "طلب التحقق VIP", comp_verificados: "مشترون مؤكدون", en_directo: "طلب حقيقي", cargando_compradores: "📡 جاري تحميل المشترين المؤكدين...",
+                lbl_tel_oculto: "هاتف مخفي", btn_solicitar_vip: "طلب التحقق VIP", comp_verificados: "مشترون مؤكدون", tab_valoraciones: "عقارات مقيمة", en_directo: "طلب حقيقي", cargando_compradores: "📡 جاري تحميل المشترين المؤكدين...",
                 badge_verificado: "✓ مؤكد", modal_offer_title: "اعرض عقاري", lbl_tipo: "نوع العقار *",
                 opt_apt: "شقة", opt_ado: "منزل متلاصق", opt_cha: "فيلا / شاليه", opt_cow: "مساحة عمل مشتركة", opt_edi: "مباني", opt_gar: "مرائب ومواقف سيارات", opt_loc: "محلات تجارية", opt_lof: "لوفت", opt_nav: "مستودع صناعي", opt_ofi: "مكاتب", opt_piso: "شقة سكنية", opt_sag: "أرض زراعية", opt_sac: "أرض زراعية مع منزل", opt_sin: "أرض صناعية", opt_sur: "أرض قابلة للتطوير", opt_suu: "أرض حضرية / سكنية", opt_terc: "خدمي / تجاري", opt_otr: "أخرى",
                 lbl_precio: "السعر الصافي للمالك (€)", lbl_fotos: "رفع الصور (بحد أقصى 4)", lbl_fotos_warn: "⚠️ إلزامي: التصميم الداخلي فقط.",
                 btn_enviar_oferta: "إرسال للمراجعة", lbl_condiciones_vip: "<b>أوافق على الشروط والخصوصية.</b> أوافق على معالجة بياناتي.", lbl_seguridad: "مكافحة الرسائل المزعجة: كم هو الناتج",
-                lbl_zona: "المنطقة / المدينة *", lbl_hab: "غرف النوم", lbl_banos: "الحمامات", lbl_obs: "وصف قصير", lbl_tel: "هاتفك", btn_tengo_buscas: "لدي ما تبحث عنه 🙋‍♂️"
+                lbl_zona: "المنطقة / المدينة *", lbl_hab: "غرف النوم", lbl_banos: "الحمامات", lbl_obs: "وصف قصير", lbl_tel: "هاتفك", btn_tengo_buscas: "لدي ما تبحث عنه 🙋‍♂️", btn_busco_asi: "🔍 أبحث عن شيء مماثل →"
             },
             zh: { 
                 nav_demanda: "🎯 活跃需求", nav_mercado_real: "📡 真实市场", nav_demanda_mob: "🎯 需求", nav_mercado_mob: "📡 市场", nav_gestion: "👥 用户访问", nav_chivatazo: "📣 全国提示", nav_equipos: "💼 加入顾问团队", nav_poblaciones_titulo: "📍 面对面服务：", header_title_da: "房产科技控制台 · 真实市场", unete_inversor: "作为投资者加入", 
                 unete_desc: "我们核实您的预算，为您直接从业主处获取场外优质房源。", lbl_nombre: "您的姓名 *", plc_nombre: "例如：安东尼奥 G.", 
                 lbl_cp: "邮政编码 *", lbl_zonas_int: "感兴趣的区域 *", lbl_barrio: "街区 *", opt_sel: "选择...", lbl_presupuesto: "最高预算 (€)", lbl_capital: "资金证明", lbl_requisito: "关键要求", plc_requisito: "例如：海景、电梯...", 
-                lbl_tel_oculto: "隐藏电话", btn_solicitar_vip: "申请 VIP 验证", comp_verificados: "已验证买家", en_directo: "实时需求", cargando_compradores: "📡 正在加载已验证买家...",
+                lbl_tel_oculto: "隐藏电话", btn_solicitar_vip: "申请 VIP 验证", comp_verificados: "已验证买家", tab_valoraciones: "已评估房产", en_directo: "实时需求", cargando_compradores: "📡 正在加载已验证买家...",
                 badge_verificado: "✓ 已验证", modal_offer_title: "出售我的房产", lbl_tipo: "房产类型 *",
                 opt_apt: "公寓 (Apartamento)", opt_ado: "联排别墅", opt_cha: "独立别墅 (Chalet)", opt_cow: "共享办公", opt_edi: "整栋建筑", opt_gar: "车库和停车位", opt_loc: "商铺", opt_lof: "Loft公寓", opt_nav: "工业厂房", opt_ofi: "办公室", opt_piso: "住宅套房 (Piso)", opt_sag: "农业用地", opt_sac: "带房农业用地", opt_sin: "工业用地", opt_sur: "可开发土地", opt_suu: "城市/住宅用地", opt_terc: "第三产业用地", opt_otr: "其他",
                 lbl_precio: "业主净价 (€)", lbl_fotos: "上传照片 (最多4张)", lbl_fotos_warn: "⚠️ 必填：仅限室内。",
                 btn_enviar_oferta: "提交至隔离区审核", lbl_condiciones_vip: "<b>我接受条款和隐私政策。</b> 我授权处理我的数据。", lbl_seguridad: "防垃圾验证：多少是",
-                lbl_zona: "区域/城市 *", lbl_hab: "卧室", lbl_banos: "浴室", lbl_obs: "简短描述", lbl_tel: "您的电话", btn_tengo_buscas: "我有您要找的房源 🙋‍♂️"
+                lbl_zona: "区域/城市 *", lbl_hab: "卧室", lbl_banos: "浴室", lbl_obs: "简短描述", lbl_tel: "您的电话", btn_tengo_buscas: "我有您要找的房源 🙋‍♂️", btn_busco_asi: "🔍 我在找类似的房产 →"
             }
         };
 
         let currentMathAnswer = 0;
         let sessionId = 'usr_' + Math.random().toString(36).substr(2, 9);
         let clienteIP = "Desconocida";
+        let tabFeedActual = "compradores";
+        let VALORACIONES_RADAR = [];
+        let VALORACIONES_FILTRADAS = [];
+
         fetch('https://api.ipify.org?format=json').then(r => r.json()).then(data => { clienteIP = data.ip; }).catch(() => {});
 
         function updateClock() {
@@ -1223,6 +1529,7 @@
             });
 
             actualizarEnlacesNavegacion(lang);
+            if (VALORACIONES_RADAR.length > 0) renderizarTarjetasValoraciones(VALORACIONES_FILTRADAS);
         }
 
         function inicializarIdiomaSesion() {
@@ -1268,6 +1575,384 @@
             });
         }
 
+        // ==========================================
+        // 2B. PESTAÑAS + RADAR DE VALORACIONES + AUTORRELLENO "BUSCO ALGO ASÍ"
+        // ==========================================
+        function cambiarTabFeed(tab) {
+            tabFeedActual = tab;
+            const btnComp = document.getElementById('tab-btn-compradores');
+            const btnVal = document.getElementById('tab-btn-valoraciones');
+            const contComp = document.getElementById('feed-compradores-container');
+            const secVal = document.getElementById('feed-valoraciones-section');
+            const mainTitle = document.getElementById('feed-main-title');
+            const liveBadge = document.getElementById('feed-live-badge');
+            const lang = document.getElementById('language-selector')?.value || 'es';
+            const dic = traducciones[lang] || traducciones['es'];
+
+            if (tab === 'valoraciones') {
+                btnComp.classList.remove('active');
+                btnComp.setAttribute('aria-selected', 'false');
+                btnVal.classList.add('active');
+                btnVal.setAttribute('aria-selected', 'true');
+                contComp.classList.add('is-hidden');
+                secVal.classList.add('is-active');
+                if (mainTitle) mainTitle.textContent = dic.tab_valoraciones || "Propiedades Valoradas";
+                if (liveBadge) liveBadge.textContent = "Radar Activo";
+            } else {
+                btnVal.classList.remove('active');
+                btnVal.setAttribute('aria-selected', 'false');
+                btnComp.classList.add('active');
+                btnComp.setAttribute('aria-selected', 'true');
+                secVal.classList.remove('is-active');
+                contComp.classList.remove('is-hidden');
+                if (mainTitle) mainTitle.textContent = dic.comp_verificados || "Compradores Verificados";
+                if (liveBadge) liveBadge.textContent = dic.en_directo || "Demanda Real";
+            }
+        }
+
+        function parseNumEsVal(val) {
+            if (typeof val === "number") return isFinite(val) ? val : 0;
+            const s = String(val || "").trim();
+            if (!s) return 0;
+            if (/^\d{1,3}(\.\d{3})+(,\d+)?$/.test(s)) return parseFloat(s.replace(/\./g, "").replace(",", ".")) || 0;
+            if (/^\d+,\d{1,2}$/.test(s)) return parseFloat(s.replace(",", ".")) || 0;
+            return parseFloat(s.replace(/[^0-9.]/g, "")) || 0;
+        }
+
+        function redondearPrecioOrientativo(precio) {
+            const p = parseNumEsVal(precio);
+            if (p <= 0) return 0;
+            const paso = p >= 50000 ? 5000 : 1000;
+            return Math.round(p / paso) * paso;
+        }
+
+        function formatearFechaRelativaVal(rawMs) {
+            let ms = Number(String(rawMs || "").replace(/\D/g, "")) || 0;
+            if (ms <= 0) return "Reciente";
+            if (ms < 1e12) ms *= 1000;
+            const diffDias = Math.floor((Date.now() - ms) / 86400000);
+            if (diffDias <= 0) return "Hoy";
+            if (diffDias === 1) return "Ayer";
+            if (diffDias <= 30) return `Hace ${diffDias} días`;
+            const d = new Date(ms);
+            return isNaN(d.getTime()) ? "Reciente" : d.toLocaleDateString("es-ES");
+        }
+
+        function mapearTipoAOficial(rawTipo) {
+            const t = String(rawTipo || "").trim().toLowerCase();
+            if (!t) return "";
+            if (t.includes("apartamento")) return "Apartamento";
+            if (t.includes("adosad")) return "Casa Adosada";
+            if (t.includes("chalet") || t.includes("unifamiliar") || t.includes("casa")) return "Chalet";
+            if (t.includes("cowork")) return "CoWorking";
+            if (t.includes("edificio")) return "Edificios";
+            if (t.includes("garaje") || t.includes("parking") || t.includes("aparcamiento")) return "Garajes y Parkings";
+            if (t.includes("local") || t.includes("comercial")) return "Locales";
+            if (t.includes("loft")) return "Loft";
+            if (t.includes("nave") || t.includes("industrial") && !t.includes("suelo")) return "Nave Industrial";
+            if (t.includes("oficina") || t.includes("despacho")) return "Oficinas y Despachos";
+            if (t.includes("suelo") && t.includes("agr") && t.includes("casa")) return "Suelo Agrícola con Casa";
+            if (t.includes("suelo") && (t.includes("agr") || t.includes("rustic") || t.includes("rústic"))) return "Suelo Agrícola";
+            if (t.includes("suelo") && t.includes("ind")) return "Suelo Industrial";
+            if (t.includes("urbanizable")) return "Suelo Urbanizable";
+            if (t.includes("suelo") || t.includes("solar") || t.includes("terreno") || t.includes("parcela")) return "Suelo Urbano/Residencial";
+            if (t.includes("terciario") || t.includes("hotel")) return "Terciario";
+            if (t.includes("piso") || t.includes("vivienda") || t.includes("residencial")) return "Piso";
+            return "Otros";
+        }
+
+        async function cargarValoracionesRadar() {
+            const grid = document.getElementById('feed-valoraciones-grid');
+            const countTab = document.getElementById('count-valoraciones');
+            let data = null;
+
+            try {
+                const raw = localStorage.getItem(CACHE_DATOS_VIVOS_KEY);
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    if (parsed && (Date.now() - parsed.ts < CACHE_DATOS_VIVOS_TTL) && parsed.data && Array.isArray(parsed.data.valoraciones) && parsed.data.valoraciones.length > 0) {
+                        data = parsed.data;
+                    }
+                }
+            } catch (_) {}
+
+            if (!data) {
+                try {
+                    const res = await fetch(WEBHOOK_DATOS_VIVOS, { method: 'GET', cache: 'no-store' });
+                    if (res.ok) {
+                        let txt = (await res.text()).trim();
+                        if (txt.charCodeAt(0) === 0xFEFF) txt = txt.slice(1);
+                        if (txt && txt !== "Accepted") {
+                            const parsed = JSON.parse(txt);
+                            if (parsed && Array.isArray(parsed.valoraciones) && parsed.valoraciones.length > 0) {
+                                data = parsed;
+                                try {
+                                    localStorage.setItem(CACHE_DATOS_VIVOS_KEY, JSON.stringify({ ts: Date.now(), data }));
+                                } catch (_) {}
+                            }
+                        }
+                    }
+                } catch (_) {}
+            }
+
+            const listaRaw = (data && Array.isArray(data.valoraciones)) ? data.valoraciones : [];
+            VALORACIONES_RADAR = listaRaw
+                .map((v, i) => {
+                    const msRaw = Number(String(v.fecha_ms || "").replace(/\D/g, "")) || 0;
+                    const cpDigits = String(v.cp || "").replace(/\D/g, "");
+                    const cpNorm = cpDigits.length === 4 ? ("0" + cpDigits) : cpDigits.slice(0, 5);
+                    const tipoOriginal = String(v.tipo || v.tipo_propiedad || v.uso_catastro || "").trim();
+                    return {
+                        id: String(v.id || `VAL-${i + 1}`).trim(),
+                        municipio: String(v.municipio || "").trim(),
+                        provincia: String(v.provincia || "").trim(),
+                        cp: cpNorm,
+                        tipoRaw: tipoOriginal,
+                        tipoOficial: mapearTipoAOficial(tipoOriginal) || "Piso",
+                        m2: Math.round(parseNumEsVal(v.m2)),
+                        anio: parseInt(String(v.anio || v.anio_construccion || "").replace(/\D/g, ""), 10) || 0,
+                        estado: String(v.estado || "").trim(),
+                        precioRed: redondearPrecioOrientativo(v.precio),
+                        fechaMs: msRaw > 0 && msRaw < 1e12 ? msRaw * 1000 : msRaw
+                    };
+                })
+                .filter(v => v.municipio.length > 0)
+                .sort((a, b) => (b.fechaMs - a.fechaMs) || ((b.precioRed > 0 ? 1 : 0) - (a.precioRed > 0 ? 1 : 0)));
+
+            if (countTab) countTab.textContent = String(VALORACIONES_RADAR.length);
+
+            if (VALORACIONES_RADAR.length === 0) {
+                if (grid) {
+                    grid.innerHTML = `<div style="grid-column: 1 / -1; text-align:center; padding: 30px; background: var(--bg-panel); border: 1px dashed var(--border-color); border-radius: 10px; color: var(--text-muted); font-size: 13px;">No hay valoraciones recientes disponibles en este momento. Puedes rellenar directamente el formulario de la izquierda con tu búsqueda.</div>`;
+                }
+                const meta = document.getElementById('val-results-count');
+                if (meta) meta.textContent = "0 propiedades valoradas";
+                return;
+            }
+
+            poblarFiltrosValoraciones();
+            aplicarFiltrosValoraciones();
+        }
+
+        function poblarFiltrosValoraciones() {
+            const selUbic = document.getElementById('filtro-val-ubicacion');
+            const selTipo = document.getElementById('filtro-val-tipo');
+            if (!selUbic || !selTipo) return;
+
+            const ubicacionesMap = new Map();
+            const tiposSet = new Set();
+
+            VALORACIONES_RADAR.forEach(v => {
+                const claveUbic = v.provincia && v.provincia.toLowerCase() !== v.municipio.toLowerCase()
+                    ? `${v.municipio} (${v.provincia})`
+                    : v.municipio;
+                ubicacionesMap.set(claveUbic, (ubicacionesMap.get(claveUbic) || 0) + 1);
+                if (v.tipoOficial) tiposSet.add(v.tipoOficial);
+            });
+
+            const ubicOrdenadas = Array.from(ubicacionesMap.entries()).sort((a, b) => a[0].localeCompare(b[0], 'es'));
+            selUbic.innerHTML = `<option value="">Todas las zonas (${VALORACIONES_RADAR.length})</option>` +
+                ubicOrdenadas.map(([u, cnt]) => `<option value="${escaparHTML(u)}">${escaparHTML(u)} (${cnt})</option>`).join("");
+
+            const tiposOrdenados = Array.from(tiposSet).sort((a, b) => a.localeCompare(b, 'es'));
+            selTipo.innerHTML = `<option value="">Todos los tipos</option>` +
+                tiposOrdenados.map(t => `<option value="${escaparHTML(t)}">${escaparHTML(t)}</option>`).join("");
+        }
+
+        function aplicarFiltrosValoraciones() {
+            const fUbic = document.getElementById('filtro-val-ubicacion')?.value || "";
+            const fTipo = document.getElementById('filtro-val-tipo')?.value || "";
+
+            VALORACIONES_FILTRADAS = VALORACIONES_RADAR.filter(v => {
+                const claveUbic = v.provincia && v.provincia.toLowerCase() !== v.municipio.toLowerCase()
+                    ? `${v.municipio} (${v.provincia})`
+                    : v.municipio;
+                if (fUbic && claveUbic !== fUbic) return false;
+                if (fTipo && v.tipoOficial !== fTipo) return false;
+                return true;
+            });
+
+            const meta = document.getElementById('val-results-count');
+            if (meta) {
+                meta.textContent = `Mostrando ${VALORACIONES_FILTRADAS.length} de ${VALORACIONES_RADAR.length} propiedades valoradas`;
+            }
+
+            renderizarTarjetasValoraciones(VALORACIONES_FILTRADAS);
+        }
+
+        function resetearFiltrosValoraciones() {
+            const selUbic = document.getElementById('filtro-val-ubicacion');
+            const selTipo = document.getElementById('filtro-val-tipo');
+            if (selUbic) selUbic.value = "";
+            if (selTipo) selTipo.value = "";
+            aplicarFiltrosValoraciones();
+        }
+
+        function renderizarTarjetasValoraciones(lista) {
+            const grid = document.getElementById('feed-valoraciones-grid');
+            if (!grid) return;
+            const lang = document.getElementById('language-selector')?.value || 'es';
+            const dic = traducciones[lang] || traducciones['es'];
+            const btnLabel = dic.btn_busco_asi || "🔍 Busco algo así →";
+
+            if (!lista || lista.length === 0) {
+                grid.innerHTML = `<div style="grid-column: 1 / -1; text-align:center; padding: 28px; background: var(--bg-panel); border: 1px dashed var(--border-color); border-radius: 10px; color: var(--text-muted); font-size: 13px;">No hay propiedades valoradas con esa combinación de filtros. Prueba a limpiar los filtros o indícanos tu búsqueda en el formulario.</div>`;
+                return;
+            }
+
+            grid.innerHTML = lista.map((v, idx) => {
+                const precioHtml = v.precioRed > 0
+                    ? `<div class="val-price">~${v.precioRed.toLocaleString('es-ES')} €</div>`
+                    : `<div class="val-price muted">Valoración registrada</div>`;
+                const tags = [];
+                if (v.cp) tags.push(`<span class="val-tag" translate="no">CP ${escaparHTML(v.cp)}</span>`);
+                if (v.tipoOficial) tags.push(`<span class="val-tag">🏠 ${escaparHTML(v.tipoOficial)}</span>`);
+                if (v.m2 > 0) tags.push(`<span class="val-tag">📐 ${v.m2.toLocaleString('es-ES')} m²</span>`);
+                if (v.anio > 1800) tags.push(`<span class="val-tag">🏗️ ${v.anio}</span>`);
+                if (v.estado) tags.push(`<span class="val-tag">${escaparHTML(v.estado)}</span>`);
+
+                return `
+                    <article class="val-radar-card">
+                        <div>
+                            <div class="val-card-top">
+                                <div>
+                                    <div class="val-city" translate="no">${escaparHTML(v.municipio)}</div>
+                                    ${v.provincia ? `<div class="val-prov" translate="no">${escaparHTML(v.provincia)}</div>` : ""}
+                                </div>
+                                <span class="val-when">${escaparHTML(formatearFechaRelativaVal(v.fechaMs))}</span>
+                            </div>
+                            <div style="margin: 10px 0 8px 0;">${precioHtml}</div>
+                            <div class="val-tags">${tags.join("")}</div>
+                        </div>
+                        <button type="button" class="btn-busco-asi" onclick="seleccionarValoracionParaDemanda(${idx})">${btnLabel}</button>
+                    </article>
+                `;
+            }).join("");
+        }
+
+        function aplicarCriteriosAlFormulario(datos) {
+            if (!datos) return;
+
+            if (datos.nombre) document.getElementById('inv-nombre').value = datos.nombre;
+
+            if (datos.telefono) {
+                const matchPref = String(datos.telefono).trim().match(/^(\+\d{1,4})\s*(.*)$/);
+                if (matchPref) {
+                    document.getElementById('inv-prefijo').value = matchPref[1];
+                    document.getElementById('inv-tel').value = matchPref[2].replace(/\D/g, '');
+                } else {
+                    document.getElementById('inv-tel').value = String(datos.telefono).replace(/\D/g, '');
+                }
+            }
+
+            if (datos.cp && /^\d{5}$/.test(datos.cp)) {
+                alEscribirCP(datos.cp, 'inv', datos.municipio || "");
+            } else if (datos.municipio) {
+                const inputZona = document.getElementById('inv-zona');
+                inputZona.value = datos.municipio;
+                inputZona.readOnly = false;
+            }
+
+            const tipoOficial = mapearTipoAOficial(datos.tipo);
+            if (tipoOficial) {
+                const selTipo = document.getElementById('inv-tipo');
+                selTipo.value = tipoOficial;
+                selTipo.dispatchEvent(new Event('change'));
+            }
+
+            const precioNum = parseInt(String(datos.precio || "").replace(/\D/g, ''), 10) || 0;
+            if (precioNum > 0) {
+                document.getElementById('inv-presupuesto').value = String(precioNum);
+            }
+
+            const partesResumen = [
+                tipoOficial || datos.tipo || "Inmueble",
+                datos.municipio ? `en ${datos.municipio}` : "",
+                datos.m2 > 0 ? `~${Number(datos.m2).toLocaleString('es-ES')} m²` : "",
+                datos.anio > 1800 ? `año ${datos.anio}` : "",
+                precioNum > 0 ? `~${precioNum.toLocaleString('es-ES')} €` : ""
+            ].filter(Boolean);
+
+            const resumenTexto = datos.ref || partesResumen.join(" · ");
+            if (resumenTexto) {
+                document.getElementById('inv-requisito').value = `Busco algo similar a: ${resumenTexto}`;
+                document.getElementById('inv-ref-valoracion').value = datos.id ? `${datos.id} | ${resumenTexto}` : resumenTexto;
+            }
+
+            const banner = document.getElementById('inv-prefill-banner');
+            const bannerTxt = document.getElementById('inv-prefill-text');
+            const formCard = document.getElementById('form-alta-inversor');
+            if (banner && bannerTxt) {
+                bannerTxt.innerHTML = `✨ <strong>Criterios precargados:</strong> ${escaparHTML(resumenTexto)}. Completa tus datos y envía para activar tu perfil de <strong>Comprador Verificado</strong>.`;
+                banner.classList.add('is-visible');
+            }
+            if (formCard) {
+                formCard.classList.add('is-highlighted');
+                setTimeout(() => formCard.classList.remove('is-highlighted'), 2400);
+            }
+
+            const panelIngesta = document.getElementById('ingesta-panel');
+            if (panelIngesta) {
+                panelIngesta.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                panelIngesta.scrollTop = 0;
+            }
+            const inpNombre = document.getElementById('inv-nombre');
+            if (inpNombre && !inpNombre.value.trim()) {
+                setTimeout(() => inpNombre.focus(), 350);
+            } else {
+                const inpTel = document.getElementById('inv-tel');
+                if (inpTel && !inpTel.value.trim()) setTimeout(() => inpTel.focus(), 350);
+            }
+        }
+
+        function seleccionarValoracionParaDemanda(idx) {
+            const v = VALORACIONES_FILTRADAS[idx];
+            if (!v) return;
+            aplicarCriteriosAlFormulario({
+                id: v.id,
+                cp: v.cp,
+                municipio: v.municipio,
+                provincia: v.provincia,
+                tipo: v.tipoOficial || v.tipoRaw,
+                m2: v.m2,
+                anio: v.anio,
+                precio: v.precioRed
+            });
+        }
+
+        function limpiarPrefillValoracion() {
+            document.getElementById('inv-prefill-banner')?.classList.remove('is-visible');
+            document.getElementById('inv-ref-valoracion').value = "";
+            document.getElementById('form-alta-inversor').reset();
+            document.getElementById('inv-prefijo').value = "+34";
+            alEscribirCP("", "inv");
+            generarSumaSeguridad();
+        }
+
+        function precargarDesdeURL() {
+            const params = new URLSearchParams(window.location.search);
+            const origen = params.get('origen');
+            const tab = params.get('tab');
+
+            if (tab === 'valoraciones') {
+                cambiarTabFeed('valoraciones');
+            }
+
+            if (origen === 'busco_algo_asi' || params.get('municipio') || params.get('cp') || params.get('ref')) {
+                aplicarCriteriosAlFormulario({
+                    nombre: params.get('nombre') || "",
+                    telefono: params.get('telefono') || "",
+                    cp: (params.get('cp') || "").replace(/\D/g, ""),
+                    municipio: params.get('municipio') || "",
+                    provincia: params.get('provincia') || "",
+                    tipo: params.get('tipo') || "",
+                    m2: Number(params.get('m2')) || 0,
+                    precio: Number(params.get('precio')) || 0,
+                    ref: params.get('ref') || ""
+                });
+            }
+        }
+
         window.addEventListener('DOMContentLoaded', () => {
             cargarMunicipiosDesdeDrive();
             setInterval(updateClock, 1000);
@@ -1285,6 +1970,8 @@
             configurarOcultacionHabitaciones('inv-tipo', 'inv-bloque-caracteristicas', 'inv-hab', 'inv-banos');
             configurarOcultacionHabitaciones('offer-tipo', 'offer-bloque-caracteristicas', 'offer-hab', 'offer-banos');
             cargarCompradoresVerificados();
+            cargarValoracionesRadar();
+            precargarDesdeURL();
         });
 
         function openModal(id) { document.getElementById(id).classList.add('active'); }
@@ -1292,6 +1979,7 @@
 
         async function cargarCompradoresVerificados() {
             const container = document.getElementById('feed-compradores-container');
+            const countTab = document.getElementById('count-compradores');
             const lang = document.getElementById('language-selector').value;
             const dic = traducciones[lang] || traducciones['es'];
             container.innerHTML = `<div style="text-align:center; padding: 40px; color: var(--accent-green);">${dic.cargando_compradores}</div>`;
@@ -1328,6 +2016,7 @@
                 listaCompradores = COMPRADORES_REALES_BASE;
             }
 
+            if (countTab) countTab.textContent = String(listaCompradores.length);
             container.innerHTML = '';
 
             listaCompradores.forEach((comp, index) => {
@@ -1353,20 +2042,20 @@
                 card.innerHTML = `
                     <div class="buyer-header">
                         <div class="buyer-name">
-                            👤 ${nombre}
-                            <span class="buyer-id-tag">${cuarentenaId}</span>
+                            👤 ${escaparHTML(nombre)}
+                            <span class="buyer-id-tag">${escaparHTML(cuarentenaId)}</span>
                             <span class="buyer-badge">${dic.badge_verificado}</span>
                         </div>
-                        <span style="font-size:11px; color:var(--text-muted);">${fecha}</span>
+                        <span style="font-size:11px; color:var(--text-muted);">${escaparHTML(fecha)}</span>
                     </div>
-                    <div class="buyer-budget">${presupuestoStr}</div>
+                    <div class="buyer-budget">${escaparHTML(presupuestoStr)}</div>
                     <div class="buyer-tags">
-                        <span class="tag">📍 ${zona}</span>
-                        <span class="tag">🏠 ${tipo}</span>
-                        <span class="tag">⭐ ${requisito}</span>
-                        <span class="tag" style="border-color:rgba(16,185,129,0.3); color:var(--accent-green);">💳 ${capital}</span>
+                        <span class="tag">📍 ${escaparHTML(zona)}</span>
+                        <span class="tag">🏠 ${escaparHTML(tipo)}</span>
+                        <span class="tag">⭐ ${escaparHTML(requisito)}</span>
+                        <span class="tag" style="border-color:rgba(16,185,129,0.3); color:var(--accent-green);">💳 ${escaparHTML(capital)}</span>
                     </div>
-                    <button class="btn-offer" onclick="openOfferModal('${cuarentenaId}', '${nombre}')">${dic.btn_tengo_buscas}</button>
+                    <button class="btn-offer" onclick="openOfferModal('${escaparHTML(cuarentenaId)}', '${escaparHTML(nombre)}')">${dic.btn_tengo_buscas}</button>
                 `;
                 container.appendChild(card);
             });
@@ -1400,6 +2089,7 @@
             const barrioInv = document.getElementById('inv-barrio').value || "";
             const idCpPrincipalInv = document.getElementById('inv-id-cp-principal').value || `${zonaInv}-`;
             const zonaCompletaInteres = (barrioInv && barrioInv !== "_otras zonas") ? `${zonaInv} (${barrioInv})` : zonaInv;
+            const refValoracionOrigen = document.getElementById('inv-ref-valoracion').value.trim();
 
             const urlParams = new URLSearchParams(window.location.search);
             const utm_source = urlParams.get('utm_source') || "";
@@ -1409,8 +2099,8 @@
             const payloadMaestro = {
                 evento: "alta_comprador_verificado",
                 metadatos_sistema: {
-                    origen_landing: "DEMANDA ACTIVA",
-                    tipo_cta: "UNETE COMO INVERSOR",
+                    origen_landing: refValoracionOrigen ? "DEMANDA ACTIVA · RADAR VALORACIONES" : "DEMANDA ACTIVA",
+                    tipo_cta: refValoracionOrigen ? "BUSCO ALGO ASI" : "UNETE COMO INVERSOR",
                     idioma_usuario: lang,
                     id_sesion: sessionId,
                     ip_cliente: clienteIP,
@@ -1436,6 +2126,7 @@
                     banos_min: parseInt(document.getElementById('inv-banos').value, 10) || 0,
                     informacion_solicitada: document.getElementById('inv-requisito').value.trim(),
                     requisito_clave: document.getElementById('inv-requisito').value.trim(),
+                    referencia_valoracion_origen: refValoracionOrigen,
                     estado_verificacion: "En revisión",
                     estado_moderacion: "Cuarentena"
                 },
@@ -1450,6 +2141,8 @@
                 alert("¡Solicitud enviada con éxito! Nuestro equipo PropTech y el Advisor de la zona validarán tu perfil.");
                 this.reset();
                 document.getElementById('inv-prefijo').value = "+34";
+                document.getElementById('inv-ref-valoracion').value = "";
+                document.getElementById('inv-prefill-banner')?.classList.remove('is-visible');
                 const statusEl = document.getElementById('inv-cp-status');
                 statusEl.className = "cp-status-badge";
                 statusEl.innerText = "";
@@ -1650,3 +2343,4 @@
     </script>
 </body>
 </html>
+
